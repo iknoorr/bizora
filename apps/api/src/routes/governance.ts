@@ -587,18 +587,26 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         systemContext = groundedSummary;
       }
 
-      // PRD §11 Orchestrator Routing: route real Website Build/Update & Social Post/Carousel requests
-      // (supports single OR combined multi-step requests like "build website AND plan a NYE carousel"!)
-      const wantsWebsiteAction =
-        Boolean(scopedClientId) &&
-        /\b(build|create|generate|design|make|making|launch|update|refresh|edit|plan)\b.*\b(website|site|storefront|landing\s*page|web\s*page)\b/i.test(
+      // PRD §11 Universal Orchestrator Routing (works identically for ALL clients & natural phrasing!):
+      // Matches ANY creation/dispatch phrasing in ANY word order for Website Builds/Updates and Social Posts/Carousels/Reels.
+      const hasActionVerb =
+        /\b(build|create|write|draft|generate|design|make|making|launch|update|refresh|edit|plan|planning|prepare|send|schedule|dispatch|publish|post|revamp|redesign|develop|setup|set\s+up|craft|run|do)\b/i.test(
           message
         );
-      const wantsSocialPostAction =
-        Boolean(scopedClientId) &&
-        /\b(create|write|draft|generate|make|plan|post)\b.*\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|carousel|craousel|carousal|reel|post|caption)\b/i.test(
+      const hasWebsiteNoun =
+        /\b(website|web\s*site|storefront|store\s*front|landing\s*page|web\s*page|online\s*store|site)\b/i.test(
           message
         );
+      const hasSocialNoun =
+        /\b(instagram|insta|facebook|whatsapp|youtube|linkedin|pinterest|carousel|craousel|carousal|reel|reels|story|stories|social\s*post|post|caption|creative)\b/i.test(
+          message
+        );
+      const isPureQuestion =
+        /^\s*(what|how\s+many|show|list|tell\s+me|check|status|report|who|why|when)\b/i.test(message) &&
+        !/\b(build|create|write|draft|generate|design|make|plan|prepare|send|dispatch|schedule|update)\b/i.test(message);
+
+      const wantsWebsiteAction = Boolean(scopedClientId) && !isPureQuestion && hasActionVerb && hasWebsiteNoun;
+      const wantsSocialPostAction = Boolean(scopedClientId) && !isPureQuestion && hasActionVerb && hasSocialNoun;
 
       if ((wantsWebsiteAction || wantsSocialPostAction) && scopedClientId) {
         try {
@@ -725,7 +733,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           routeKey: parsed.data.route_key as RouteKey,
           dbDocsRead,
           systemPrompt:
-            `You are Bizora AI Business Assistant. Answer concisely using ONLY these live MongoDB facts. Never invent sales figures or metrics that are not recorded.\n\n${systemContext}`,
+            `You are Bizora AI Business Assistant. Use ONLY the live MongoDB numbers below for sales, orders, inventory, and costs — NEVER invent unrecorded metrics or fake prices. You CAN brainstorm marketing strategies, content ideas, and operational recommendations grounded in these real client facts.\n\n${systemContext}`,
           prompt: message,
           groundedFallbackText: groundedSummary
         });
