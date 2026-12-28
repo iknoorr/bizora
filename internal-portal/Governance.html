@@ -1,0 +1,1569 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora — Governance</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta': '#963D1D',
+        'success': '#3D6B52',
+        'on-success': '#FFFFFF',
+        'success-container': '#E7F0EB',
+        'on-success-container': '#1F4230',
+        'warning': '#A66318',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FDF2E3',
+        'on-warning-container': '#693D0B',
+        'info': '#75432F',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0E9DF',
+        'on-info-container': '#4A291C',
+        'light-primary': '#963D1D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#75432F',
+        'light-on-primary-container': '#FAF7F2',
+        'light-secondary': '#75432F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0E9DF',
+        'light-on-secondary-container': '#292521',
+        'light-tertiary': '#3D6B52',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E7F0EB',
+        'light-on-tertiary-container': '#1F4230',
+        'light-error': '#B3261E',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#F9DEDC',
+        'light-on-error-container': '#601410',
+        'light-background': '#FAF7F2',
+        'light-on-background': '#292521',
+        'light-surface': '#FAF7F2',
+        'light-surface-dim': '#E8DFD3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0E9DF',
+        'light-surface-container': '#EAE1D5',
+        'light-surface-container-high': '#E3D8CA',
+        'light-surface-container-highest': '#DED3C7',
+        'light-on-surface': '#292521',
+        'light-surface-variant': '#F0E9DF',
+        'light-on-surface-variant': '#5C534B',
+        'light-outline': '#8C8076',
+        'light-outline-variant': '#DED3C7',
+        'light-inverse-surface': '#292521',
+        'light-inverse-on-surface': '#FAF7F2',
+        'light-inverse-primary': '#E6A38A',
+        'dark-primary': '#E6A38A',
+        'dark-on-primary': '#521E0A',
+        'dark-primary-container': '#963D1D',
+        'dark-on-primary-container': '#FAF7F2',
+        'dark-secondary': '#D7B4A5',
+        'dark-on-secondary': '#3E2115',
+        'dark-secondary-container': '#5A3323',
+        'dark-on-secondary-container': '#F0E9DF',
+        'dark-tertiary': '#9AC2AB',
+        'dark-on-tertiary': '#163826',
+        'dark-tertiary-container': '#29523C',
+        'dark-on-tertiary-container': '#E7F0EB',
+        'dark-error': '#F2B8B5',
+        'dark-on-error': '#601410',
+        'dark-error-container': '#8C1D18',
+        'dark-on-error-container': '#F9DEDC',
+        'dark-background': '#1E1A17',
+        'dark-on-background': '#FAF7F2',
+        'dark-surface': '#1E1A17',
+        'dark-surface-dim': '#181512',
+        'dark-surface-bright': '#38312C',
+        'dark-surface-container-lowest': '#151210',
+        'dark-surface-container-low': '#26211D',
+        'dark-surface-container': '#2E2823',
+        'dark-surface-container-high': '#38312C',
+        'dark-surface-container-highest': '#443C36',
+        'dark-on-surface': '#FAF7F2',
+        'dark-surface-variant': '#443C36',
+        'dark-on-surface-variant': '#DED3C7',
+        'dark-outline': '#A69B91',
+        'dark-outline-variant': '#443C36',
+        'dark-inverse-surface': '#FAF7F2',
+        'dark-inverse-on-surface': '#292521',
+        'dark-inverse-primary': '#963D1D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'display-md-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex" data-stitch-vh="min-h-screen===min-h-screen">
+
+  <!-- Persistent Left Internal Operations Sidebar -->
+  <aside id="internal-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant justify-between" data-stitch-vh="min-h-screen===min-h-screen">
+    <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+      <!-- Top Brand Mark -->
+      <div class="flex items-center justify-between gap-2">
+        <a href="InternalServiceDashboard.html" class="flex items-center gap-2.5">
+          <img src="../assets/bizora-logo.png" alt="Bizora logo" class="w-8 h-8 object-contain shrink-0">
+          <span class="font-headline text-title-lg text-light-on-surface">BIZORA</span>
+        </a>
+        <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">Internal</span>
+      </div>
+
+      <!-- Internal Navigation Options -->
+      <nav aria-label="Internal Operations" class="flex flex-col gap-1">
+        <a href="InternalServiceDashboard.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">grid_view</span>
+          <span>Overview</span>
+        </a>
+        <a href="BizoraAIBusinessAssistant.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+          <span>AI Business</span>
+        </a>
+        <a href="InternalApprovals.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">task_alt</span>
+          <span>Approvals</span>
+        </a>
+        <a href="Governance.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-surface-container-low text-light-primary font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">policy</span>
+          <span>Governance</span>
+        </a>
+        <a href="InternalInvoices.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+          <span>Invoices &amp; Payments</span>
+        </a>
+        <a href="InternalSettings.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Bottom: Internal Team Profile & Logout -->
+    <div class="p-gutter-lg border-t border-light-outline-variant flex flex-col gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <img src="../assets/coordinator-avatar.png" alt="Rohan Kulkarni" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0">
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-light-on-surface leading-tight">Rohan Kulkarni</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Operations Lead</span>
+        </div>
+      </div>
+      <a href="InternalTeamLogin.html" class="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Column -->
+  <div class="flex-1 flex flex-col min-w-0 bg-light-surface-container-low">
+
+    <!-- Top Utility Bar -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-3 flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-3">
+        <span class="font-label text-label-sm text-light-primary uppercase tracking-wider">Bizora Internal Operations</span>
+        <span class="hidden sm:inline-block w-px h-4 bg-light-outline-variant" aria-hidden="true"></span>
+        <span id="last-updated-text" class="font-mono text-body-sm text-light-on-surface-variant tabular-nums">Last updated: 25 Dec 2026, 11:00 AM</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">Sample Data Prototype</span>
+        <a href="InternalServiceDashboard.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span>Back to Dashboard</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+      <!-- 1. PAGE HEADER & GLOBAL FILTERS -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Governance</h1>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">Cost &amp; Data Control</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Monitor operational costs, protect business data, and maintain accountability across every client.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          <!-- Global Client Selector -->
+          <div class="flex flex-col gap-1">
+            <label for="global-client-select" class="font-label text-label-sm text-light-on-surface-variant">Client Scope</label>
+            <select id="global-client-select" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md focus:border-light-primary focus:ring-0">
+              <option value="all" selected>All Clients</option>
+              <option value="aarav">Aarav Textiles</option>
+              <option value="urban">Urban Threads</option>
+              <option value="bloom">Bloom &amp; Basket</option>
+              <option value="daily">The Daily Grind</option>
+              <option value="nova">Nova Manufacturing</option>
+              <option value="organics">House of Organics</option>
+            </select>
+          </div>
+
+          <!-- Date Range Selector -->
+          <div class="flex flex-col gap-1">
+            <label for="global-date-select" class="font-label text-label-sm text-light-on-surface-variant">Date Range</label>
+            <select id="global-date-select" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md focus:border-light-primary focus:ring-0">
+              <option value="dec-2026" selected>Dec 2026 (Current Month)</option>
+              <option value="q4-2026">Q4 2026 (Oct – Dec)</option>
+              <option value="h2-2026">H2 2026 (Jul – Dec)</option>
+              <option value="fy-2026">FY 2026 (Full Year)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. GOVERNANCE OVERVIEW (6 Clickable KPI Cards) -->
+      <section aria-label="Governance Overview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter-md">
+        <button type="button" data-jump-section="cost-governance-section" class="overview-kpi-btn text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm hover:border-light-primary transition-colors flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Total Operational Spend</span>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">payments</span>
+          </div>
+          <span id="ov-spend" class="font-headline text-title-lg 2xl:text-headline-md tracking-tight text-light-on-surface font-mono tabular-nums">₹25,36,900</span>
+          <span id="ov-spend-note" class="font-label text-label-sm text-on-success-container bg-success-container px-2 py-0.5 rounded-full self-start">Within 95% cap</span>
+        </button>
+
+        <button type="button" data-jump-section="cost-governance-section" class="overview-kpi-btn text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm hover:border-light-primary transition-colors flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Total Allocated Budget</span>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">account_balance_wallet</span>
+          </div>
+          <span id="ov-budget" class="font-headline text-title-lg 2xl:text-headline-md tracking-tight text-light-on-surface font-mono tabular-nums">₹26,30,000</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant bg-light-surface-container-low px-2 py-0.5 rounded-full self-start">Sample Allocation</span>
+        </button>
+
+        <button type="button" data-jump-section="cost-governance-section" class="overview-kpi-btn text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm hover:border-light-primary transition-colors flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Overall Utilisation</span>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">donut_large</span>
+          </div>
+          <span id="ov-util" class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums">96.5%</span>
+          <span id="ov-util-note" class="font-label text-label-sm text-on-warning-container bg-warning-container px-2 py-0.5 rounded-full self-start">Monitor 3 accounts</span>
+        </button>
+
+        <button type="button" data-jump-section="cost-alerts-panel" class="overview-kpi-btn text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm hover:border-light-primary transition-colors flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Active Cost Alerts</span>
+            <span class="material-symbols-outlined text-title-md text-light-error" aria-hidden="true">warning</span>
+          </div>
+          <span id="ov-cost-alerts" class="font-headline text-headline-md text-light-error font-mono tabular-nums">4</span>
+          <span class="font-label text-label-sm text-light-on-error-container bg-light-error-container px-2 py-0.5 rounded-full self-start">2 High Priority</span>
+        </button>
+
+        <button type="button" data-jump-section="data-governance-section" class="overview-kpi-btn text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm hover:border-light-primary transition-colors flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Data Quality Score</span>
+            <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">verified_user</span>
+          </div>
+          <span id="ov-data-score" class="font-headline text-headline-md text-on-success-container font-mono tabular-nums">89.0%</span>
+          <span class="font-label text-label-sm text-on-success-container bg-success-container px-2 py-0.5 rounded-full self-start">+2.1% vs Nov</span>
+        </button>
+
+        <button type="button" data-jump-section="data-review-workflow" class="overview-kpi-btn text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm hover:border-light-primary transition-colors flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Pending Data Reviews</span>
+            <span class="material-symbols-outlined text-title-md text-warning" aria-hidden="true">fact_check</span>
+          </div>
+          <span id="ov-data-reviews" class="font-headline text-headline-md text-warning font-mono tabular-nums">3</span>
+          <span class="font-label text-label-sm text-on-warning-container bg-warning-container px-2 py-0.5 rounded-full self-start">Due this week</span>
+        </button>
+      </section>
+
+      <!-- MODULE NAVIGATION TABS -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-md py-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Governance Modules">
+          <button type="button" data-module-tab="all" class="module-tab-btn px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md transition-colors">All Governance Modules</button>
+          <button type="button" data-module-tab="cost" class="module-tab-btn px-3.5 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Cost Governance</button>
+          <button type="button" data-module-tab="data" class="module-tab-btn px-3.5 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Data Governance</button>
+          <button type="button" data-module-tab="action" class="module-tab-btn px-3.5 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Action Centre</button>
+        </div>
+        <span id="active-scope-pill" class="font-label text-label-sm text-light-primary">Showing: All Clients • Dec 2026</span>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- 3. COST GOVERNANCE SECTION                                -->
+      <!-- ========================================================= -->
+      <section id="cost-governance-section" class="governance-module flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant pb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-headline-sm text-light-primary" aria-hidden="true">account_balance_wallet</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Cost Governance</h2>
+          </div>
+          <button id="open-add-expense-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span>Add Expense</span>
+          </button>
+        </div>
+
+        <!-- 3A. Cost Overview (6 KPIs) -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-gutter-sm">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Total Budget Allocated</span>
+            <span id="cg-allocated" class="font-headline text-title-lg text-light-on-surface font-mono tabular-nums mt-1 block">₹26,30,000</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Actual Expenditure</span>
+            <span id="cg-actual" class="font-headline text-title-lg text-light-on-surface font-mono tabular-nums mt-1 block">₹25,36,900</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Remaining Budget</span>
+            <span id="cg-remaining" class="font-headline text-title-lg text-on-success-container font-mono tabular-nums mt-1 block">₹93,100</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Budget Utilisation</span>
+            <span id="cg-util" class="font-headline text-title-lg text-light-primary font-mono tabular-nums mt-1 block">96.5%</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Monthly Ops Cost</span>
+            <span id="cg-monthly" class="font-headline text-title-lg text-light-on-surface font-mono tabular-nums mt-1 block">₹25,36,900</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Over-budget Projects</span>
+            <span id="cg-overbudget" class="font-headline text-title-lg text-light-error font-mono tabular-nums mt-1 block">3</span>
+          </div>
+        </div>
+
+        <!-- 3B. Cost Analysis Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+          <!-- Chart 1: Allocated Budget vs Actual Spend -->
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface">Allocated Budget vs Actual Spend</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Comparison across core service lines (₹ Lakhs)</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Sample Data</span>
+            </div>
+            <div id="chart-budget-vs-actual"><svg viewBox="0 0 460 150" class="w-full h-40" role="img" aria-label="Allocated Budget vs Actual Spend"><rect x="30" y="39" width="26" height="76" rx="3" fill="#DED3C7"></rect><rect x="60" y="45" width="26" height="70" rx="3" fill="#963D1D"></rect><text x="58" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Marketing</text><text x="73" y="40" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹6.3L</text><rect x="135" y="68" width="26" height="47" rx="3" fill="#DED3C7"></rect><rect x="165" y="72" width="26" height="43" rx="3" fill="#963D1D"></rect><text x="163" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Product</text><text x="178" y="67" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹3.9L</text><rect x="240" y="36" width="26" height="79" rx="3" fill="#DED3C7"></rect><rect x="270" y="43" width="26" height="72" rx="3" fill="#963D1D"></rect><text x="268" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Inventory</text><text x="283" y="38" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹6.5L</text><rect x="345" y="41" width="26" height="74" rx="3" fill="#DED3C7"></rect><rect x="375" y="38" width="26" height="77" rx="3" fill="#963D1D"></rect><text x="373" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Logistics</text><text x="388" y="33" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹6.9L</text></svg><div class="flex items-center gap-4 font-label text-label-sm text-light-on-surface-variant"><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-light-outline-variant inline-block"></span>Allocated</span><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-light-primary inline-block"></span>Actual Spend</span></div></div>
+          </div>
+
+          <!-- Chart 2: Monthly Operational Expenditure Trend -->
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface">Monthly Operational Expenditure Trend</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">6-month expenditure trajectory (₹ Lakhs)</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Sample Data</span>
+            </div>
+            <div id="chart-monthly-spend"><svg viewBox="0 0 460 150" class="w-full h-40" role="img" aria-label="Monthly Operational Expenditure Trend"><line x1="25" y1="115" x2="435" y2="115" stroke="#DED3C7" stroke-width="1"></line><polyline fill="none" stroke="#963D1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="35,53 113,51 191,48 269,44 347,40 425,37"></polyline><circle cx="35" cy="53" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="35" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Jul</text><text x="35" y="43" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹18.4L</text><circle cx="113" cy="51" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="113" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Aug</text><text x="113" y="41" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹19.2L</text><circle cx="191" cy="48" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="191" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Sep</text><text x="191" y="38" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹20.1L</text><circle cx="269" cy="44" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="269" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Oct</text><text x="269" y="34" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹21.4L</text><circle cx="347" cy="40" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="347" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Nov</text><text x="347" y="30" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹22.6L</text><circle cx="425" cy="37" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="425" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Dec</text><text x="425" y="27" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹23.6L</text></svg></div>
+          </div>
+        </div>
+
+        <!-- Chart Row 2: Service Distribution, Client Distribution, Project Comparison -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-light-on-surface">Cost Distribution by Service</h3>
+            <div id="chart-service-dist" class="flex flex-col gap-2.5"><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Logistics Management</span><span class="font-mono tabular-nums">32%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-primary" style="width:32%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Inventory Management</span><span class="font-mono tabular-nums">28%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-primary" style="width:28%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Marketing &amp; Branding</span><span class="font-mono tabular-nums">24%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-primary" style="width:24%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Product Cataloguing</span><span class="font-mono tabular-nums">16%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-primary" style="width:16%"></div></div></div></div>
+          </div>
+
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-light-on-surface">Cost Distribution by Client</h3>
+            <div id="chart-client-dist" class="flex flex-col gap-2.5"><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Aarav Textiles</span><span class="font-mono tabular-nums">₹5,14,700</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-secondary" style="width:74%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Urban Threads</span><span class="font-mono tabular-nums">₹5,12,000</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-secondary" style="width:73%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Bloom &amp; Basket</span><span class="font-mono tabular-nums">₹3,65,000</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-secondary" style="width:52%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>The Daily Grind</span><span class="font-mono tabular-nums">₹1,97,700</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-secondary" style="width:28%"></div></div></div></div>
+          </div>
+
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-light-on-surface">Project-wise Cost Comparison</h3>
+            <div id="chart-project-comp" class="flex flex-col gap-2.5"><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Festive Express Dispatch</span><span class="font-mono tabular-nums">108%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-error" style="width:100%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Winter Campaign Reels</span><span class="font-mono tabular-nums">92%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-success" style="width:92%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Q4 Warehouse Audit</span><span class="font-mono tabular-nums">88%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-success" style="width:88%"></div></div></div><div class="flex flex-col gap-1"><div class="flex justify-between font-body text-body-sm"><span>Denim Drop Shoot</span><span class="font-mono tabular-nums">84%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-success" style="width:84%"></div></div></div></div>
+          </div>
+        </div>
+
+        <!-- 3C. Client-wise Cost Management Table -->
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h3 class="font-headline text-headline-sm text-light-on-surface">Client-wise Cost Management</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Filter by service, budget status, or search by client/project.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="cost-service-filter" aria-label="Filter by service" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface">
+                <option value="all">All Services</option>
+                <option value="Marketing &amp; Branding">Marketing &amp; Branding</option>
+                <option value="Product Cataloguing">Product Cataloguing</option>
+                <option value="Inventory Management">Inventory Management</option>
+                <option value="Logistics Management">Logistics Management</option>
+              </select>
+              <select id="cost-status-filter" aria-label="Filter by budget status" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface">
+                <option value="all">All Statuses</option>
+                <option value="On Track">On Track</option>
+                <option value="Near Limit">Near Limit</option>
+                <option value="Over Budget">Over Budget</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant uppercase">
+                  <th class="py-2.5 pr-3">Client Name</th>
+                  <th class="py-2.5 pr-3">Primary Service</th>
+                  <th class="py-2.5 pr-3">Allocated Budget</th>
+                  <th class="py-2.5 pr-3">Actual Spend</th>
+                  <th class="py-2.5 pr-3">Remaining</th>
+                  <th class="py-2.5 pr-3">Utilisation</th>
+                  <th class="py-2.5 pr-3">Status</th>
+                  <th class="py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="client-cost-tbody"><tr class="border-b border-light-outline-variant hover:bg-light-surface/60"><td class="py-3 pr-3 font-title text-body-md text-light-on-surface">Aarav Textiles</td><td class="py-3 pr-3 font-body text-body-sm text-light-on-surface-variant">Marketing &amp; Branding</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹5,40,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹5,14,700</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹25,300</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">95%</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Near Limit</span></td><td class="py-3 text-right"><button type="button" data-cost-detail="aarav" class="view-cost-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant hover:bg-light-surface/60"><td class="py-3 pr-3 font-title text-body-md text-light-on-surface">Urban Threads</td><td class="py-3 pr-3 font-body text-body-sm text-light-on-surface-variant">Product Cataloguing</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹5,50,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹5,12,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹38,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">93%</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">On Track</span></td><td class="py-3 text-right"><button type="button" data-cost-detail="urban" class="view-cost-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant hover:bg-light-surface/60"><td class="py-3 pr-3 font-title text-body-md text-light-on-surface">Bloom &amp; Basket</td><td class="py-3 pr-3 font-body text-body-sm text-light-on-surface-variant">Logistics Management</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹3,65,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹3,65,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹0</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">100%</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">Over Budget</span></td><td class="py-3 text-right"><button type="button" data-cost-detail="bloom" class="view-cost-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant hover:bg-light-surface/60"><td class="py-3 pr-3 font-title text-body-md text-light-on-surface">The Daily Grind</td><td class="py-3 pr-3 font-body text-body-sm text-light-on-surface-variant">Marketing &amp; Branding</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹2,15,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹1,97,700</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹17,300</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">92%</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">On Track</span></td><td class="py-3 text-right"><button type="button" data-cost-detail="daily" class="view-cost-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant hover:bg-light-surface/60"><td class="py-3 pr-3 font-title text-body-md text-light-on-surface">Nova Manufacturing</td><td class="py-3 pr-3 font-body text-body-sm text-light-on-surface-variant">Inventory Management</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹6,70,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹6,60,500</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹9,500</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">99%</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">Over Budget</span></td><td class="py-3 text-right"><button type="button" data-cost-detail="nova" class="view-cost-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant hover:bg-light-surface/60"><td class="py-3 pr-3 font-title text-body-md text-light-on-surface">House of Organics</td><td class="py-3 pr-3 font-body text-body-sm text-light-on-surface-variant">Logistics Management</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹2,90,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹2,87,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">₹3,000</td><td class="py-3 pr-3 font-mono text-body-sm tabular-nums">99%</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">Over Budget</span></td><td class="py-3 text-right"><button type="button" data-cost-detail="organics" class="view-cost-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3D. Expense Tracking Table + 3E. Cost Alerts -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg">
+          <!-- Expense Tracking (2 cols) -->
+          <div class="xl:col-span-2 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-headline text-headline-sm text-light-on-surface">Expense Tracking</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Operational expense entries across client retainers and campaigns.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="expense-category-filter" aria-label="Filter expense category" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm">
+                  <option value="all">All Categories</option>
+                  <option value="Marketing &amp; Branding">Marketing &amp; Branding</option>
+                  <option value="Product Cataloguing">Product Cataloguing</option>
+                  <option value="Inventory Management">Inventory Management</option>
+                  <option value="Logistics Management">Logistics Management</option>
+                </select>
+                <select id="expense-status-filter" aria-label="Filter approval status" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm">
+                  <option value="all">All Approvals</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Flagged">Flagged</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant uppercase">
+                    <th class="py-2 pr-2">ID</th>
+                    <th class="py-2 pr-2">Client &amp; Project</th>
+                    <th class="py-2 pr-2">Category</th>
+                    <th class="py-2 pr-2">Amount</th>
+                    <th class="py-2 pr-2">Date</th>
+                    <th class="py-2 pr-2">Recorded By</th>
+                    <th class="py-2 pr-2">Status</th>
+                    <th class="py-2 text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="expense-tbody"><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">EXP-408</td><td class="py-2.5 pr-2"><div class="font-title text-body-sm text-light-on-surface">Aarav Textiles</div><div class="font-body text-body-sm text-light-on-surface-variant">Winter Campaign Reels</div></td><td class="py-2.5 pr-2 font-body text-body-sm text-light-on-surface-variant">Marketing &amp; Branding</td><td class="py-2.5 pr-2 font-mono text-body-sm tabular-nums">₹42,500</td><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">24 Dec 2026</td><td class="py-2.5 pr-2 font-body text-body-sm">Ananya Sharma</td><td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Approved</span></td><td class="py-2.5 text-right"><button type="button" data-exp-id="EXP-408" class="view-exp-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low">View</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">EXP-407</td><td class="py-2.5 pr-2"><div class="font-title text-body-sm text-light-on-surface">Bloom &amp; Basket</div><div class="font-body text-body-sm text-light-on-surface-variant">Festive Express Dispatch</div></td><td class="py-2.5 pr-2 font-body text-body-sm text-light-on-surface-variant">Logistics Management</td><td class="py-2.5 pr-2 font-mono text-body-sm tabular-nums">₹38,200</td><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">23 Dec 2026</td><td class="py-2.5 pr-2 font-body text-body-sm">Kabir Shah</td><td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Pending</span></td><td class="py-2.5 text-right"><button type="button" data-exp-id="EXP-407" class="view-exp-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low">View</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">EXP-406</td><td class="py-2.5 pr-2"><div class="font-title text-body-sm text-light-on-surface">Nova Manufacturing</div><div class="font-body text-body-sm text-light-on-surface-variant">Q4 Warehouse Audit</div></td><td class="py-2.5 pr-2 font-body text-body-sm text-light-on-surface-variant">Inventory Management</td><td class="py-2.5 pr-2 font-mono text-body-sm tabular-nums">₹54,000</td><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">22 Dec 2026</td><td class="py-2.5 pr-2 font-body text-body-sm">Vikram Patel</td><td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Approved</span></td><td class="py-2.5 text-right"><button type="button" data-exp-id="EXP-406" class="view-exp-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low">View</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">EXP-405</td><td class="py-2.5 pr-2"><div class="font-title text-body-sm text-light-on-surface">House of Organics</div><div class="font-body text-body-sm text-light-on-surface-variant">FSSAI Label Refresh</div></td><td class="py-2.5 pr-2 font-body text-body-sm text-light-on-surface-variant">Product Cataloguing</td><td class="py-2.5 pr-2 font-mono text-body-sm tabular-nums">₹29,400</td><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">21 Dec 2026</td><td class="py-2.5 pr-2 font-body text-body-sm">Meera Nair</td><td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">Flagged</span></td><td class="py-2.5 text-right"><button type="button" data-exp-id="EXP-405" class="view-exp-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low">View</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">EXP-404</td><td class="py-2.5 pr-2"><div class="font-title text-body-sm text-light-on-surface">Urban Threads</div><div class="font-body text-body-sm text-light-on-surface-variant">Denim Drop Shoot</div></td><td class="py-2.5 pr-2 font-body text-body-sm text-light-on-surface-variant">Product Cataloguing</td><td class="py-2.5 pr-2 font-mono text-body-sm tabular-nums">₹46,000</td><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">19 Dec 2026</td><td class="py-2.5 pr-2 font-body text-body-sm">Priya Iyer</td><td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Approved</span></td><td class="py-2.5 text-right"><button type="button" data-exp-id="EXP-404" class="view-exp-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low">View</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">EXP-403</td><td class="py-2.5 pr-2"><div class="font-title text-body-sm text-light-on-surface">The Daily Grind</div><div class="font-body text-body-sm text-light-on-surface-variant">Roastery Launch Ads</div></td><td class="py-2.5 pr-2 font-body text-body-sm text-light-on-surface-variant">Marketing &amp; Branding</td><td class="py-2.5 pr-2 font-mono text-body-sm tabular-nums">₹21,800</td><td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">18 Dec 2026</td><td class="py-2.5 pr-2 font-body text-body-sm">Ananya Sharma</td><td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Pending</span></td><td class="py-2.5 text-right"><button type="button" data-exp-id="EXP-403" class="view-exp-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low">View</button></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 3E. Cost Alerts Panel (1 col) -->
+          <div id="cost-alerts-panel" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-headline text-headline-sm text-light-on-surface">Cost Alerts</h3>
+              <span class="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">4 Active</span>
+            </div>
+            <div id="cost-alerts-list" class="flex flex-col gap-gutter-sm"><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-1"><div class="flex items-center justify-between gap-2"><span class="font-title text-body-sm text-light-on-surface">Bloom &amp; Basket</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">High</span></div><div class="font-label text-label-sm text-light-primary">Logistics budget exceeded by 8%</div><p class="font-body text-body-sm text-light-on-surface-variant">Express courier surcharges pushed Logistics spend to ₹1,72,000 vs ₹1,60,000 cap.</p></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-1"><div class="flex items-center justify-between gap-2"><span class="font-title text-body-sm text-light-on-surface">Nova Manufacturing</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">High</span></div><div class="font-label text-label-sm text-light-primary">B2B freight overrun (+₹18,000)</div><p class="font-body text-body-sm text-light-on-surface-variant">Heavy hardware pallet dispatches exceeded December allocation.</p></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-1"><div class="flex items-center justify-between gap-2"><span class="font-title text-body-sm text-light-on-surface">Aarav Textiles</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Medium</span></div><div class="font-label text-label-sm text-light-primary">Approaching 95% monthly cap</div><p class="font-body text-body-sm text-light-on-surface-variant">₹5,14,700 spent out of ₹5,40,000 allocated across 4 service lines.</p></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-1"><div class="flex items-center justify-between gap-2"><span class="font-title text-body-sm text-light-on-surface">House of Organics</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-surface-container-low text-light-on-surface-variant">Low</span></div><div class="font-label text-label-sm text-light-primary">Unapproved cataloguing expense (EXP-405)</div><p class="font-body text-body-sm text-light-on-surface-variant">Compliance shoot invoice ₹29,400 awaiting Operations Lead sign-off.</p></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 4. DATA GOVERNANCE SECTION                                -->
+      <!-- ========================================================= -->
+      <section id="data-governance-section" class="governance-module flex flex-col gap-gutter-lg pt-gutter-md border-t border-light-outline-variant">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant pb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-headline-sm text-light-primary" aria-hidden="true">shield</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Data Governance</h2>
+          </div>
+          <span class="font-label text-label-sm text-light-on-surface-variant">Data Quality, Access Control &amp; Auditability</span>
+        </div>
+
+        <!-- 4A. Data Health Overview (6 KPIs) -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-gutter-sm">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Total Client Records</span>
+            <span id="dg-total" class="font-headline text-title-lg text-light-on-surface font-mono tabular-nums mt-1 block">1,416</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Complete Records</span>
+            <span id="dg-complete" class="font-headline text-title-lg text-on-success-container font-mono tabular-nums mt-1 block">1,260</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Incomplete Records</span>
+            <span id="dg-incomplete" class="font-headline text-title-lg text-warning font-mono tabular-nums mt-1 block">156</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Data Quality Score</span>
+            <span id="dg-score" class="font-headline text-title-lg text-on-success-container font-mono tabular-nums mt-1 block">89.0%</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Pending Data Reviews</span>
+            <span id="dg-reviews" class="font-headline text-title-lg text-light-primary font-mono tabular-nums mt-1 block">3</span>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <span class="font-label text-label-sm text-light-on-surface-variant block">Issues to Resolve</span>
+            <span id="dg-issues" class="font-headline text-title-lg text-light-error font-mono tabular-nums mt-1 block">6</span>
+          </div>
+        </div>
+
+        <!-- 4B. Client Data Directory -->
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h3 class="font-headline text-headline-sm text-light-on-surface">Client Data Directory</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Searchable client data completeness, ownership, and classification registry.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="data-dir-search" type="search" placeholder="Search client or owner..." aria-label="Search client data directory" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface">
+              <select id="data-status-filter" aria-label="Filter by data status" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm">
+                <option value="all">All Data Statuses</option>
+                <option value="Verified">Verified</option>
+                <option value="Needs Review">Needs Review</option>
+                <option value="Incomplete">Incomplete</option>
+              </select>
+              <select id="data-class-filter" aria-label="Filter by access classification" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm">
+                <option value="all">All Classifications</option>
+                <option value="Confidential">Confidential</option>
+                <option value="Restricted">Restricted</option>
+                <option value="Internal">Internal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant uppercase">
+                  <th class="py-2.5 pr-3">Client Name</th>
+                  <th class="py-2.5 pr-3">Industry</th>
+                  <th class="py-2.5 pr-3">Completeness</th>
+                  <th class="py-2.5 pr-3">Last Review</th>
+                  <th class="py-2.5 pr-3">Data Owner</th>
+                  <th class="py-2.5 pr-3">Classification</th>
+                  <th class="py-2.5 pr-3">Status</th>
+                  <th class="py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="data-directory-tbody"><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Aarav Textiles</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Textile &amp; Apparel</td><td class="py-2.5 pr-3 font-mono text-body-sm tabular-nums">96%</td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">21 Dec 2026</td><td class="py-2.5 pr-3 font-body text-body-sm">Rohan Kulkarni</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Confidential</span></td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Verified</span></td><td class="py-2.5 text-right"><button type="button" data-data-detail="aarav" class="view-data-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Urban Threads</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Fashion &amp; Retail</td><td class="py-2.5 pr-3 font-mono text-body-sm tabular-nums">94%</td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">20 Dec 2026</td><td class="py-2.5 pr-3 font-body text-body-sm">Meera Nair</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Confidential</span></td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Verified</span></td><td class="py-2.5 text-right"><button type="button" data-data-detail="urban" class="view-data-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Bloom &amp; Basket</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Gifting &amp; Floristry</td><td class="py-2.5 pr-3 font-mono text-body-sm tabular-nums">89%</td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">18 Dec 2026</td><td class="py-2.5 pr-3 font-body text-body-sm">Ananya Sharma</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Internal</span></td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Needs Review</span></td><td class="py-2.5 text-right"><button type="button" data-data-detail="bloom" class="view-data-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">The Daily Grind</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Specialty Coffee &amp; Cafe</td><td class="py-2.5 pr-3 font-mono text-body-sm tabular-nums">82%</td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">14 Dec 2026</td><td class="py-2.5 pr-3 font-body text-body-sm">Rohan Kulkarni</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Restricted</span></td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">Incomplete</span></td><td class="py-2.5 text-right"><button type="button" data-data-detail="daily" class="view-data-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Nova Manufacturing</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Industrial &amp; Hardware</td><td class="py-2.5 pr-3 font-mono text-body-sm tabular-nums">95%</td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">22 Dec 2026</td><td class="py-2.5 pr-3 font-body text-body-sm">Vikram Patel</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Restricted</span></td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Verified</span></td><td class="py-2.5 text-right"><button type="button" data-data-detail="nova" class="view-data-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">House of Organics</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Organic Food &amp; Wellness</td><td class="py-2.5 pr-3 font-mono text-body-sm tabular-nums">78%</td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">11 Dec 2026</td><td class="py-2.5 pr-3 font-body text-body-sm">Meera Nair</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Confidential</span></td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Needs Review</span></td><td class="py-2.5 text-right"><button type="button" data-data-detail="organics" class="view-data-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4C. Data Quality Monitoring + 4F. Data Review Workflow -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+          <!-- Data Quality Monitoring -->
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-headline text-headline-sm text-light-on-surface">Data Quality Monitoring</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Completeness breakdown and flagged record anomalies.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">Sample Audit</span>
+            </div>
+            <div id="data-quality-chart"><div class="flex flex-col gap-1 mb-2"><div class="flex justify-between font-body text-body-sm"><span>Aarav Textiles</span><span class="font-mono tabular-nums">96%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-success" style="width:96%"></div></div></div><div class="flex flex-col gap-1 mb-2"><div class="flex justify-between font-body text-body-sm"><span>Urban Threads</span><span class="font-mono tabular-nums">94%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-success" style="width:94%"></div></div></div><div class="flex flex-col gap-1 mb-2"><div class="flex justify-between font-body text-body-sm"><span>Bloom &amp; Basket</span><span class="font-mono tabular-nums">89%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-warning" style="width:89%"></div></div></div><div class="flex flex-col gap-1 mb-2"><div class="flex justify-between font-body text-body-sm"><span>The Daily Grind</span><span class="font-mono tabular-nums">82%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-error" style="width:82%"></div></div></div><div class="flex flex-col gap-1 mb-2"><div class="flex justify-between font-body text-body-sm"><span>Nova Manufacturing</span><span class="font-mono tabular-nums">95%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-success" style="width:95%"></div></div></div><div class="flex flex-col gap-1 mb-2"><div class="flex justify-between font-body text-body-sm"><span>House of Organics</span><span class="font-mono tabular-nums">78%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-error" style="width:78%"></div></div></div></div>
+            <div id="data-issues-list" class="flex flex-col gap-gutter-sm"><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">House of Organics • Missing FSSAI Batch Docs</div><p class="font-body text-body-sm text-light-on-surface-variant">4 organic oil SKUs missing updated lab certification PDFs.</p></div><button type="button" data-resolve-issue="DQ-11" class="resolve-issue-btn px-2.5 py-1 rounded border font-label text-label-sm border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">Mark Resolved</button></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">The Daily Grind • Incomplete Business Profile</div><p class="font-body text-body-sm text-light-on-surface-variant">GSTIN certificate and secondary warehouse address pending.</p></div><button type="button" data-resolve-issue="DQ-10" class="resolve-issue-btn px-2.5 py-1 rounded border font-label text-label-sm border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">Mark Resolved</button></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">Bloom &amp; Basket • Duplicate SKU Entry</div><p class="font-body text-body-sm text-light-on-surface-variant">BB-BOX-019 appears twice in December inventory sheet.</p></div><button type="button" data-resolve-issue="DQ-09" class="resolve-issue-btn px-2.5 py-1 rounded border font-label text-label-sm border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">Mark Resolved</button></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">Aarav Textiles • Outdated Contact Record</div><p class="font-body text-body-sm text-light-on-surface-variant">Secondary logistics coordinator phone number unverified.</p></div><button type="button" data-resolve-issue="DQ-08" class="resolve-issue-btn px-2.5 py-1 rounded border font-label text-label-sm border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">Mark Resolved</button></div></div>
+          </div>
+
+          <!-- Data Review Workflow -->
+          <div id="data-review-workflow" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-headline text-headline-sm text-light-on-surface">Data Review Workflow</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Scheduled client data audits and sign-off queue.</p>
+              </div>
+              <span id="pending-reviews-badge" class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">3 Pending</span>
+            </div>
+            <div id="data-reviews-list" class="flex flex-col gap-gutter-sm"><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">House of Organics</div><div class="font-body text-body-sm text-light-on-surface-variant">Reviewer: Meera Nair • Due 27 Dec 2026 • 4 compliance &amp; SKU gaps</div></div><button type="button" data-mark-review="REV-21" class="mark-review-btn px-3 py-1 rounded font-label text-label-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container">Mark as Reviewed</button></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">The Daily Grind</div><div class="font-body text-body-sm text-light-on-surface-variant">Reviewer: Rohan Kulkarni • Due 28 Dec 2026 • 3 onboarding profile fields</div></div><button type="button" data-mark-review="REV-20" class="mark-review-btn px-3 py-1 rounded font-label text-label-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container">Mark as Reviewed</button></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">Bloom &amp; Basket</div><div class="font-body text-body-sm text-light-on-surface-variant">Reviewer: Ananya Sharma • Due 29 Dec 2026 • 2 duplicate catalogue records</div></div><button type="button" data-mark-review="REV-19" class="mark-review-btn px-3 py-1 rounded font-label text-label-sm bg-light-primary text-light-on-primary hover:bg-light-primary-container">Mark as Reviewed</button></div><div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><div class="font-title text-body-sm text-light-on-surface">Aarav Textiles</div><div class="font-body text-body-sm text-light-on-surface-variant">Reviewer: Rohan Kulkarni • Due 30 Dec 2026 • 1 contact record check</div></div><button type="button" data-mark-review="REV-18" disabled class="mark-review-btn px-3 py-1 rounded font-label text-label-sm bg-success-container text-on-success-container">Reviewed</button></div></div>
+          </div>
+        </div>
+
+        <!-- 4D. Access Control & Permissions -->
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-headline text-headline-sm text-light-on-surface">Access Control &amp; Permissions</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Role-based access permissions across internal Bizora team members.</p>
+            </div>
+            <span class="font-label text-label-sm text-light-on-surface-variant">Role Levels: Admin • Manager • Team Member • Viewer</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant uppercase">
+                  <th class="py-2.5 pr-3">Team Member</th>
+                  <th class="py-2.5 pr-3">Role</th>
+                  <th class="py-2.5 pr-3">Assigned Clients</th>
+                  <th class="py-2.5 pr-3">Access Level</th>
+                  <th class="py-2.5 pr-3">Last Access</th>
+                  <th class="py-2.5 pr-3">Status</th>
+                  <th class="py-2.5 text-right">Manage Access</th>
+                </tr>
+              </thead>
+              <tbody id="permissions-tbody"><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Rohan Kulkarni</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Operations Lead</td><td class="py-2.5 pr-3 font-body text-body-sm">All 6 Clients</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Admin</span></td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">25 Dec 2026, 10:55 AM</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Active</span></td><td class="py-2.5 text-right"><button type="button" data-perm-idx="0" class="manage-access-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">Manage Access</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Meera Nair</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Account Manager</td><td class="py-2.5 pr-3 font-body text-body-sm">Urban Threads, House of Organics</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Manager</span></td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">25 Dec 2026, 09:40 AM</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Active</span></td><td class="py-2.5 text-right"><button type="button" data-perm-idx="1" class="manage-access-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">Manage Access</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Ananya Sharma</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Content Strategist</td><td class="py-2.5 pr-3 font-body text-body-sm">Aarav Textiles, Bloom &amp; Basket, The Daily Grind</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Team Member</span></td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">24 Dec 2026, 06:15 PM</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Active</span></td><td class="py-2.5 text-right"><button type="button" data-perm-idx="2" class="manage-access-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">Manage Access</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Vikram Patel</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Inventory Specialist</td><td class="py-2.5 pr-3 font-body text-body-sm">Aarav Textiles, Nova Manufacturing</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Team Member</span></td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">24 Dec 2026, 04:20 PM</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Active</span></td><td class="py-2.5 text-right"><button type="button" data-perm-idx="3" class="manage-access-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">Manage Access</button></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">Priya Iyer</td><td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">Cataloguing Analyst</td><td class="py-2.5 pr-3 font-body text-body-sm">Urban Threads</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Viewer</span></td><td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">22 Dec 2026, 11:10 AM</td><td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Review Due</span></td><td class="py-2.5 text-right"><button type="button" data-perm-idx="4" class="manage-access-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">Manage Access</button></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4E. Data Activity & Audit Logs -->
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h3 class="font-headline text-headline-sm text-light-on-surface">Data Activity &amp; Audit Logs</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Chronological record of profile updates, document uploads, permission changes, and data reviews.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="audit-member-filter" aria-label="Filter by team member" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm">
+                <option value="all">All Team Members</option>
+                <option value="Rohan Kulkarni">Rohan Kulkarni</option>
+                <option value="Ananya Sharma">Ananya Sharma</option>
+                <option value="Vikram Patel">Vikram Patel</option>
+                <option value="Meera Nair">Meera Nair</option>
+              </select>
+              <select id="audit-type-filter" aria-label="Filter by activity type" class="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm">
+                <option value="all">All Activities</option>
+                <option value="Record Update">Record Update</option>
+                <option value="Document Upload">Document Upload</option>
+                <option value="Permission Change">Permission Change</option>
+                <option value="Data Review">Data Review</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant uppercase">
+                  <th class="py-2 pr-3">Activity ID</th>
+                  <th class="py-2 pr-3">Team Member</th>
+                  <th class="py-2 pr-3">Client</th>
+                  <th class="py-2 pr-3">Activity Performed</th>
+                  <th class="py-2 pr-3">Module Affected</th>
+                  <th class="py-2 pr-3">Date &amp; Time</th>
+                  <th class="py-2">Status</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"><tr class="border-b border-light-outline-variant"><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">AUD-904</td><td class="py-2 pr-3 font-title text-body-sm text-light-on-surface">Rohan Kulkarni</td><td class="py-2 pr-3 font-body text-body-sm">Aarav Textiles</td><td class="py-2 pr-3 font-body text-body-sm text-light-on-surface-variant">Approved Q4 cost allocation adjustment</td><td class="py-2 pr-3 font-label text-label-sm text-light-primary">Cost Governance</td><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">25 Dec 2026, 10:42 AM</td><td class="py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Success</span></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">AUD-903</td><td class="py-2 pr-3 font-title text-body-sm text-light-on-surface">Meera Nair</td><td class="py-2 pr-3 font-body text-body-sm">House of Organics</td><td class="py-2 pr-3 font-body text-body-sm text-light-on-surface-variant">Flagged 4 missing FSSAI label documents</td><td class="py-2 pr-3 font-label text-label-sm text-light-primary">Data Quality</td><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">25 Dec 2026, 09:18 AM</td><td class="py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Action Required</span></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">AUD-902</td><td class="py-2 pr-3 font-title text-body-sm text-light-on-surface">Ananya Sharma</td><td class="py-2 pr-3 font-body text-body-sm">Bloom &amp; Basket</td><td class="py-2 pr-3 font-body text-body-sm text-light-on-surface-variant">Uploaded festive courier rate sheet</td><td class="py-2 pr-3 font-label text-label-sm text-light-primary">Logistics</td><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">24 Dec 2026, 05:30 PM</td><td class="py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Success</span></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">AUD-901</td><td class="py-2 pr-3 font-title text-body-sm text-light-on-surface">Rohan Kulkarni</td><td class="py-2 pr-3 font-body text-body-sm">Urban Threads</td><td class="py-2 pr-3 font-body text-body-sm text-light-on-surface-variant">Updated Priya Iyer access to Viewer</td><td class="py-2 pr-3 font-label text-label-sm text-light-primary">Access Control</td><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">24 Dec 2026, 02:15 PM</td><td class="py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Success</span></td></tr><tr class="border-b border-light-outline-variant"><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">AUD-900</td><td class="py-2 pr-3 font-title text-body-sm text-light-on-surface">Vikram Patel</td><td class="py-2 pr-3 font-body text-body-sm">Nova Manufacturing</td><td class="py-2 pr-3 font-body text-body-sm text-light-on-surface-variant">Completed December warehouse SKU audit</td><td class="py-2 pr-3 font-label text-label-sm text-light-primary">Inventory</td><td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">23 Dec 2026, 04:50 PM</td><td class="py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Success</span></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 5. UNIFIED GOVERNANCE ALERTS & ACTION CENTRE              -->
+      <!-- ========================================================= -->
+      <section id="action-centre-section" class="governance-module bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-headline-sm text-light-primary" aria-hidden="true">notifications_active</span>
+            <div>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Governance Alerts &amp; Action Centre</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Unified queue of high-priority cost alerts, pending expense approvals, incomplete records, and overdue data reviews.</p>
+            </div>
+          </div>
+          <select id="action-priority-filter" aria-label="Filter action centre priority" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm">
+            <option value="all">All Priorities</option>
+            <option value="High">High Priority</option>
+            <option value="Medium">Medium Priority</option>
+            <option value="Low">Low Priority</option>
+          </select>
+        </div>
+
+        <div id="action-centre-list" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md"><article class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface flex flex-col justify-between gap-gutter-sm"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Cost Alert</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">High</span></div><div class="font-title text-title-md text-light-on-surface">Bloom &amp; Basket <span class="font-mono text-body-sm text-light-on-surface-variant">• 25 Dec 2026</span></div><p class="font-body text-body-sm text-light-on-surface-variant">Logistics expenditure exceeded allocated monthly budget by 8% (₹12,000 overrun).</p></div><div class="flex justify-end pt-1"><button type="button" data-action-label="Review Budget (Bloom &amp; Basket)" class="action-centre-btn px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">Review Budget</button></div></article><article class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface flex flex-col justify-between gap-gutter-sm"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Data Review</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">High</span></div><div class="font-title text-title-md text-light-on-surface">House of Organics <span class="font-mono text-body-sm text-light-on-surface-variant">• 25 Dec 2026</span></div><p class="font-body text-body-sm text-light-on-surface-variant">4 organic product records missing FSSAI compliance certificates before 29 Dec.</p></div><div class="flex justify-end pt-1"><button type="button" data-action-label="Assign Review (House of Organics)" class="action-centre-btn px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">Assign Review</button></div></article><article class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface flex flex-col justify-between gap-gutter-sm"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Expense Approval</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Medium</span></div><div class="font-title text-title-md text-light-on-surface">Bloom &amp; Basket <span class="font-mono text-body-sm text-light-on-surface-variant">• 23 Dec 2026</span></div><p class="font-body text-body-sm text-light-on-surface-variant">Pending approval for cold-chain courier surcharge EXP-407 (₹38,200).</p></div><div class="flex justify-end pt-1"><button type="button" data-action-label="Approve Expense (Bloom &amp; Basket)" class="action-centre-btn px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">Approve Expense</button></div></article><article class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface flex flex-col justify-between gap-gutter-sm"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Incomplete Record</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Medium</span></div><div class="font-title text-title-md text-light-on-surface">The Daily Grind <span class="font-mono text-body-sm text-light-on-surface-variant">• 22 Dec 2026</span></div><p class="font-body text-body-sm text-light-on-surface-variant">Onboarding GSTIN and secondary warehouse address missing from client profile.</p></div><div class="flex justify-end pt-1"><button type="button" data-action-label="Open Record (The Daily Grind)" class="action-centre-btn px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">Open Record</button></div></article><article class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface flex flex-col justify-between gap-gutter-sm"><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">Access Control</span><span class="px-2 py-0.5 rounded-full font-label text-label-sm bg-light-surface-container-low text-light-on-surface-variant">Low</span></div><div class="font-title text-title-md text-light-on-surface">Urban Threads <span class="font-mono text-body-sm text-light-on-surface-variant">• 22 Dec 2026</span></div><p class="font-body text-body-sm text-light-on-surface-variant">Quarterly permission review due for Cataloguing Analyst role.</p></div><div class="flex justify-end pt-1"><button type="button" data-action-label="Manage Access (Urban Threads)" class="action-centre-btn px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">Manage Access</button></div></article></div>
+      </section>
+
+      <!-- LIVE BACKEND PANEL: AI Model Router, Shadow Production Cost & Usage Ledger (Feature 1.3) -->
+      <section id="live-ai-governance-panel" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-headline text-headline-sm text-light-on-surface">Live AI Model Router &amp; Shadow Cost Ledger</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Live Backend</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Every AI call logs tokens, ₹0 prototype spend, and projected production spend against monthly text caps (Base ₹900 • Mid ₹1,800 • High ₹4,200).</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="live-test-ai-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">bolt</span>
+              <span>Run Live Test AI Call</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="live-gov-auth-notice" hidden class="p-3 rounded bg-warning-container text-on-warning-container font-body text-body-sm flex items-center justify-between gap-2">
+          <span>Sign in as Founder or Handler to view live Model Router routes &amp; run governed AI test calls.</span>
+          <a href="InternalTeamLogin.html" class="font-label text-label-sm underline shrink-0">Internal Team Login →</a>
+        </div>
+
+        <div id="live-gov-content" class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
+            <div class="p-3 rounded border border-light-outline-variant bg-light-surface">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Logged AI Calls</span>
+              <span id="live-gov-reqs" class="font-mono text-title-lg text-light-on-surface font-bold">0</span>
+            </div>
+            <div class="p-3 rounded border border-light-outline-variant bg-light-surface">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Actual Prototype Spend</span>
+              <span id="live-gov-actual" class="font-mono text-title-lg text-on-success-container font-bold">₹0.00</span>
+            </div>
+            <div class="p-3 rounded border border-light-outline-variant bg-light-surface">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Projected Prod Spend</span>
+              <span id="live-gov-shadow" class="font-mono text-title-lg text-light-primary font-bold">₹0.00</span>
+            </div>
+            <div class="p-3 rounded border border-light-outline-variant bg-light-surface">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Active Model Routes</span>
+              <span id="live-gov-routes-count" class="font-mono text-title-lg text-light-on-surface font-bold">6</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-2">
+              <span class="font-title text-title-md text-light-on-surface">Model Router Configuration</span>
+              <div id="live-routes-list" class="flex flex-col gap-1.5 text-body-sm"></div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <span class="font-title text-title-md text-light-on-surface">Recent Logged AI Calls (Usage Ledger)</span>
+              <div id="live-ledger-list" class="flex flex-col gap-1.5 text-body-sm"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <script>
+      (function () {
+        async function loadLiveGovernance() {
+          const notice = document.getElementById('live-gov-auth-notice');
+          const content = document.getElementById('live-gov-content');
+          try {
+            const res = await fetch('/api/governance/summary');
+            if (res.status === 401 || res.status === 403) {
+              if (notice) notice.hidden = false;
+              if (content) content.style.opacity = '0.55';
+              return;
+            }
+            if (!res.ok) return;
+            const data = await res.json();
+            if (notice) notice.hidden = true;
+            if (content) content.style.opacity = '1';
+
+            document.getElementById('live-gov-reqs').textContent = String(data.totals.requests);
+            document.getElementById('live-gov-actual').textContent = '₹' + Number(data.totals.actualCostInr).toFixed(2);
+            document.getElementById('live-gov-shadow').textContent = '₹' + Number(data.totals.shadowProdCostInr).toFixed(4);
+            document.getElementById('live-gov-routes-count').textContent = String(data.totals.activeRoutes);
+
+            const routesEl = document.getElementById('live-routes-list');
+            routesEl.innerHTML = (data.routes || []).map((r) => `
+              <div class="p-2.5 rounded border border-light-outline-variant bg-light-surface flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-mono text-label-sm text-light-primary font-semibold">${r.route_key}</div>
+                  <div class="text-body-sm text-light-on-surface-variant truncate">Proto: ${r.prototype?.model_id} → Prod: ${r.production?.model_id}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface shrink-0">${r.active_env}</span>
+              </div>
+            `).join('');
+
+            const ledgerEl = document.getElementById('live-ledger-list');
+            const rows = data.recentLedger || [];
+            if (rows.length === 0) {
+              ledgerEl.innerHTML = '<div class="p-3 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant">No AI calls logged yet. Click "Run Live Test AI Call" above to test.</div>';
+            } else {
+              ledgerEl.innerHTML = rows.slice(0, 6).map((row) => `
+                <div class="p-2.5 rounded border border-light-outline-variant bg-light-surface flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-label text-label-sm text-light-on-surface">${row.agent_name} <span class="font-mono text-light-on-surface-variant">(${row.route_key})</span></div>
+                    <div class="font-mono text-[11px] text-light-on-surface-variant truncate">${row.client_id} • ${row.metrics?.input_tokens || 0} in / ${row.metrics?.output_tokens || 0} out</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="font-mono text-label-sm text-light-primary">₹${Number(row.shadow_prod_cost_inr || 0).toFixed(4)}</div>
+                    <div class="text-[10px] text-on-success-container">Actual ₹${Number(row.actual_cost_inr || 0).toFixed(2)}</div>
+                  </div>
+                </div>
+              `).join('');
+            }
+          } catch (_) {}
+        }
+
+        const testBtn = document.getElementById('live-test-ai-btn');
+        if (testBtn) {
+          testBtn.addEventListener('click', async () => {
+            testBtn.disabled = true;
+            try {
+              const res = await fetch('/api/governance/test-invoke', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  client_id: 'cli_aarav_textiles',
+                  agent_name: 'greeting',
+                  route_key: 'fast_check',
+                  prompt: 'Summarise Aarav Textiles readiness check.'
+                })
+              });
+              const data = await res.json();
+              if (res.ok && data.ok) {
+                if (typeof showToast === 'function') {
+                  showToast('AI call logged (' + data.tokens.input + ' in / ' + data.tokens.output + ' out • Shadow ₹' + Number(data.shadowTextCostInr).toFixed(4) + ')');
+                }
+                await loadLiveGovernance();
+              } else if (typeof showToast === 'function') {
+                showToast(data.error || 'Sign in as Founder/Handler first.');
+              }
+            } finally {
+              testBtn.disabled = false;
+            }
+          });
+        }
+
+        document.addEventListener('DOMContentLoaded', loadLiveGovernance);
+      })();
+    </script>
+  </div>
+
+  <!-- MODAL: Generic Detail / Add Expense / Manage Access -->
+  <div id="gov-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/50 p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="gov-modal-title">
+    <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg shadow-lg max-w-xl w-full flex flex-col">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-2 bg-light-surface-container-low">
+        <h3 id="gov-modal-title" class="font-headline text-title-lg text-light-on-surface">Details</h3>
+        <button id="close-gov-modal" type="button" aria-label="Close modal" class="p-1 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div id="gov-modal-body" class="p-gutter-lg flex flex-col gap-gutter-md"></div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="gov-toast" hidden class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded bg-light-on-surface text-light-surface font-label text-label-sm shadow-md"></div>
+
+  <script>
+    (function () {
+      // --- SAMPLE GOVERNANCE DATA ---
+      const CLIENT_DATA = [
+        { id: 'aarav', name: 'Aarav Textiles', industry: 'Textile & Apparel', service: 'Marketing & Branding', allocated: 540000, actual: 514700, status: 'Near Limit', completeness: 96, lastReview: '21 Dec 2026', owner: 'Rohan Kulkarni', classification: 'Confidential', dataStatus: 'Verified', issues: 1 },
+        { id: 'urban', name: 'Urban Threads', industry: 'Fashion & Retail', service: 'Product Cataloguing', allocated: 550000, actual: 512000, status: 'On Track', completeness: 94, lastReview: '20 Dec 2026', owner: 'Meera Nair', classification: 'Confidential', dataStatus: 'Verified', issues: 1 },
+        { id: 'bloom', name: 'Bloom & Basket', industry: 'Gifting & Floristry', service: 'Logistics Management', allocated: 365000, actual: 365000, status: 'Over Budget', completeness: 89, lastReview: '18 Dec 2026', owner: 'Ananya Sharma', classification: 'Internal', dataStatus: 'Needs Review', issues: 2 },
+        { id: 'daily', name: 'The Daily Grind', industry: 'Specialty Coffee & Cafe', service: 'Marketing & Branding', allocated: 215000, actual: 197700, status: 'On Track', completeness: 82, lastReview: '14 Dec 2026', owner: 'Rohan Kulkarni', classification: 'Restricted', dataStatus: 'Incomplete', issues: 3 },
+        { id: 'nova', name: 'Nova Manufacturing', industry: 'Industrial & Hardware', service: 'Inventory Management', allocated: 670000, actual: 660500, status: 'Over Budget', completeness: 95, lastReview: '22 Dec 2026', owner: 'Vikram Patel', classification: 'Restricted', dataStatus: 'Verified', issues: 0 },
+        { id: 'organics', name: 'House of Organics', industry: 'Organic Food & Wellness', service: 'Logistics Management', allocated: 290000, actual: 287000, status: 'Over Budget', completeness: 78, lastReview: '11 Dec 2026', owner: 'Meera Nair', classification: 'Confidential', dataStatus: 'Needs Review', issues: 4 }
+      ];
+
+      let EXPENSES = [
+        { id: 'EXP-408', clientId: 'aarav', client: 'Aarav Textiles', project: 'Winter Campaign Reels', category: 'Marketing & Branding', desc: 'Paid Meta boost & studio lighting rental', amount: 42500, date: '24 Dec 2026', by: 'Ananya Sharma', status: 'Approved' },
+        { id: 'EXP-407', clientId: 'bloom', client: 'Bloom & Basket', project: 'Festive Express Dispatch', category: 'Logistics Management', desc: 'Cold-chain courier surcharge for hampers', amount: 38200, date: '23 Dec 2026', by: 'Kabir Shah', status: 'Pending' },
+        { id: 'EXP-406', clientId: 'nova', client: 'Nova Manufacturing', project: 'Q4 Warehouse Audit', category: 'Inventory Management', desc: 'Pallet barcode tagging & bin relabelling', amount: 54000, date: '22 Dec 2026', by: 'Vikram Patel', status: 'Approved' },
+        { id: 'EXP-405', clientId: 'organics', client: 'House of Organics', project: 'FSSAI Label Refresh', category: 'Product Cataloguing', desc: 'Packaging photography & compliance copy', amount: 29400, date: '21 Dec 2026', by: 'Meera Nair', status: 'Flagged' },
+        { id: 'EXP-404', clientId: 'urban', client: 'Urban Threads', project: 'Denim Drop Shoot', category: 'Product Cataloguing', desc: 'Lookbook shoot & SKU metadata upload', amount: 46000, date: '19 Dec 2026', by: 'Priya Iyer', status: 'Approved' },
+        { id: 'EXP-403', clientId: 'daily', client: 'The Daily Grind', project: 'Roastery Launch Ads', category: 'Marketing & Branding', desc: 'Instagram carousel creatives & ad spend', amount: 21800, date: '18 Dec 2026', by: 'Ananya Sharma', status: 'Pending' }
+      ];
+
+      const COST_ALERTS = [
+        { clientId: 'bloom', client: 'Bloom & Basket', severity: 'High', title: 'Logistics budget exceeded by 8%', detail: 'Express courier surcharges pushed Logistics spend to ₹1,72,000 vs ₹1,60,000 cap.' },
+        { clientId: 'nova', client: 'Nova Manufacturing', severity: 'High', title: 'B2B freight overrun (+₹18,000)', detail: 'Heavy hardware pallet dispatches exceeded December allocation.' },
+        { clientId: 'aarav', client: 'Aarav Textiles', severity: 'Medium', title: 'Approaching 95% monthly cap', detail: '₹5,14,700 spent out of ₹5,40,000 allocated across 4 service lines.' },
+        { clientId: 'organics', client: 'House of Organics', severity: 'Low', title: 'Unapproved cataloguing expense (EXP-405)', detail: 'Compliance shoot invoice ₹29,400 awaiting Operations Lead sign-off.' }
+      ];
+
+      let DATA_ISSUES = [
+        { id: 'DQ-11', clientId: 'organics', client: 'House of Organics', type: 'Missing FSSAI Batch Docs', desc: '4 organic oil SKUs missing updated lab certification PDFs.', status: 'Open' },
+        { id: 'DQ-10', clientId: 'daily', client: 'The Daily Grind', type: 'Incomplete Business Profile', desc: 'GSTIN certificate and secondary warehouse address pending.', status: 'Open' },
+        { id: 'DQ-09', clientId: 'bloom', client: 'Bloom & Basket', type: 'Duplicate SKU Entry', desc: 'BB-BOX-019 appears twice in December inventory sheet.', status: 'Open' },
+        { id: 'DQ-08', clientId: 'aarav', client: 'Aarav Textiles', type: 'Outdated Contact Record', desc: 'Secondary logistics coordinator phone number unverified.', status: 'In Review' }
+      ];
+
+      let DATA_REVIEWS = [
+        { id: 'REV-21', clientId: 'organics', client: 'House of Organics', reviewer: 'Meera Nair', due: '27 Dec 2026', issues: '4 compliance & SKU gaps', status: 'Pending' },
+        { id: 'REV-20', clientId: 'daily', client: 'The Daily Grind', reviewer: 'Rohan Kulkarni', due: '28 Dec 2026', issues: '3 onboarding profile fields', status: 'Pending' },
+        { id: 'REV-19', clientId: 'bloom', client: 'Bloom & Basket', reviewer: 'Ananya Sharma', due: '29 Dec 2026', issues: '2 duplicate catalogue records', status: 'Pending' },
+        { id: 'REV-18', clientId: 'aarav', client: 'Aarav Textiles', reviewer: 'Rohan Kulkarni', due: '30 Dec 2026', issues: '1 contact record check', status: 'Reviewed' }
+      ];
+
+      let PERMISSIONS = [
+        { member: 'Rohan Kulkarni', role: 'Operations Lead', clients: 'All 6 Clients', level: 'Admin', lastAccess: '25 Dec 2026, 10:55 AM', status: 'Active' },
+        { member: 'Meera Nair', role: 'Account Manager', clients: 'Urban Threads, House of Organics', level: 'Manager', lastAccess: '25 Dec 2026, 09:40 AM', status: 'Active' },
+        { member: 'Ananya Sharma', role: 'Content Strategist', clients: 'Aarav Textiles, Bloom & Basket, The Daily Grind', level: 'Team Member', lastAccess: '24 Dec 2026, 06:15 PM', status: 'Active' },
+        { member: 'Vikram Patel', role: 'Inventory Specialist', clients: 'Aarav Textiles, Nova Manufacturing', level: 'Team Member', lastAccess: '24 Dec 2026, 04:20 PM', status: 'Active' },
+        { member: 'Priya Iyer', role: 'Cataloguing Analyst', clients: 'Urban Threads', level: 'Viewer', lastAccess: '22 Dec 2026, 11:10 AM', status: 'Review Due' }
+      ];
+
+      const AUDIT_LOGS = [
+        { id: 'AUD-904', member: 'Rohan Kulkarni', clientId: 'aarav', client: 'Aarav Textiles', activity: 'Approved Q4 cost allocation adjustment', module: 'Cost Governance', type: 'Record Update', dt: '25 Dec 2026, 10:42 AM', status: 'Success' },
+        { id: 'AUD-903', member: 'Meera Nair', clientId: 'organics', client: 'House of Organics', activity: 'Flagged 4 missing FSSAI label documents', module: 'Data Quality', type: 'Data Review', dt: '25 Dec 2026, 09:18 AM', status: 'Action Required' },
+        { id: 'AUD-902', member: 'Ananya Sharma', clientId: 'bloom', client: 'Bloom & Basket', activity: 'Uploaded festive courier rate sheet', module: 'Logistics', type: 'Document Upload', dt: '24 Dec 2026, 05:30 PM', status: 'Success' },
+        { id: 'AUD-901', member: 'Rohan Kulkarni', clientId: 'urban', client: 'Urban Threads', activity: 'Updated Priya Iyer access to Viewer', module: 'Access Control', type: 'Permission Change', dt: '24 Dec 2026, 02:15 PM', status: 'Success' },
+        { id: 'AUD-900', member: 'Vikram Patel', clientId: 'nova', client: 'Nova Manufacturing', activity: 'Completed December warehouse SKU audit', module: 'Inventory', type: 'Data Review', dt: '23 Dec 2026, 04:50 PM', status: 'Success' }
+      ];
+
+      const ACTION_CENTRE = [
+        { id: 'ACT-1', clientId: 'bloom', category: 'Cost Alert', client: 'Bloom & Basket', priority: 'High', date: '25 Dec 2026', desc: 'Logistics expenditure exceeded allocated monthly budget by 8% (₹12,000 overrun).', action: 'Review Budget' },
+        { id: 'ACT-2', clientId: 'organics', category: 'Data Review', client: 'House of Organics', priority: 'High', date: '25 Dec 2026', desc: '4 organic product records missing FSSAI compliance certificates before 29 Dec.', action: 'Assign Review' },
+        { id: 'ACT-3', clientId: 'bloom', category: 'Expense Approval', client: 'Bloom & Basket', priority: 'Medium', date: '23 Dec 2026', desc: 'Pending approval for cold-chain courier surcharge EXP-407 (₹38,200).', action: 'Approve Expense' },
+        { id: 'ACT-4', clientId: 'daily', category: 'Incomplete Record', client: 'The Daily Grind', priority: 'Medium', date: '22 Dec 2026', desc: 'Onboarding GSTIN and secondary warehouse address missing from client profile.', action: 'Open Record' },
+        { id: 'ACT-5', clientId: 'urban', category: 'Access Control', client: 'Urban Threads', priority: 'Low', date: '22 Dec 2026', desc: 'Quarterly permission review due for Cataloguing Analyst role.', action: 'Manage Access' }
+      ];
+
+      let activeModuleTab = 'all';
+      const clientSelect = document.getElementById('global-client-select');
+      const dateSelect = document.getElementById('global-date-select');
+      const modal = document.getElementById('gov-modal');
+      const modalTitle = document.getElementById('gov-modal-title');
+      const modalBody = document.getElementById('gov-modal-body');
+      const toastEl = document.getElementById('gov-toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.hidden = false;
+        clearTimeout(window._govToastTimer);
+        window._govToastTimer = setTimeout(function () { toastEl.hidden = true; }, 3000);
+      }
+
+      function formatINR(num) {
+        return '₹' + Number(num).toLocaleString('en-IN');
+      }
+
+      function getDateMultiplier() {
+        const v = dateSelect.value;
+        if (v === 'q4-2026') return 3;
+        if (v === 'h2-2026') return 6;
+        if (v === 'fy-2026') return 12;
+        return 1;
+      }
+
+      function getFilteredClients() {
+        const sel = clientSelect.value;
+        return sel === 'all' ? CLIENT_DATA : CLIENT_DATA.filter(function (c) { return c.id === sel; });
+      }
+
+      function renderOverviewAndKpis() {
+        const list = getFilteredClients();
+        const mult = getDateMultiplier();
+        const totalAlloc = list.reduce(function (s, c) { return s + c.allocated * mult; }, 0);
+        const totalActual = list.reduce(function (s, c) { return s + c.actual * mult; }, 0);
+        const remaining = Math.max(0, totalAlloc - totalActual);
+        const utilPct = totalAlloc ? ((totalActual / totalAlloc) * 100).toFixed(1) : '0.0';
+        const overCount = list.filter(function (c) { return c.status === 'Over Budget'; }).length;
+        const avgScore = (list.reduce(function (s, c) { return s + c.completeness; }, 0) / list.length).toFixed(1);
+        const pendingReviews = DATA_REVIEWS.filter(function (r) {
+          return r.status === 'Pending' && (clientSelect.value === 'all' || r.clientId === clientSelect.value);
+        }).length;
+
+        document.getElementById('ov-spend').textContent = formatINR(totalActual);
+        document.getElementById('ov-budget').textContent = formatINR(totalAlloc);
+        document.getElementById('ov-util').textContent = utilPct + '%';
+        document.getElementById('ov-data-score').textContent = avgScore + '%';
+        document.getElementById('ov-data-reviews').textContent = String(pendingReviews);
+
+        document.getElementById('cg-allocated').textContent = formatINR(totalAlloc);
+        document.getElementById('cg-actual').textContent = formatINR(totalActual);
+        document.getElementById('cg-remaining').textContent = formatINR(remaining);
+        document.getElementById('cg-util').textContent = utilPct + '%';
+        document.getElementById('cg-monthly').textContent = formatINR(Math.round(totalActual / mult));
+        document.getElementById('cg-overbudget').textContent = String(overCount);
+
+        const totalRecs = list.length * 236;
+        const completeRecs = Math.round(totalRecs * (parseFloat(avgScore) / 100));
+        const incompleteRecs = totalRecs - completeRecs;
+        document.getElementById('dg-total').textContent = totalRecs.toLocaleString('en-IN');
+        document.getElementById('dg-complete').textContent = completeRecs.toLocaleString('en-IN');
+        document.getElementById('dg-incomplete').textContent = incompleteRecs.toLocaleString('en-IN');
+        document.getElementById('dg-score').textContent = avgScore + '%';
+        document.getElementById('dg-reviews').textContent = String(pendingReviews);
+        document.getElementById('pending-reviews-badge').textContent = pendingReviews + ' Pending';
+
+        const clientLabel = clientSelect.options[clientSelect.selectedIndex].text;
+        const dateLabel = dateSelect.options[dateSelect.selectedIndex].text.split(' (')[0];
+        document.getElementById('active-scope-pill').textContent = 'Showing: ' + clientLabel + ' • ' + dateLabel;
+      }
+
+      function renderCostCharts() {
+        const list = getFilteredClients();
+        const mult = getDateMultiplier();
+        const services = ['Marketing & Branding', 'Product Cataloguing', 'Inventory Management', 'Logistics Management'];
+
+        // 1. Allocated vs Actual SVG Grouped Bar
+        const barRows = services.map(function (srv, idx) {
+          const baseAlloc = (idx === 0 ? 6.8 : idx === 1 ? 4.2 : idx === 2 ? 7.1 : 6.6) * (list.length / 6) * mult;
+          const baseAct = baseAlloc * (idx === 3 ? 1.04 : 0.92);
+          return { label: srv.split(' ')[0], alloc: baseAlloc.toFixed(1), actual: baseAct.toFixed(1) };
+        });
+
+        const maxV = Math.max.apply(null, barRows.map(function (r) { return Math.max(parseFloat(r.alloc), parseFloat(r.actual)); })) * 1.2;
+        document.getElementById('chart-budget-vs-actual').innerHTML =
+          '<svg viewBox="0 0 460 150" class="w-full h-40" role="img" aria-label="Allocated Budget vs Actual Spend">' +
+            barRows.map(function (r, i) {
+              const gx = 30 + i * 105;
+              const h1 = Math.max(8, Math.round((parseFloat(r.alloc) / maxV) * 95));
+              const h2 = Math.max(8, Math.round((parseFloat(r.actual) / maxV) * 95));
+              return (
+                '<rect x="' + gx + '" y="' + (115 - h1) + '" width="26" height="' + h1 + '" rx="3" fill="#DED3C7"/>' +
+                '<rect x="' + (gx + 30) + '" y="' + (115 - h2) + '" width="26" height="' + h2 + '" rx="3" fill="#963D1D"/>' +
+                '<text x="' + (gx + 28) + '" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">' + r.label + '</text>' +
+                '<text x="' + (gx + 43) + '" y="' + (110 - h2) + '" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹' + r.actual + 'L</text>'
+              );
+            }).join('') +
+          '</svg>' +
+          '<div class="flex items-center gap-4 font-label text-label-sm text-light-on-surface-variant">' +
+            '<span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-light-outline-variant inline-block"></span>Allocated</span>' +
+            '<span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-light-primary inline-block"></span>Actual Spend</span>' +
+          '</div>';
+
+        // 2. Monthly Expenditure Line Trend
+        const scale = list.length / 6;
+        const pts = [18.4, 19.2, 20.1, 21.4, 22.6, 23.6].map(function (v, idx) {
+          const val = (v * scale).toFixed(1);
+          const x = 35 + idx * 78;
+          const y = 110 - Math.round((v / 26) * 80);
+          return { x: x, y: y, val: val, m: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][idx] };
+        });
+        const poly = pts.map(function (p) { return p.x + ',' + p.y; }).join(' ');
+        document.getElementById('chart-monthly-spend').innerHTML =
+          '<svg viewBox="0 0 460 150" class="w-full h-40" role="img" aria-label="Monthly Operational Expenditure Trend">' +
+            '<line x1="25" y1="115" x2="435" y2="115" stroke="#DED3C7" stroke-width="1"/>' +
+            '<polyline fill="none" stroke="#963D1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + poly + '"/>' +
+            pts.map(function (p) {
+              return (
+                '<circle cx="' + p.x + '" cy="' + p.y + '" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"/>' +
+                '<text x="' + p.x + '" y="135" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">' + p.m + '</text>' +
+                '<text x="' + p.x + '" y="' + (p.y - 10) + '" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹' + p.val + 'L</text>'
+              );
+            }).join('') +
+          '</svg>';
+
+        // 3. Service / Client / Project Breakdown Bars
+        const srvBars = [
+          { name: 'Logistics Management', pct: 32 },
+          { name: 'Inventory Management', pct: 28 },
+          { name: 'Marketing & Branding', pct: 24 },
+          { name: 'Product Cataloguing', pct: 16 }
+        ];
+        document.getElementById('chart-service-dist').innerHTML = srvBars.map(function (b) {
+          return (
+            '<div class="flex flex-col gap-1">' +
+              '<div class="flex justify-between font-body text-body-sm"><span>' + b.name + '</span><span class="font-mono tabular-nums">' + b.pct + '%</span></div>' +
+              '<div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-primary" style="width:' + b.pct + '%"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        document.getElementById('chart-client-dist').innerHTML = list.slice(0, 4).map(function (c) {
+          const pct = Math.min(100, Math.round((c.actual / 700000) * 100));
+          return (
+            '<div class="flex flex-col gap-1">' +
+              '<div class="flex justify-between font-body text-body-sm"><span>' + c.name + '</span><span class="font-mono tabular-nums">' + formatINR(c.actual * mult) + '</span></div>' +
+              '<div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full bg-light-secondary" style="width:' + pct + '%"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const projBars = [
+          { name: 'Festive Express Dispatch', pct: 108 },
+          { name: 'Winter Campaign Reels', pct: 92 },
+          { name: 'Q4 Warehouse Audit', pct: 88 },
+          { name: 'Denim Drop Shoot', pct: 84 }
+        ];
+        document.getElementById('chart-project-comp').innerHTML = projBars.map(function (p) {
+          const color = p.pct > 100 ? 'bg-light-error' : 'bg-success';
+          return (
+            '<div class="flex flex-col gap-1">' +
+              '<div class="flex justify-between font-body text-body-sm"><span>' + p.name + '</span><span class="font-mono tabular-nums">' + p.pct + '%</span></div>' +
+              '<div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full ' + color + '" style="width:' + Math.min(100, p.pct) + '%"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderClientCostTable() {
+        const srvF = document.getElementById('cost-service-filter').value;
+        const stF = document.getElementById('cost-status-filter').value;
+        const mult = getDateMultiplier();
+        const rows = getFilteredClients().filter(function (c) {
+          return (srvF === 'all' || c.service === srvF) && (stF === 'all' || c.status === stF);
+        });
+
+        document.getElementById('client-cost-tbody').innerHTML = rows.map(function (c) {
+          const alloc = c.allocated * mult;
+          const act = c.actual * mult;
+          const rem = Math.max(0, alloc - act);
+          const util = Math.round((act / alloc) * 100);
+          const badge = c.status === 'Over Budget'
+            ? 'bg-light-error-container text-light-on-error-container'
+            : c.status === 'Near Limit'
+              ? 'bg-warning-container text-on-warning-container'
+              : 'bg-success-container text-on-success-container';
+          return (
+            '<tr class="border-b border-light-outline-variant hover:bg-light-surface/60">' +
+              '<td class="py-3 pr-3 font-title text-body-md text-light-on-surface">' + c.name + '</td>' +
+              '<td class="py-3 pr-3 font-body text-body-sm text-light-on-surface-variant">' + c.service + '</td>' +
+              '<td class="py-3 pr-3 font-mono text-body-sm tabular-nums">' + formatINR(alloc) + '</td>' +
+              '<td class="py-3 pr-3 font-mono text-body-sm tabular-nums">' + formatINR(act) + '</td>' +
+              '<td class="py-3 pr-3 font-mono text-body-sm tabular-nums">' + formatINR(rem) + '</td>' +
+              '<td class="py-3 pr-3 font-mono text-body-sm tabular-nums">' + util + '%</td>' +
+              '<td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badge + '">' + c.status + '</span></td>' +
+              '<td class="py-3 text-right"><button type="button" data-cost-detail="' + c.id + '" class="view-cost-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td>' +
+            '</tr>'
+          );
+        }).join('') || '<tr><td colspan="8" class="py-4 text-center font-body text-body-sm text-light-on-surface-variant">No matching client cost records.</td></tr>';
+      }
+
+      function renderExpenseTable() {
+        const catF = document.getElementById('expense-category-filter').value;
+        const stF = document.getElementById('expense-status-filter').value;
+        const rows = EXPENSES.filter(function (e) {
+          return (clientSelect.value === 'all' || e.clientId === clientSelect.value) &&
+                 (catF === 'all' || e.category === catF) &&
+                 (stF === 'all' || e.status === stF);
+        });
+        document.getElementById('expense-tbody').innerHTML = rows.map(function (e) {
+          const badge = e.status === 'Approved'
+            ? 'bg-success-container text-on-success-container'
+            : e.status === 'Flagged'
+              ? 'bg-light-error-container text-light-on-error-container'
+              : 'bg-warning-container text-on-warning-container';
+          return (
+            '<tr class="border-b border-light-outline-variant">' +
+              '<td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">' + e.id + '</td>' +
+              '<td class="py-2.5 pr-2"><div class="font-title text-body-sm text-light-on-surface">' + e.client + '</div><div class="font-body text-body-sm text-light-on-surface-variant">' + e.project + '</div></td>' +
+              '<td class="py-2.5 pr-2 font-body text-body-sm text-light-on-surface-variant">' + e.category + '</td>' +
+              '<td class="py-2.5 pr-2 font-mono text-body-sm tabular-nums">' + formatINR(e.amount) + '</td>' +
+              '<td class="py-2.5 pr-2 font-mono text-body-sm text-light-on-surface-variant">' + e.date + '</td>' +
+              '<td class="py-2.5 pr-2 font-body text-body-sm">' + e.by + '</td>' +
+              '<td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badge + '">' + e.status + '</span></td>' +
+              '<td class="py-2.5 text-right"><button type="button" data-exp-id="' + e.id + '" class="view-exp-btn px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low">View</button></td>' +
+            '</tr>'
+          );
+        }).join('') || '<tr><td colspan="8" class="py-4 text-center font-body text-body-sm text-light-on-surface-variant">No expenses match the selected filters.</td></tr>';
+      }
+
+      function renderCostAlerts() {
+        const list = COST_ALERTS.filter(function (a) { return clientSelect.value === 'all' || a.clientId === clientSelect.value; });
+        document.getElementById('cost-alerts-list').innerHTML = list.map(function (a) {
+          const sevCls = a.severity === 'High'
+            ? 'bg-light-error-container text-light-on-error-container'
+            : a.severity === 'Medium'
+              ? 'bg-warning-container text-on-warning-container'
+              : 'bg-light-surface-container-low text-light-on-surface-variant';
+          return (
+            '<div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-1">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-title text-body-sm text-light-on-surface">' + a.client + '</span>' +
+                '<span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + sevCls + '">' + a.severity + '</span>' +
+              '</div>' +
+              '<div class="font-label text-label-sm text-light-primary">' + a.title + '</div>' +
+              '<p class="font-body text-body-sm text-light-on-surface-variant">' + a.detail + '</p>' +
+            '</div>'
+          );
+        }).join('') || '<p class="font-body text-body-sm text-light-on-surface-variant">No active cost alerts for this selection.</p>';
+      }
+
+      function renderDataDirectory() {
+        const q = document.getElementById('data-dir-search').value.trim().toLowerCase();
+        const stF = document.getElementById('data-status-filter').value;
+        const clF = document.getElementById('data-class-filter').value;
+        const rows = getFilteredClients().filter(function (c) {
+          return (!q || c.name.toLowerCase().includes(q) || c.owner.toLowerCase().includes(q) || c.industry.toLowerCase().includes(q)) &&
+                 (stF === 'all' || c.dataStatus === stF) &&
+                 (clF === 'all' || c.classification === clF);
+        });
+
+        document.getElementById('data-directory-tbody').innerHTML = rows.map(function (c) {
+          const badge = c.dataStatus === 'Verified'
+            ? 'bg-success-container text-on-success-container'
+            : c.dataStatus === 'Incomplete'
+              ? 'bg-light-error-container text-light-on-error-container'
+              : 'bg-warning-container text-on-warning-container';
+          return (
+            '<tr class="border-b border-light-outline-variant">' +
+              '<td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">' + c.name + '</td>' +
+              '<td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">' + c.industry + '</td>' +
+              '<td class="py-2.5 pr-3 font-mono text-body-sm tabular-nums">' + c.completeness + '%</td>' +
+              '<td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">' + c.lastReview + '</td>' +
+              '<td class="py-2.5 pr-3 font-body text-body-sm">' + c.owner + '</td>' +
+              '<td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">' + c.classification + '</span></td>' +
+              '<td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badge + '">' + c.dataStatus + '</span></td>' +
+              '<td class="py-2.5 text-right"><button type="button" data-data-detail="' + c.id + '" class="view-data-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">View Details</button></td>' +
+            '</tr>'
+          );
+        }).join('') || '<tr><td colspan="8" class="py-4 text-center font-body text-body-sm text-light-on-surface-variant">No matching client data records.</td></tr>';
+      }
+
+      function renderDataQualityAndReviews() {
+        const list = getFilteredClients();
+        document.getElementById('data-quality-chart').innerHTML = list.map(function (c) {
+          const barCls = c.completeness >= 90 ? 'bg-success' : c.completeness >= 85 ? 'bg-warning' : 'bg-light-error';
+          return (
+            '<div class="flex flex-col gap-1 mb-2">' +
+              '<div class="flex justify-between font-body text-body-sm"><span>' + c.name + '</span><span class="font-mono tabular-nums">' + c.completeness + '%</span></div>' +
+              '<div class="w-full h-2 rounded-full bg-light-surface-container-low"><div class="h-full rounded-full ' + barCls + '" style="width:' + c.completeness + '%"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        const issues = DATA_ISSUES.filter(function (i) { return clientSelect.value === 'all' || i.clientId === clientSelect.value; });
+        document.getElementById('data-issues-list').innerHTML = issues.map(function (i) {
+          const resolved = i.status === 'Resolved';
+          return (
+            '<div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="font-title text-body-sm text-light-on-surface">' + i.client + ' • ' + i.type + '</div>' +
+                '<p class="font-body text-body-sm text-light-on-surface-variant">' + i.desc + '</p>' +
+              '</div>' +
+              '<button type="button" data-resolve-issue="' + i.id + '" ' + (resolved ? 'disabled' : '') + ' class="resolve-issue-btn px-2.5 py-1 rounded border font-label text-label-sm ' + (resolved ? 'bg-success-container text-on-success-container border-transparent' : 'border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low') + '">' + (resolved ? 'Resolved' : 'Mark Resolved') + '</button>' +
+            '</div>'
+          );
+        }).join('');
+
+        const revs = DATA_REVIEWS.filter(function (r) { return clientSelect.value === 'all' || r.clientId === clientSelect.value; });
+        document.getElementById('data-reviews-list').innerHTML = revs.map(function (r) {
+          const done = r.status === 'Reviewed';
+          return (
+            '<div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="font-title text-body-sm text-light-on-surface">' + r.client + '</div>' +
+                '<div class="font-body text-body-sm text-light-on-surface-variant">Reviewer: ' + r.reviewer + ' • Due ' + r.due + ' • ' + r.issues + '</div>' +
+              '</div>' +
+              '<button type="button" data-mark-review="' + r.id + '" ' + (done ? 'disabled' : '') + ' class="mark-review-btn px-3 py-1 rounded font-label text-label-sm ' + (done ? 'bg-success-container text-on-success-container' : 'bg-light-primary text-light-on-primary hover:bg-light-primary-container') + '">' + (done ? 'Reviewed' : 'Mark as Reviewed') + '</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderPermissions() {
+        document.getElementById('permissions-tbody').innerHTML = PERMISSIONS.map(function (p, idx) {
+          const stCls = p.status === 'Active' ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container';
+          return (
+            '<tr class="border-b border-light-outline-variant">' +
+              '<td class="py-2.5 pr-3 font-title text-body-md text-light-on-surface">' + p.member + '</td>' +
+              '<td class="py-2.5 pr-3 font-body text-body-sm text-light-on-surface-variant">' + p.role + '</td>' +
+              '<td class="py-2.5 pr-3 font-body text-body-sm">' + p.clients + '</td>' +
+              '<td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">' + p.level + '</span></td>' +
+              '<td class="py-2.5 pr-3 font-mono text-body-sm text-light-on-surface-variant">' + p.lastAccess + '</td>' +
+              '<td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + stCls + '">' + p.status + '</span></td>' +
+              '<td class="py-2.5 text-right"><button type="button" data-perm-idx="' + idx + '" class="manage-access-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low">Manage Access</button></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderAuditLogs() {
+        const mF = document.getElementById('audit-member-filter').value;
+        const tF = document.getElementById('audit-type-filter').value;
+        const rows = AUDIT_LOGS.filter(function (l) {
+          return (clientSelect.value === 'all' || l.clientId === clientSelect.value) &&
+                 (mF === 'all' || l.member === mF) &&
+                 (tF === 'all' || l.type === tF);
+        });
+        document.getElementById('audit-tbody').innerHTML = rows.map(function (l) {
+          const stCls = l.status === 'Success' ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container';
+          return (
+            '<tr class="border-b border-light-outline-variant">' +
+              '<td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">' + l.id + '</td>' +
+              '<td class="py-2 pr-3 font-title text-body-sm text-light-on-surface">' + l.member + '</td>' +
+              '<td class="py-2 pr-3 font-body text-body-sm">' + l.client + '</td>' +
+              '<td class="py-2 pr-3 font-body text-body-sm text-light-on-surface-variant">' + l.activity + '</td>' +
+              '<td class="py-2 pr-3 font-label text-label-sm text-light-primary">' + l.module + '</td>' +
+              '<td class="py-2 pr-3 font-mono text-body-sm text-light-on-surface-variant">' + l.dt + '</td>' +
+              '<td class="py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + stCls + '">' + l.status + '</span></td>' +
+            '</tr>'
+          );
+        }).join('') || '<tr><td colspan="7" class="py-4 text-center font-body text-body-sm text-light-on-surface-variant">No audit logs match the selected filters.</td></tr>';
+      }
+
+      function renderActionCentre() {
+        const pF = document.getElementById('action-priority-filter').value;
+        const rows = ACTION_CENTRE.filter(function (a) {
+          return (clientSelect.value === 'all' || a.clientId === clientSelect.value) && (pF === 'all' || a.priority === pF);
+        });
+        document.getElementById('action-centre-list').innerHTML = rows.map(function (a) {
+          const pCls = a.priority === 'High'
+            ? 'bg-light-error-container text-light-on-error-container'
+            : a.priority === 'Medium'
+              ? 'bg-warning-container text-on-warning-container'
+              : 'bg-light-surface-container-low text-light-on-surface-variant';
+          return (
+            '<article class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface flex flex-col justify-between gap-gutter-sm">' +
+              '<div class="flex flex-col gap-1.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="px-2 py-0.5 rounded bg-light-surface-container-low font-label text-label-sm text-light-primary">' + a.category + '</span>' +
+                  '<span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + pCls + '">' + a.priority + '</span>' +
+                '</div>' +
+                '<div class="font-title text-title-md text-light-on-surface">' + a.client + ' <span class="font-mono text-body-sm text-light-on-surface-variant">• ' + a.date + '</span></div>' +
+                '<p class="font-body text-body-sm text-light-on-surface-variant">' + a.desc + '</p>' +
+              '</div>' +
+              '<div class="flex justify-end pt-1">' +
+                '<button type="button" data-action-label="' + a.action + ' (' + a.client + ')" class="action-centre-btn px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">' + a.action + '</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('') || '<p class="font-body text-body-sm text-light-on-surface-variant">No governance actions pending for this selection.</p>';
+      }
+
+      function renderAll() {
+        renderOverviewAndKpis();
+        renderCostCharts();
+        renderClientCostTable();
+        renderExpenseTable();
+        renderCostAlerts();
+        renderDataDirectory();
+        renderDataQualityAndReviews();
+        renderPermissions();
+        renderAuditLogs();
+        renderActionCentre();
+      }
+
+      // --- MODULE TABS ---
+      document.querySelectorAll('.module-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeModuleTab = btn.getAttribute('data-module-tab');
+          document.querySelectorAll('.module-tab-btn').forEach(function (b) {
+            const active = b.getAttribute('data-module-tab') === activeModuleTab;
+            b.className = active
+              ? 'module-tab-btn px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md transition-colors'
+              : 'module-tab-btn px-3.5 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors';
+          });
+          document.getElementById('cost-governance-section').hidden = activeModuleTab === 'data' || activeModuleTab === 'action';
+          document.getElementById('data-governance-section').hidden = activeModuleTab === 'cost' || activeModuleTab === 'action';
+          document.getElementById('action-centre-section').hidden = activeModuleTab === 'cost' || activeModuleTab === 'data';
+        });
+      });
+
+      // --- KPI JUMP ---
+      document.querySelectorAll('.overview-kpi-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const targetId = btn.getAttribute('data-jump-section');
+          const el = document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      // --- FILTER LISTENERS ---
+      clientSelect.addEventListener('change', renderAll);
+      dateSelect.addEventListener('change', renderAll);
+      document.getElementById('cost-service-filter').addEventListener('change', renderClientCostTable);
+      document.getElementById('cost-status-filter').addEventListener('change', renderClientCostTable);
+      document.getElementById('expense-category-filter').addEventListener('change', renderExpenseTable);
+      document.getElementById('expense-status-filter').addEventListener('change', renderExpenseTable);
+      document.getElementById('data-dir-search').addEventListener('input', renderDataDirectory);
+      document.getElementById('data-status-filter').addEventListener('change', renderDataDirectory);
+      document.getElementById('data-class-filter').addEventListener('change', renderDataDirectory);
+      document.getElementById('audit-member-filter').addEventListener('change', renderAuditLogs);
+      document.getElementById('audit-type-filter').addEventListener('change', renderAuditLogs);
+      document.getElementById('action-priority-filter').addEventListener('change', renderActionCentre);
+
+      // --- INTERACTIVE ACTIONS & MODALS ---
+      document.getElementById('close-gov-modal').addEventListener('click', function () { modal.hidden = true; });
+
+      document.getElementById('open-add-expense-btn').addEventListener('click', function () {
+        modalTitle.textContent = 'Add Operational Expense (Sample)';
+        modalBody.innerHTML =
+          '<form id="add-exp-form" class="flex flex-col gap-gutter-sm">' +
+            '<div><label class="block font-label text-label-sm mb-1">Client</label><select id="new-exp-client" class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface">' +
+              CLIENT_DATA.map(function (c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('') +
+            '</select></div>' +
+            '<div><label class="block font-label text-label-sm mb-1">Project Name</label><input id="new-exp-project" type="text" required placeholder="e.g., Republic Day Shoot" class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface"></div>' +
+            '<div class="grid grid-cols-2 gap-gutter-sm">' +
+              '<div><label class="block font-label text-label-sm mb-1">Category</label><select id="new-exp-cat" class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface"><option>Marketing &amp; Branding</option><option>Product Cataloguing</option><option>Inventory Management</option><option>Logistics Management</option></select></div>' +
+              '<div><label class="block font-label text-label-sm mb-1">Amount (INR)</label><input id="new-exp-amt" type="number" required value="18500" class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface"></div>' +
+            '</div>' +
+            '<div class="flex justify-end gap-2 pt-2"><button type="submit" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md">Save Expense</button></div>' +
+          '</form>';
+        modal.hidden = false;
+        document.getElementById('add-exp-form').addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          const cid = document.getElementById('new-exp-client').value;
+          const cObj = CLIENT_DATA.find(function (x) { return x.id === cid; });
+          EXPENSES.unshift({
+            id: 'EXP-' + (409 + EXPENSES.length),
+            clientId: cid,
+            client: cObj.name,
+            project: document.getElementById('new-exp-project').value,
+            category: document.getElementById('new-exp-cat').value,
+            desc: 'Added via Governance Expense Tracker',
+            amount: parseInt(document.getElementById('new-exp-amt').value, 10) || 0,
+            date: '25 Dec 2026',
+            by: 'Rohan Kulkarni',
+            status: 'Pending'
+          });
+          modal.hidden = true;
+          renderExpenseTable();
+          showToast('Sample expense added to tracker');
+        });
+      });
+
+      document.body.addEventListener('click', function (e) {
+        const costBtn = e.target.closest('.view-cost-btn');
+        if (costBtn) {
+          const c = CLIENT_DATA.find(function (x) { return x.id === costBtn.getAttribute('data-cost-detail'); });
+          modalTitle.textContent = c.name + ' — Cost Breakdown';
+          modalBody.innerHTML =
+            '<div class="grid grid-cols-2 gap-gutter-sm font-body text-body-sm">' +
+              '<div class="p-3 rounded bg-light-surface border border-light-outline-variant"><span class="text-light-on-surface-variant block">Allocated Budget</span><strong class="font-mono text-title-md">' + formatINR(c.allocated) + '</strong></div>' +
+              '<div class="p-3 rounded bg-light-surface border border-light-outline-variant"><span class="text-light-on-surface-variant block">Actual Spend</span><strong class="font-mono text-title-md">' + formatINR(c.actual) + '</strong></div>' +
+            '</div>' +
+            '<p class="font-body text-body-sm text-light-on-surface-variant">Primary Service: <strong class="text-light-on-surface">' + c.service + '</strong> • Status: <strong class="text-light-on-surface">' + c.status + '</strong></p>';
+          modal.hidden = false;
+        }
+
+        const dataBtn = e.target.closest('.view-data-btn');
+        if (dataBtn) {
+          const c = CLIENT_DATA.find(function (x) { return x.id === dataBtn.getAttribute('data-data-detail'); });
+          modalTitle.textContent = c.name + ' — Data Profile';
+          modalBody.innerHTML =
+            '<p class="font-body text-body-sm text-light-on-surface-variant">Data Owner: <strong class="text-light-on-surface">' + c.owner + '</strong></p>' +
+            '<p class="font-body text-body-sm text-light-on-surface-variant">Completeness: <strong class="font-mono text-light-on-surface">' + c.completeness + '%</strong> • Classification: <strong class="text-light-on-surface">' + c.classification + '</strong></p>' +
+            '<p class="font-body text-body-sm text-light-on-surface-variant">Open Issues: <strong class="font-mono text-light-on-surface">' + c.issues + '</strong> • Last Review: ' + c.lastReview + '</p>';
+          modal.hidden = false;
+        }
+
+        const expBtn = e.target.closest('.view-exp-btn');
+        if (expBtn) {
+          const ex = EXPENSES.find(function (x) { return x.id === expBtn.getAttribute('data-exp-id'); });
+          modalTitle.textContent = ex.id + ' — ' + ex.project;
+          modalBody.innerHTML =
+            '<p class="font-body text-body-sm"><strong>Client:</strong> ' + ex.client + ' • <strong>Category:</strong> ' + ex.category + '</p>' +
+            '<p class="font-body text-body-sm"><strong>Description:</strong> ' + ex.desc + '</p>' +
+            '<p class="font-body text-body-sm"><strong>Amount:</strong> <span class="font-mono">' + formatINR(ex.amount) + '</span> • <strong>Recorded By:</strong> ' + ex.by + '</p>';
+          modal.hidden = false;
+        }
+
+        const permBtn = e.target.closest('.manage-access-btn');
+        if (permBtn) {
+          const idx = parseInt(permBtn.getAttribute('data-perm-idx'), 10);
+          const p = PERMISSIONS[idx];
+          modalTitle.textContent = 'Manage Access — ' + p.member;
+          modalBody.innerHTML =
+            '<form id="perm-edit-form" class="flex flex-col gap-gutter-sm">' +
+              '<p class="font-body text-body-sm text-light-on-surface-variant">Assigned Clients: ' + p.clients + '</p>' +
+              '<div><label class="block font-label text-label-sm mb-1">Access Level</label><select id="edit-perm-level" class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface">' +
+                ['Admin', 'Manager', 'Team Member', 'Viewer'].map(function (lvl) { return '<option ' + (p.level === lvl ? 'selected' : '') + '>' + lvl + '</option>'; }).join('') +
+              '</select></div>' +
+              '<div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md">Update Permission</button></div>' +
+            '</form>';
+          modal.hidden = false;
+          document.getElementById('perm-edit-form').addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            p.level = document.getElementById('edit-perm-level').value;
+            p.status = 'Active';
+            modal.hidden = true;
+            renderPermissions();
+            showToast('Updated access level for ' + p.member);
+          });
+        }
+
+        const resBtn = e.target.closest('.resolve-issue-btn');
+        if (resBtn) {
+          const issue = DATA_ISSUES.find(function (x) { return x.id === resBtn.getAttribute('data-resolve-issue'); });
+          if (issue) {
+            issue.status = 'Resolved';
+            renderDataQualityAndReviews();
+            showToast('Marked ' + issue.id + ' as resolved');
+          }
+        }
+
+        const revBtn = e.target.closest('.mark-review-btn');
+        if (revBtn) {
+          const rev = DATA_REVIEWS.find(function (x) { return x.id === revBtn.getAttribute('data-mark-review'); });
+          if (rev) {
+            rev.status = 'Reviewed';
+            renderAll();
+            showToast('Marked ' + rev.client + ' data review as completed');
+          }
+        }
+
+        const actBtn = e.target.closest('.action-centre-btn');
+        if (actBtn) {
+          showToast(actBtn.getAttribute('data-action-label') + ' — opened');
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+
+
+
+  <!-- Bizora Interactive Prototype Shell -->
+  <link rel="stylesheet" href="../shared/prototype-shell.css">
+  <script src="../shared/prototype-shell.js" defer></script>
+</body></html>

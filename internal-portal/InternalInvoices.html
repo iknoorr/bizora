@@ -1,0 +1,534 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora — Internal Invoices &amp; Payments</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta': '#963D1D',
+        'success': '#3D6B52',
+        'on-success': '#FFFFFF',
+        'success-container': '#E7F0EB',
+        'on-success-container': '#1F4230',
+        'warning': '#A66318',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FDF2E3',
+        'on-warning-container': '#693D0B',
+        'info': '#75432F',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0E9DF',
+        'on-info-container': '#4A291C',
+        'light-primary': '#963D1D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#75432F',
+        'light-on-primary-container': '#FAF7F2',
+        'light-secondary': '#75432F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0E9DF',
+        'light-on-secondary-container': '#292521',
+        'light-tertiary': '#3D6B52',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E7F0EB',
+        'light-on-tertiary-container': '#1F4230',
+        'light-error': '#B3261E',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#F9DEDC',
+        'light-on-error-container': '#601410',
+        'light-background': '#FAF7F2',
+        'light-on-background': '#292521',
+        'light-surface': '#FAF7F2',
+        'light-surface-dim': '#E8DFD3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0E9DF',
+        'light-surface-container': '#EAE1D5',
+        'light-surface-container-high': '#E3D8CA',
+        'light-surface-container-highest': '#DED3C7',
+        'light-on-surface': '#292521',
+        'light-surface-variant': '#F0E9DF',
+        'light-on-surface-variant': '#5C534B',
+        'light-outline': '#8C8076',
+        'light-outline-variant': '#DED3C7',
+        'light-inverse-surface': '#292521',
+        'light-inverse-on-surface': '#FAF7F2',
+        'light-inverse-primary': '#E6A38A',
+        'dark-primary': '#E6A38A',
+        'dark-on-primary': '#521E0A',
+        'dark-primary-container': '#963D1D',
+        'dark-on-primary-container': '#FAF7F2',
+        'dark-secondary': '#D7B4A5',
+        'dark-on-secondary': '#3E2115',
+        'dark-secondary-container': '#5A3323',
+        'dark-on-secondary-container': '#F0E9DF',
+        'dark-tertiary': '#9AC2AB',
+        'dark-on-tertiary': '#163826',
+        'dark-tertiary-container': '#29523C',
+        'dark-on-tertiary-container': '#E7F0EB',
+        'dark-error': '#F2B8B5',
+        'dark-on-error': '#601410',
+        'dark-error-container': '#8C1D18',
+        'dark-on-error-container': '#F9DEDC',
+        'dark-background': '#1E1A17',
+        'dark-on-background': '#FAF7F2',
+        'dark-surface': '#1E1A17',
+        'dark-surface-dim': '#181512',
+        'dark-surface-bright': '#38312C',
+        'dark-surface-container-lowest': '#151210',
+        'dark-surface-container-low': '#26211D',
+        'dark-surface-container': '#2E2823',
+        'dark-surface-container-high': '#38312C',
+        'dark-surface-container-highest': '#443C36',
+        'dark-on-surface': '#FAF7F2',
+        'dark-surface-variant': '#443C36',
+        'dark-on-surface-variant': '#DED3C7',
+        'dark-outline': '#A69B91',
+        'dark-outline-variant': '#443C36',
+        'dark-inverse-surface': '#FAF7F2',
+        'dark-inverse-on-surface': '#292521',
+        'dark-inverse-primary': '#963D1D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'display-md-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex" data-stitch-vh="min-h-screen===min-h-screen">
+
+  <!-- Persistent Left Internal Operations Sidebar -->
+  <aside id="internal-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant justify-between" data-stitch-vh="min-h-screen===min-h-screen">
+    <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+      <!-- Top Brand Mark -->
+      <div class="flex items-center justify-between gap-2">
+        <a href="InternalServiceDashboard.html" class="flex items-center gap-2.5">
+          <img src="../assets/bizora-logo.png" alt="Bizora logo" class="w-8 h-8 object-contain shrink-0">
+          <span class="font-headline text-title-lg text-light-on-surface">BIZORA</span>
+        </a>
+        <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">Internal</span>
+      </div>
+
+      <!-- Internal Navigation Options -->
+      <nav aria-label="Internal Operations" class="flex flex-col gap-1">
+        <a href="InternalServiceDashboard.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">grid_view</span>
+          <span>Overview</span>
+        </a>
+        <a href="BizoraAIBusinessAssistant.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+          <span>AI Business</span>
+        </a>
+        <a href="InternalApprovals.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">task_alt</span>
+          <span>Approvals</span>
+        </a>
+        <a href="Governance.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">policy</span>
+          <span>Governance</span>
+        </a>
+        <a href="InternalInvoices.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-surface-container-low text-light-primary font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+          <span>Invoices &amp; Payments</span>
+        </a>
+        <a href="InternalSettings.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Bottom: Internal Team Profile & Logout -->
+    
+  </aside>
+
+  <!-- Main Workspace Column -->
+  <div class="flex-1 flex flex-col min-w-0 bg-light-surface-container-low">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <button id="open-mobile-drawer" type="button" aria-label="Open navigation" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-light-primary">Bizora Internal Operations</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Thursday, 24 Dec 2026 • Billing &amp; Receivables</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <a href="InternalServiceDashboard.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span>Back to Dashboard</span>
+        </a>
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+          <span class="w-2 h-2 rounded-full bg-success"></span>
+          <span>All Systems Operational</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-gutter-lg pb-24 flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+      <!-- Page Header -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-md text-light-on-surface">Internal Invoices &amp; Payment Tracking</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Track client retainers, setup fees, GST invoices, pending collections, and overdue follow-ups across all accounts.</p>
+        </div>
+        <button id="open-create-invoice-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span>Create Invoice</span>
+        </button>
+      </section>
+
+      <!-- 4 Billing KPI Cards -->
+      
+
+      <!-- Collection Progress Strip -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface">December Collection Breakdown</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Real-time settlement status across active client retainers and setup fees.</p>
+          </div>
+          <button id="send-all-reminders-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications_active</span>
+            <span>Send Payment Reminders</span>
+          </button>
+        </div>
+
+        <div class="w-full h-3 rounded-full bg-light-surface-container-low overflow-hidden flex">
+          <div class="h-full bg-success" style="width: 74%"></div>
+          <div class="h-full bg-warning" style="width: 18%"></div>
+          <div class="h-full bg-light-error" style="width: 8%"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-lg font-label text-label-sm text-light-on-surface-variant">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success"></span>Paid (₹2,54,000)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-warning"></span>Pending (₹62,000)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-error"></span>Overdue (₹26,500)</span>
+        </div>
+      </section>
+
+      <!-- Client Invoices & Payment History Table -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Invoice Status Filter">
+            <button type="button" data-status="all" class="inv-filter-btn px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors">All Invoices</button>
+            <button type="button" data-status="Paid" class="inv-filter-btn px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Paid</button>
+            <button type="button" data-status="Pending" class="inv-filter-btn px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Pending</button>
+            <button type="button" data-status="Overdue" class="inv-filter-btn px-3 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Overdue</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="relative">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="inv-search-input" type="search" placeholder="Search invoice or client..." aria-label="Search invoice or client" class="pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm focus:border-light-primary focus:ring-0">
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-light-outline-variant rounded">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th class="px-3 py-2.5 font-label text-label-sm text-light-on-surface-variant">Invoice</th>
+                <th class="px-3 py-2.5 font-label text-label-sm text-light-on-surface-variant">Client &amp; Plan</th>
+                <th class="px-3 py-2.5 font-label text-label-sm text-light-on-surface-variant">Due Date</th>
+                <th class="px-3 py-2.5 font-label text-label-sm text-light-on-surface-variant">Amount</th>
+                <th class="px-3 py-2.5 font-label text-label-sm text-light-on-surface-variant">Method</th>
+                <th class="px-3 py-2.5 font-label text-label-sm text-light-on-surface-variant">Status</th>
+                <th class="px-3 py-2.5 font-label text-label-sm text-light-on-surface-variant text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="internal-invoices-tbody" class="divide-y divide-light-outline-variant bg-light-surface-container-lowest"><tr><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface">INV-2026-124</td><td class="px-3 py-3"><div class="font-title text-title-md text-light-on-surface">Aarav Textiles</div><div class="font-body text-body-sm text-light-on-surface-variant">Bizora Growth • Dec Retainer</div></td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">28 Dec 2026</td><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface tabular-nums">₹27,999</td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant">UPI AutoPay</td><td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Pending</span></td><td class="px-3 py-3 text-right"><div class="inline-flex items-center gap-1.5"><button type="button" data-action="remind" data-id="INV-2026-124" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Remind</button><button type="button" data-action="mark-paid" data-id="INV-2026-124" class="inv-row-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Mark Paid</button></div></td></tr><tr><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface">INV-2026-123</td><td class="px-3 py-3"><div class="font-title text-title-md text-light-on-surface">Urban Threads</div><div class="font-body text-body-sm text-light-on-surface-variant">Bizora Growth • Dec Retainer</div></td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">20 Dec 2026</td><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface tabular-nums">₹27,999</td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant">HDFC Corporate NEFT</td><td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Paid</span></td><td class="px-3 py-3 text-right"><button type="button" data-action="receipt" data-id="INV-2026-123" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Receipt</button></td></tr><tr><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface">INV-2026-122</td><td class="px-3 py-3"><div class="font-title text-title-md text-light-on-surface">Nova Manufacturing</div><div class="font-body text-body-sm text-light-on-surface-variant">Bizora Elite + Setup Fee</div></td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">22 Dec 2026</td><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface tabular-nums">₹1,04,999</td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant">RTGS Transfer</td><td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Paid</span></td><td class="px-3 py-3 text-right"><button type="button" data-action="receipt" data-id="INV-2026-122" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Receipt</button></td></tr><tr><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface">INV-2026-121</td><td class="px-3 py-3"><div class="font-title text-title-md text-light-on-surface">Bloom &amp; Basket</div><div class="font-body text-body-sm text-light-on-surface-variant">Bizora Essential • Dec Retainer</div></td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">27 Dec 2026</td><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface tabular-nums">₹34,001</td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant">Awaiting Payment</td><td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-warning-container text-on-warning-container">Pending</span></td><td class="px-3 py-3 text-right"><div class="inline-flex items-center gap-1.5"><button type="button" data-action="remind" data-id="INV-2026-121" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Remind</button><button type="button" data-action="mark-paid" data-id="INV-2026-121" class="inv-row-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Mark Paid</button></div></td></tr><tr><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface">INV-2026-120</td><td class="px-3 py-3"><div class="font-title text-title-md text-light-on-surface">House of Organics</div><div class="font-body text-body-sm text-light-on-surface-variant">Bizora Growth • Nov Balance</div></td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">15 Dec 2026</td><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface tabular-nums">₹26,500</td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant">Reminder Sent</td><td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-light-error-container text-light-on-error-container">Overdue</span></td><td class="px-3 py-3 text-right"><div class="inline-flex items-center gap-1.5"><button type="button" data-action="remind" data-id="INV-2026-120" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Remind</button><button type="button" data-action="mark-paid" data-id="INV-2026-120" class="inv-row-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Mark Paid</button></div></td></tr><tr><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface">INV-2026-119</td><td class="px-3 py-3"><div class="font-title text-title-md text-light-on-surface">The Daily Grind</div><div class="font-body text-body-sm text-light-on-surface-variant">Bizora Essential + Setup Fee</div></td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">12 Dec 2026</td><td class="px-3 py-3 font-mono text-mono-md text-light-on-surface tabular-nums">₹42,999</td><td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant">ICICI Corporate Card</td><td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Paid</span></td><td class="px-3 py-3 text-right"><button type="button" data-action="receipt" data-id="INV-2026-119" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Receipt</button></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Create Invoice Modal -->
+  <div id="create-invoice-modal" hidden class="fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-gutter-md">
+    <div class="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-headline-sm text-light-on-surface">Create Client Invoice</h3>
+        <button id="close-create-modal" type="button" aria-label="Close modal" class="text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="create-invoice-form" class="flex flex-col gap-gutter-sm">
+        <div>
+          <label for="new-inv-client" class="block font-label text-label-sm text-light-on-surface mb-1">Client Company</label>
+          <select id="new-inv-client" class="w-full rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-3 py-2">
+            <option value="Aarav Textiles">Aarav Textiles</option>
+            <option value="Urban Threads">Urban Threads</option>
+            <option value="Bloom &amp; Basket">Bloom &amp; Basket</option>
+            <option value="The Daily Grind">The Daily Grind</option>
+            <option value="Nova Manufacturing">Nova Manufacturing</option>
+            <option value="House of Organics">House of Organics</option>
+          </select>
+        </div>
+        <div>
+          <label for="new-inv-plan" class="block font-label text-label-sm text-light-on-surface mb-1">Package / Line Item</label>
+          <input id="new-inv-plan" type="text" required value="Bizora Growth — Monthly Retainer" class="w-full rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-3 py-2">
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <div>
+            <label for="new-inv-amount" class="block font-label text-label-sm text-light-on-surface mb-1">Amount (₹)</label>
+            <input id="new-inv-amount" type="number" required value="27999" class="w-full rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-mono-md px-3 py-2">
+          </div>
+          <div>
+            <label for="new-inv-due" class="block font-label text-label-sm text-light-on-surface mb-1">Due Date</label>
+            <input id="new-inv-due" type="text" required value="31 Dec 2026" class="w-full rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md px-3 py-2">
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-2">
+          <button id="cancel-create-btn" type="button" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Issue Invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="internal-toast" hidden class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-md bg-light-inverse-surface text-light-inverse-on-surface font-label text-label-md shadow-lg"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const sidebar = document.getElementById('internal-sidebar');
+      const menuBtn = document.getElementById('open-mobile-drawer');
+      const toastEl = document.getElementById('internal-toast');
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.hidden = false;
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3200);
+      }
+
+      if (menuBtn && sidebar) {
+        menuBtn.addEventListener('click', function () {
+          sidebar.classList.toggle('hidden');
+          sidebar.classList.toggle('flex');
+          sidebar.classList.toggle('flex-col');
+          sidebar.classList.toggle('fixed');
+          sidebar.classList.toggle('inset-y-0');
+          sidebar.classList.toggle('left-0');
+          sidebar.classList.toggle('z-40');
+          sidebar.classList.toggle('w-64');
+        });
+      }
+
+      const invoices = [
+        { id: 'INV-2026-124', client: 'Aarav Textiles', plan: 'Bizora Growth • Dec Retainer', due: '28 Dec 2026', amountNum: 27999, amount: '₹27,999', method: 'UPI AutoPay', status: 'Pending' },
+        { id: 'INV-2026-123', client: 'Urban Threads', plan: 'Bizora Growth • Dec Retainer', due: '20 Dec 2026', amountNum: 27999, amount: '₹27,999', method: 'HDFC Corporate NEFT', status: 'Paid' },
+        { id: 'INV-2026-122', client: 'Nova Manufacturing', plan: 'Bizora Elite + Setup Fee', due: '22 Dec 2026', amountNum: 104999, amount: '₹1,04,999', method: 'RTGS Transfer', status: 'Paid' },
+        { id: 'INV-2026-121', client: 'Bloom & Basket', plan: 'Bizora Essential • Dec Retainer', due: '27 Dec 2026', amountNum: 34001, amount: '₹34,001', method: 'Awaiting Payment', status: 'Pending' },
+        { id: 'INV-2026-120', client: 'House of Organics', plan: 'Bizora Growth • Nov Balance', due: '15 Dec 2026', amountNum: 26500, amount: '₹26,500', method: 'Reminder Sent', status: 'Overdue' },
+        { id: 'INV-2026-119', client: 'The Daily Grind', plan: 'Bizora Essential + Setup Fee', due: '12 Dec 2026', amountNum: 42999, amount: '₹42,999', method: 'ICICI Corporate Card', status: 'Paid' }
+      ];
+
+      let statusFilter = 'all';
+      let searchQuery = '';
+
+      function getBadgeClass(status) {
+        if (status === 'Paid') return 'bg-success-container text-on-success-container';
+        if (status === 'Pending') return 'bg-warning-container text-on-warning-container';
+        return 'bg-light-error-container text-light-on-error-container';
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById('internal-invoices-tbody');
+        const filtered = invoices.filter(function (inv) {
+          const mStatus = statusFilter === 'all' || inv.status === statusFilter;
+          const mQuery = !searchQuery || inv.id.toLowerCase().includes(searchQuery) || inv.client.toLowerCase().includes(searchQuery) || inv.plan.toLowerCase().includes(searchQuery);
+          return mStatus && mQuery;
+        });
+
+        tbody.innerHTML = filtered.map(function (inv) {
+          const actionBtns = inv.status === 'Paid'
+            ? '<button type="button" data-action="receipt" data-id="' + inv.id + '" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Receipt</button>'
+            : '<div class="inline-flex items-center gap-1.5">' +
+                '<button type="button" data-action="remind" data-id="' + inv.id + '" class="inv-row-btn px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low">Remind</button>' +
+                '<button type="button" data-action="mark-paid" data-id="' + inv.id + '" class="inv-row-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Mark Paid</button>' +
+              '</div>';
+
+          return (
+            '<tr>' +
+              '<td class="px-3 py-3 font-mono text-mono-md text-light-on-surface">' + inv.id + '</td>' +
+              '<td class="px-3 py-3">' +
+                '<div class="font-title text-title-md text-light-on-surface">' + inv.client + '</div>' +
+                '<div class="font-body text-body-sm text-light-on-surface-variant">' + inv.plan + '</div>' +
+              '</td>' +
+              '<td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">' + inv.due + '</td>' +
+              '<td class="px-3 py-3 font-mono text-mono-md text-light-on-surface tabular-nums">' + inv.amount + '</td>' +
+              '<td class="px-3 py-3 font-body text-body-sm text-light-on-surface-variant">' + inv.method + '</td>' +
+              '<td class="px-3 py-3"><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm ' + getBadgeClass(inv.status) + '">' + inv.status + '</span></td>' +
+              '<td class="px-3 py-3 text-right">' + actionBtns + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      document.querySelectorAll('.inv-filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          statusFilter = btn.getAttribute('data-status');
+          document.querySelectorAll('.inv-filter-btn').forEach(function (b) {
+            b.classList.remove('bg-light-primary', 'text-light-on-primary');
+            b.classList.add('bg-light-surface-container-low', 'text-light-on-surface-variant');
+          });
+          btn.classList.add('bg-light-primary', 'text-light-on-primary');
+          btn.classList.remove('bg-light-surface-container-low', 'text-light-on-surface-variant');
+          renderTable();
+        });
+      });
+
+      document.getElementById('inv-search-input').addEventListener('input', function (e) {
+        searchQuery = (e.target.value || '').toLowerCase().trim();
+        renderTable();
+      });
+
+      document.getElementById('internal-invoices-tbody').addEventListener('click', function (e) {
+        const btn = e.target.closest('.inv-row-btn');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        const action = btn.getAttribute('data-action');
+        const inv = invoices.find(function (x) { return x.id === id; });
+        if (!inv) return;
+
+        if (action === 'mark-paid') {
+          inv.status = 'Paid';
+          inv.method = 'Marked Paid (Internal)';
+          renderTable();
+          showToast(inv.id + ' (' + inv.client + ') marked as Paid.');
+        } else if (action === 'remind') {
+          showToast('Payment reminder sent to ' + inv.client + ' for ' + inv.id + '.');
+        } else if (action === 'receipt') {
+          showToast('Receipt PDF opened for ' + inv.id + '.');
+        }
+      });
+
+      document.getElementById('send-all-reminders-btn').addEventListener('click', function () {
+        showToast('Automated reminders dispatched to all Pending & Overdue accounts.');
+      });
+
+      const createModal = document.getElementById('create-invoice-modal');
+      document.getElementById('open-create-invoice-btn').addEventListener('click', function () {
+        createModal.hidden = false;
+      });
+      function closeCreate() {
+        createModal.hidden = true;
+      }
+      document.getElementById('close-create-modal').addEventListener('click', closeCreate);
+      document.getElementById('cancel-create-btn').addEventListener('click', closeCreate);
+      document.getElementById('create-invoice-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const client = document.getElementById('new-inv-client').value;
+        const plan = document.getElementById('new-inv-plan').value.trim();
+        const amtNum = parseInt(document.getElementById('new-inv-amount').value, 10) || 27999;
+        const due = document.getElementById('new-inv-due').value.trim();
+        const newId = 'INV-2026-' + (125 + invoices.length);
+        invoices.unshift({
+          id: newId,
+          client: client,
+          plan: plan,
+          due: due,
+          amountNum: amtNum,
+          amount: '₹' + amtNum.toLocaleString('en-IN'),
+          method: 'Awaiting Payment',
+          status: 'Pending'
+        });
+        closeCreate();
+        renderTable();
+        showToast(newId + ' issued to ' + client + '.');
+      });
+
+      renderTable();
+    })();
+  </script>
+
+
+
+  <!-- Bizora Interactive Prototype Shell -->
+  <link rel="stylesheet" href="../shared/prototype-shell.css">
+  <script src="../shared/prototype-shell.js" defer></script>
+</body></html>

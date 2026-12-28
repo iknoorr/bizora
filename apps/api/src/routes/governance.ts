@@ -1,0 +1,650 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { COLLECTIONS, PLANS_CONFIG, type PlanTier } from "@bizora/shared";
+import { getDb, TenantRepository } from "../db/index.js";
+import { requireAuth, type SessionUser } from "../middleware/auth.js";
+import { governedInvoke } from "../ai/governor.js";
+import { RateLimitQueuedError, type RouteKey } from "../ai/model-router.js";
+import { searchScopedRag } from "../ai/context-generator.js";
+import { listNotificationsForRole } from "../services/notifications.js";
+
+type AuthedReq = FastifyRequest & { sessionUser?: SessionUser };
+
+const RouteKeySchema = z.enum([
+  "fast_check",
+  "reasoning",
+  "founder_reasoning",
+  "image_gen",
+  "embeddings",
+  "logo_vectorize"
+]);
+
+const UpdateRouteSchema = z.object({
+  active_env: z.enum(["prototype", "production"]).optional(),
+  prototype_model_id: z.string().min(2).max(120).optional(),
+  production_model_id: z.string().min(2).max(120).optional()
+});
+
+const TestInvokeSchema = z.object({
+  client_id: z.string().min(1).default("cli_aarav_textiles"),
+  agent_name: z.string().min(1).max(60).default("greeting"),
+  route_key: RouteKeySchema.default("fast_check"),
+  prompt: z.string().min(1).max(1500)
+});
+
+const AiChatSchema = z.object({
+  message: z.string().min(1).max(2000),
+  client_id: z.string().optional(),
+  agent_name: z.string().max(60).default("greeting"),
+  route_key: RouteKeySchema.default("reasoning")
+});
+
+export async function registerGovernanceRoutes(app: FastifyInstance): Promise<void> {
+  // 1. Live Governance & Shadow Cost Summary (Founder + Handler)
+  app.get(
+    "/api/governance/summary",
+    { preHandler: requireAuth(["founder", "handler"]) },
+    async (_req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+
+      const now = new Date();
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+      const [routes, clients, recentLedger, byClientAgg, byAgentAgg, alerts] = await Promise.all([
+        db.collection(COLLECTIONS.modelRoutes).find({}).sort({ route_key: 1 }).toArray(),
+        db.collection(COLLECTIONS.clients).find({}).toArray(),
+        db.collection(COLLECTIONS.usageLedger).find({}).sort({ created_at: -1 }).limit(25).toArray(),
+        db
+          .collection(COLLECTIONS.usageLedger)
+          .aggregate([
+            { $match: { created_at: { $gte: monthStart } } },
+            {
+              $group: {
+                _id: "$client_id",
+                requests: { $sum: "$metrics.requests" },
+                inputTokens: { $sum: "$metrics.input_tokens" },
+                outputTokens: { $sum: "$metrics.output_tokens" },
+                images: { $sum: "$metrics.images_generated" },
+                actualCostInr: { $sum: "$actual_cost_inr" },
+                shadowTextCostInr: { $sum: "$shadow_text_cost_inr" },
+                shadowProdCostInr: { $sum: "$shadow_prod_cost_inr" }
+              }
+            }
+          ])
+          .toArray(),
+        db
+          .collection(COLLECTIONS.usageLedger)
+          .aggregate([
+            { $match: { created_at: { $gte: monthStart } } },
+            {
+              $group: {
+                _id: "$agent_name",
+                requests: { $sum: "$metrics.requests" },
+                shadowProdCostInr: { $sum: "$shadow_prod_cost_inr" }
+              }
+            },
+            { $sort: { requests: -1 } }
+          ])
+          .toArray(),
+        listNotificationsForRole(db, "founder", undefined, 20)
+      ]);
+
+      const usageMap = new Map(byClientAgg.map((row) => [String(row._id), row]));
+      const clientBudgets = clients.map((c) => {
+        const cid = String(c._id);
+        const tier = ((c.plan_tier as PlanTier) || "mid");
+        const plan = PLANS_CONFIG[tier] || PLANS_CONFIG.mid;
+        const u = usageMap.get(cid);
+        const shadowText = Number((u?.shadowTextCostInr || 0).toFixed(4));
+        const cap = plan.textBudgetCapInr;
+        const utilPct = Number(((shadowText / cap) * 100).toFixed(2));
+        return {
+          clientId: cid,
+          displayName: String(c.display_name || cid),
+          planName: plan.displayName,
+          planTier: tier,
+          textBudgetCapInr: cap,
+          requests: u?.requests || 0,
+          inputTokens: u?.inputTokens || 0,
+          outputTokens: u?.outputTokens || 0,
+          actualCostInr: Number((u?.actualCostInr || 0).toFixed(4)),
+          shadowTextCostInr: shadowText,
+          shadowProdCostInr: Number((u?.shadowProdCostInr || 0).toFixed(4)),
+          utilisationPct: utilPct
+        };
+      });
+
+      const totals = clientBudgets.reduce(
+        (acc, c) => {
+          acc.requests += c.requests;
+          acc.actualCostInr += c.actualCostInr;
+          acc.shadowProdCostInr += c.shadowProdCostInr;
+          return acc;
+        },
+        { requests: 0, actualCostInr: 0, shadowProdCostInr: 0 }
+      );
+
+      return {
+        ok: true,
+        asOf: now.toISOString(),
+        totals: {
+          requests: totals.requests,
+          actualCostInr: Number(totals.actualCostInr.toFixed(4)),
+          shadowProdCostInr: Number(totals.shadowProdCostInr.toFixed(4)),
+          activeRoutes: routes.length,
+          openFounderAlerts: alerts.filter((a) => !a.read_at).length
+        },
+        clientBudgets,
+        byAgent: byAgentAgg,
+        routes,
+        recentLedger,
+        alerts
+      };
+    }
+  );
+
+  // 2. List all Model Router configurations
+  app.get(
+    "/api/governance/model-routes",
+    { preHandler: requireAuth(["founder", "handler"]) },
+    async (_req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const routes = await db.collection(COLLECTIONS.modelRoutes).find({}).sort({ route_key: 1 }).toArray();
+      return { ok: true, routes };
+    }
+  );
+
+  // 3. Switch Prototype <-> Production or model_id (FOUNDER ONLY)
+  app.patch(
+    "/api/governance/model-routes/:routeKey",
+    { preHandler: requireAuth(["founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const { routeKey } = req.params as { routeKey: string };
+      const keyParsed = RouteKeySchema.safeParse(routeKey);
+      if (!keyParsed.success) {
+        return reply.status(400).send({ ok: false, error: `Invalid routeKey: ${routeKey}` });
+      }
+      const parsed = UpdateRouteSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ ok: false, error: "Invalid route update", issues: parsed.error.issues });
+      }
+
+      const $set: Record<string, unknown> = { updated_by: user.sub, updated_at: new Date() };
+      if (parsed.data.active_env) $set.active_env = parsed.data.active_env;
+      if (parsed.data.prototype_model_id) $set["prototype.model_id"] = parsed.data.prototype_model_id;
+      if (parsed.data.production_model_id) $set["production.model_id"] = parsed.data.production_model_id;
+
+      await db.collection(COLLECTIONS.modelRoutes).updateOne({ route_key: keyParsed.data }, { $set });
+      await db.collection(COLLECTIONS.auditLog).insertOne({
+        client_id: null,
+        actor_user_id: user.sub,
+        actor_role: user.role,
+        action: "governance.update_model_route",
+        resource_type: "model_route",
+        resource_id: keyParsed.data,
+        diff_summary: JSON.stringify(parsed.data),
+        created_at: new Date()
+      });
+
+      const updated = await db.collection(COLLECTIONS.modelRoutes).findOne({ route_key: keyParsed.data });
+      return { ok: true, route: updated };
+    }
+  );
+
+  // 4. Trigger a live governed AI test call & log directly to usage_ledger (Founder + Handler)
+  app.post(
+    "/api/governance/test-invoke",
+    { preHandler: requireAuth(["founder", "handler"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+
+      const parsed = TestInvokeSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ ok: false, error: "Invalid test invocation", issues: parsed.error.issues });
+      }
+
+      try {
+        const out = await governedInvoke(db, {
+          clientId: parsed.data.client_id,
+          agentName: parsed.data.agent_name,
+          routeKey: parsed.data.route_key as RouteKey,
+          prompt: parsed.data.prompt,
+          systemPrompt: "You are a concise Bizora assistant. Never invent numbers not given to you."
+        });
+
+        return {
+          ok: true,
+          usageId: out.usageId,
+          executionMode: out.result.executionMode,
+          modelUsed: out.result.prototypeModel,
+          shadowProdModel: out.result.shadowProdModel,
+          tokens: { input: out.result.inputTokens, output: out.result.outputTokens },
+          actualCostInr: out.actualCostInr,
+          shadowTextCostInr: out.shadowTextCostInr,
+          budgetAlertTriggered: out.budgetAlertTriggered,
+          reply: out.result.text
+        };
+      } catch (err) {
+        if (err instanceof RateLimitQueuedError) {
+          return reply.status(429).send({
+            ok: false,
+            queued: true,
+            retryAfterSec: err.retryAfterSec,
+            error: err.message
+          });
+        }
+        return reply.status(502).send({
+          ok: false,
+          error: err instanceof Error ? err.message : "Model invocation failed"
+        });
+      }
+    }
+  );
+
+  // 5. Authenticated Governed AI Chat (Client Portal & Internal Portal)
+  // Queries live MongoDB entities (users, clients, products, orders, approvals, usage_ledger)
+  // and logs EVERY prompt to usage_ledger & agent_messages.
+  app.post(
+    "/api/ai/chat",
+    { preHandler: requireAuth(["founder", "handler", "client_owner", "client_staff"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+
+      const parsed = AiChatSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.status(400).send({ ok: false, error: "Enter a message to send." });
+      }
+
+      const isInternal = user.role === "founder" || user.role === "handler";
+      const message = parsed.data.message.trim();
+      const lowerMsg = message.toLowerCase();
+      const asOf = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+      let scopedClientId: string | undefined;
+      let matchedUserDoc: Record<string, unknown> | null = null;
+      let matchedClientDoc: Record<string, unknown> | null = null;
+      let dbDocsRead = 0;
+
+      if (!isInternal) {
+        // Non-internal users are strictly locked to their own server session client_id
+        scopedClientId = user.clientId;
+        if (!scopedClientId) {
+          return reply.status(400).send({ ok: false, error: "Missing client scope for AI request." });
+        }
+        matchedClientDoc = (await db
+          .collection(COLLECTIONS.clients)
+          .findOne({ _id: scopedClientId as never })) as Record<string, unknown> | null;
+        dbDocsRead += 1;
+      } else {
+        // Internal (Founder / Handler): resolve any mentioned client or owner name live from MongoDB
+        const [allClients, allUsers] = await Promise.all([
+          db.collection(COLLECTIONS.clients).find({}).toArray(),
+          db.collection(COLLECTIONS.users).find({ client_id: { $ne: null } }).toArray()
+        ]);
+        dbDocsRead += allClients.length + allUsers.length;
+
+        // Helper: fuzzy token match (handles singular/plural like "urban thread" -> "Urban Threads")
+        const normTokens = (s: string) =>
+          s
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, " ")
+            .split(/\s+/)
+            .filter((t) => t.length >= 3);
+
+        const matchesPhraseFuzzy = (msgLower: string, phrase: string): boolean => {
+          const pLower = phrase.toLowerCase().trim();
+          if (!pLower) return false;
+          if (msgLower.includes(pLower)) return true;
+          const pTokens = normTokens(pLower);
+          if (pTokens.length === 0) return false;
+          // Match if all significant tokens (or their singular stems) appear in the message
+          return pTokens.every((tok) => {
+            const stem = tok.endsWith("s") && tok.length > 4 ? tok.slice(0, -1) : tok;
+            return msgLower.includes(stem);
+          });
+        };
+
+        // 1. Match any user name or email explicitly mentioned in the prompt (e.g., "Priya Nair" or "Priya")
+        for (const u of allUsers) {
+          const fullName = String(u.name || "");
+          const firstName = fullName.toLowerCase().split(/\s+/)[0] || "";
+          const email = String(u.email || "").toLowerCase();
+          if (
+            matchesPhraseFuzzy(lowerMsg, fullName) ||
+            (email && lowerMsg.includes(email)) ||
+            (firstName.length >= 4 && lowerMsg.includes(firstName))
+          ) {
+            matchedUserDoc = u as Record<string, unknown>;
+            matchedClientDoc =
+              (allClients.find((c) => String(c._id) === String(u.client_id)) as
+                | Record<string, unknown>
+                | undefined) || null;
+            break;
+          }
+        }
+
+        // 2. Match any business name explicitly mentioned (fuzzy singular/plural: "urban thread" -> "Urban Threads")
+        if (!matchedClientDoc) {
+          for (const c of allClients) {
+            const biz = String(c.display_name || "");
+            if (matchesPhraseFuzzy(lowerMsg, biz)) {
+              matchedClientDoc = c as Record<string, unknown>;
+              matchedUserDoc =
+                (allUsers.find((u) => String(u.client_id) === String(c._id) && u.role === "client_owner") as
+                  | Record<string, unknown>
+                  | undefined) || null;
+              break;
+            }
+          }
+        }
+
+        // 3. Otherwise fall back to the explicitly selected client_id dropdown (when not "all")
+        if (!matchedClientDoc && parsed.data.client_id && parsed.data.client_id !== "all") {
+          matchedClientDoc =
+            (allClients.find(
+              (c) =>
+                String(c._id) === parsed.data.client_id ||
+                String(c.display_name || "").toLowerCase() === parsed.data.client_id!.toLowerCase()
+            ) as Record<string, unknown> | undefined) || null;
+        }
+
+        if (matchedClientDoc && !matchedUserDoc) {
+          matchedUserDoc =
+            (allUsers.find(
+              (u) => String(u.client_id) === String(matchedClientDoc!._id) && u.role === "client_owner"
+            ) as Record<string, unknown> | undefined) || null;
+        }
+
+        scopedClientId = matchedClientDoc ? String(matchedClientDoc._id) : "cli_aarav_textiles";
+      }
+
+      // Fetch exact live records for the resolved client (or live portfolio overview if internal & unmatched)
+      let groundedSummary = "";
+      let systemContext = "";
+      let responseIsSampleData = false;
+
+      if (matchedClientDoc) {
+        const cid = String(matchedClientDoc._id);
+        const repo = TenantRepository.forClient(db, cid);
+        const [products, orders, returns, pendingApprovals, briefCount, activeContext, ragResult, usageAgg] = await Promise.all([
+          repo.find(COLLECTIONS.products, { active: { $ne: false } }, { limit: 200 }),
+          repo.find(COLLECTIONS.orders, {}, { sort: { created_at: -1 }, limit: 500 }),
+          repo.find(COLLECTIONS.returns, {}, { sort: { created_at: -1 }, limit: 100 }),
+          repo.count(COLLECTIONS.approvals, { final_outcome: "pending" }),
+          repo.count(COLLECTIONS.briefs),
+          repo.findOne(COLLECTIONS.contextVersions, { is_active: true }),
+          searchScopedRag(db, cid, message, 5),
+          db
+            .collection(COLLECTIONS.usageLedger)
+            .aggregate<{ reqs: number; shadow: number }>([
+              { $match: { client_id: cid } },
+              { $group: { _id: null, reqs: { $sum: "$metrics.requests" }, shadow: { $sum: "$shadow_prod_cost_inr" } } }
+            ])
+            .toArray()
+        ]);
+        dbDocsRead += products.length + orders.length + returns.length + ragResult.count + 4;
+
+        const tier = ((matchedClientDoc.plan_tier as PlanTier) || "mid");
+        const plan = PLANS_CONFIG[tier] || PLANS_CONFIG.mid;
+        const ownerName = matchedUserDoc ? String(matchedUserDoc.name) : "Client Owner";
+        const ownerEmail = matchedUserDoc ? String(matchedUserDoc.email) : "";
+        const bizName = String(matchedClientDoc.display_name || cid);
+
+        const hasSampleData =
+          products.some((p) => Boolean(p.sample_batch_id)) || orders.some((o) => Boolean(o.sample_batch_id));
+        responseIsSampleData = hasSampleData;
+        const sampleTag = "";
+
+        const recognizedSalesOrders = orders.filter((o) => o.is_sale_recognized !== false && o.status !== "lost_in_transit");
+        const lostOrders = orders.filter((o) => o.status === "lost_in_transit");
+        const totalSalesInr = recognizedSalesOrders.reduce((s, o) => s + Number(o.total_inr || 0), 0);
+        const lostExcludedInr = lostOrders.reduce((s, o) => s + Number(o.total_inr || 0), 0);
+        const lowStockItems = products.filter(
+          (p) => Number(p.stock_available || 0) <= Number(p.low_stock_threshold ?? 5)
+        );
+        const returnsSellable = returns.filter((r) => r.condition === "sellable").length;
+        const returnsDamaged = returns.filter((r) => r.condition === "damaged").length;
+
+        const soldBySku = new Map<string, { units: number; revenue: number; title: string }>();
+        for (const ord of recognizedSalesOrders) {
+          const items = Array.isArray(ord.items) ? ord.items : [];
+          for (const it of items) {
+            const sku = String(it.sku || "");
+            if (!sku) continue;
+            const prev = soldBySku.get(sku) || { units: 0, revenue: 0, title: String(it.title || sku) };
+            prev.units += Number(it.qty || 0);
+            prev.revenue += Number(it.line_total_inr || 0);
+            soldBySku.set(sku, prev);
+          }
+        }
+        const skuPerformance = products.map((p) => {
+          const sku = String(p.sku || "");
+          const agg = soldBySku.get(sku) || { units: 0, revenue: 0, title: String(p.title || sku) };
+          return {
+            sku,
+            title: String(p.title || sku),
+            units: agg.units,
+            revenue: agg.revenue,
+            stock: Number(p.stock_available || 0),
+            damaged: Number(p.stock_damaged || 0),
+            threshold: Number(p.low_stock_threshold ?? 5)
+          };
+        });
+        const bestSellers = [...skuPerformance].filter((s) => s.units > 0).sort((a, b) => b.units - a.units).slice(0, 3);
+        const slowMovers = [...skuPerformance].sort((a, b) => a.units - b.units).slice(0, 3);
+
+        const productLines = products
+          .slice(0, 5)
+          .map((p) => `${p.sku}: ${p.title} (₹${p.price_inr}, ${p.stock_available} in stock)`)
+          .join("; ");
+
+        const salesLine =
+          orders.length === 0
+            ? `Sales figures: Not recorded yet (0 orders in database for ${bizName} as of ${asOf}).`
+            : `Sales figures: ₹${totalSalesInr.toLocaleString("en-IN")} across ${recognizedSalesOrders.length} recognized orders (${orders.length} total orders as of ${asOf}${lostOrders.length > 0 ? `; ${lostOrders.length} lost-in-transit parcel worth ₹${lostExcludedInr.toLocaleString("en-IN")} excluded from sales` : ""}).`;
+
+        const ctxProfile = (activeContext?.structured_profile as Record<string, unknown> | undefined) || null;
+        const ctxGaps = (activeContext?.gaps as Array<{ label: string }> | undefined) || [];
+        const contextLine = activeContext
+          ? `• Client Context File: v${activeContext.version_no} active (${ctxGaps.length} gap(s) marked: ${
+              ctxGaps.map((g) => g.label).join(", ") || "None"
+            })${ctxProfile?.business_summary ? `\n  Summary: ${ctxProfile.business_summary}` : ""}${
+              ragResult.count > 0 ? `\n  Top Scoped RAG match: "${ragResult.passages[0].chunk_text.slice(0, 140)}"` : ""
+            }`
+          : "• Client Context File: Not submitted yet (submit via Business Brief screen)";
+
+        const bestLine = bestSellers.length
+          ? bestSellers.map((b) => `${b.sku} (${b.title} — ${b.units} sold, ₹${b.revenue.toLocaleString("en-IN")})`).join("; ")
+          : "No sales recorded yet";
+        const slowLine = slowMovers.length
+          ? slowMovers.map((s) => `${s.sku} (${s.title} — ${s.units} sold, ${s.stock} in stock)`).join("; ")
+          : "None";
+        const lowLine = lowStockItems.length
+          ? lowStockItems.map((p) => `${p.sku} (${p.stock_available} left, threshold ${p.low_stock_threshold ?? 5})`).join("; ")
+          : "None";
+        const lostLine = lostOrders.length
+          ? lostOrders
+              .map((o) => `${o.order_no} (₹${Number(o.total_inr || 0).toLocaleString("en-IN")} — NOT counted as sale, courier claim: ${o.courier_claim_status || "filed"})`)
+              .join("; ")
+          : "0 lost parcels";
+
+        // Build full factual context for live Gemini LLM
+        systemContext =
+          `Client: ${bizName}${sampleTag} | Owner: ${ownerName}${ownerEmail ? ` (${ownerEmail})` : ""}\n` +
+          `Plan: ${plan.displayName} (₹${plan.monthlyFeeInr.toLocaleString("en-IN")}/mo, ${plan.postsPerMonth} posts & ${plan.reelsPerMonth} reels/mo, channels: ${plan.channels.join(", ")})\n` +
+          `Sales as of ${asOf}: ${salesLine}\n` +
+          `Best Sellers: ${bestLine}\n` +
+          `Slow Movers: ${slowLine}\n` +
+          `Low-Stock Alerts (${lowStockItems.length}): ${lowLine}\n` +
+          `Returns (${returns.length}): ${returnsSellable} sellable (restocked), ${returnsDamaged} damaged (quarantined in damaged stock)\n` +
+          `Lost-in-Transit Parcels: ${lostLine}\n` +
+          `Inventory (${products.length} SKUs): ${productLines || "None recorded"}\n` +
+          `${contextLine}\n` +
+          `Pending Approvals: ${pendingApprovals} | Briefs: ${briefCount}`;
+
+        // Intent-tailored grounded fallback when GEMINI_API_KEY is not configured yet
+        const wantsMerchandisingOrExceptions = /best.?sell|top.?sell|slow|return|damag|lost|parcel|low.?stock|reorder|problem|opportunit/i.test(message);
+        const wantsCarouselOrContent = /carousel|craousel|post|reel|content|caption|campaign|calendar/i.test(message);
+        const wantsBriefOrStrategy = /brief|strategy|startegy|context|gap|plan/i.test(message);
+        const wantsSales = /sale|revenue|order|earning|figure|money|report|summary/i.test(message);
+        const wantsInventory = /stock|inventory|sku|product|catalog/i.test(message);
+
+        if (wantsMerchandisingOrExceptions) {
+          groundedSummary =
+            `Merchandising & Exceptions Report — ${bizName} (as of ${asOf}):\n` +
+            `• Top Best Sellers: ${bestLine}\n` +
+            `• Slow-Moving Items: ${slowLine}\n` +
+            `• Low-Stock Alerts (${lowStockItems.length}): ${lowLine}\n` +
+            `• Returns (${returns.length} total): ${returnsSellable} sellable (restocked to available) • ${returnsDamaged} damaged (quarantined in damaged stock, not sellable)\n` +
+            `• Lost-in-Transit (${lostOrders.length}): ${lostLine}`;
+        } else if (wantsCarouselOrContent) {
+          const heroProd = bestSellers[0] ? products.find((p) => p.sku === bestSellers[0].sku) || products[0] : products[0];
+          const prodTitle = heroProd ? `${heroProd.title} (${heroProd.sku}, ₹${heroProd.price_inr}, ${heroProd.stock_available} in stock)` : "No products added yet";
+          groundedSummary =
+            `Carousel Content Plan${sampleTag} for ${bizName} (${ownerName} • ${plan.displayName}, ${plan.postsPerMonth} posts/mo on ${plan.channels.join(", ")}):\n\n` +
+            `Carousel 1 — Product Spotlight:\n` +
+            `• Featured Product: ${prodTitle}\n` +
+            `• Slide 1: Close-up original product photo + headline highlighting fabric & ₹${heroProd?.price_inr ?? "—"} value\n` +
+            `• Slide 2–3: Styling / craft details + availability (${heroProd?.stock_available ?? 0} ready to ship)\n` +
+            `• Slide 4: CTA to DM / WhatsApp to order\n\n` +
+            `Carousel 2 — What ${bizName} Actually Sells (Catalogue Overview):\n` +
+            `• Grounded strictly in stored catalogue (${products.length} SKU${products.length === 1 ? "" : "s"}): ${productLines || "Add more SKUs or submit brief to expand"}\n` +
+            `• Focus: Everyday wearability, pricing transparency, and direct store ordering.\n\n` +
+            `Carousel 3 — Why Buy From ${bizName} (Brand Story & Trust):\n` +
+            `• ${ctxProfile?.business_summary ? `From Brief: "${ctxProfile.business_summary}"` : `Brief not submitted yet — submit Business Brief for ${bizName} so we can include brand story & USP without inventing details.`}\n\n` +
+            `Note: Running in zero-key prototype mode. Add your free GEMINI_API_KEY in Stage 4 for full generative copywriting.`;
+        } else if (wantsBriefOrStrategy) {
+          groundedSummary =
+            `Brief & Strategy Status${sampleTag} — ${bizName} (${ownerName} • ${plan.displayName}):\n` +
+            `${contextLine}\n` +
+            `• Active Channels on Plan: ${plan.channels.join(", ")} (${plan.postsPerMonth} posts & ${plan.reelsPerMonth} reels/mo)\n` +
+            `• Top Sellers: ${bestLine}\n` +
+            `• Low-Stock Watch: ${lowLine}\n` +
+            `• Recommended Next Step: ${
+              activeContext
+                ? `Fill the ${ctxGaps.length} marked gap(s) (${ctxGaps.map((g) => g.label).join(", ") || "none"}) and kick off your ${plan.channels[0]} carousel drafts.`
+                : `Submit the Business Brief for ${bizName} (Owner or Handler can fill it on Business Brief) so Context Generator extracts their brand voice and marks any gaps.`
+            }`;
+        } else if (wantsSales) {
+          groundedSummary =
+            `Sales Report${sampleTag} — ${bizName} (${ownerName} • as of ${asOf}):\n` +
+            `• ${salesLine}\n` +
+            `• Top Best Sellers: ${bestLine}\n` +
+            `• Returns: ${returnsSellable} sellable, ${returnsDamaged} damaged • Lost-in-Transit: ${lostLine}\n` +
+            `• Current Sellable Inventory: ${products.length} SKU(s) (${lowStockItems.length} low-stock)`;
+        } else if (wantsInventory) {
+          groundedSummary =
+            `Live Inventory Snapshot${sampleTag} — ${bizName} (${ownerName} • as of ${asOf}):\n` +
+            `• Total SKUs: ${products.length} (${lowStockItems.length} low-stock: ${lowLine})\n` +
+            `• Slow-Moving Items: ${slowLine}\n` +
+            `• Items: ${productLines || "No products recorded yet."}`;
+        } else {
+          groundedSummary =
+            `Live Record${sampleTag} — ${ownerName}${ownerEmail ? ` (${ownerEmail})` : ""} • ${bizName} (as of ${asOf}):\n` +
+            `• Plan: ${plan.displayName} (₹${plan.monthlyFeeInr.toLocaleString("en-IN")}/mo)\n` +
+            `• ${salesLine}\n` +
+            `• Best Sellers: ${bestLine}\n` +
+            `• Low-Stock Alerts: ${lowLine} • Lost Parcels: ${lostOrders.length}\n` +
+            `${contextLine}`;
+        }
+      } else {
+        // Internal portfolio-wide exact query across all stored clients in MongoDB
+        const [allClients, totalOrders, totalProducts, pendingApprovals, totalUsage] = await Promise.all([
+          db.collection(COLLECTIONS.clients).find({}).toArray(),
+          db.collection(COLLECTIONS.orders).countDocuments(),
+          db.collection(COLLECTIONS.products).countDocuments(),
+          db.collection(COLLECTIONS.approvals).countDocuments({ final_outcome: "pending" }),
+          db.collection(COLLECTIONS.usageLedger).countDocuments()
+        ]);
+        dbDocsRead += allClients.length + 4;
+
+        const clientList = allClients
+          .map((c) => `${c.display_name} (${PLANS_CONFIG[(c.plan_tier as PlanTier) || "mid"]?.displayName || c.plan_tier})`)
+          .join(", ");
+
+        groundedSummary =
+          `Live Portfolio Snapshot (as of ${asOf}):\n` +
+          `• Stored Clients (${allClients.length}): ${clientList || "None yet"}\n` +
+          `• Recorded Orders / Sales: ${totalOrders === 0 ? "0 orders recorded yet (Stage 3 loads 90-day sample sales)" : `${totalOrders} orders`}\n` +
+          `• Stored Inventory SKUs: ${totalProducts} • Pending Approvals: ${pendingApprovals} • Logged AI Calls: ${totalUsage}\n` +
+          `Tip: Mention any stored owner or business name (e.g. "Priya Nair", "Urban Threads", "Aarav Textiles") for their exact live record.`;
+        systemContext = groundedSummary;
+      }
+
+      try {
+        const out = await governedInvoke(db, {
+          clientId: scopedClientId,
+          agentName: parsed.data.agent_name,
+          routeKey: parsed.data.route_key as RouteKey,
+          dbDocsRead,
+          systemPrompt:
+            `You are Bizora AI Business Assistant. Answer concisely using ONLY these live MongoDB facts. Never invent sales figures or metrics that are not recorded.\n\n${systemContext}`,
+          prompt: message,
+          groundedFallbackText: groundedSummary
+        });
+
+        const msgRepo = TenantRepository.forClient(db, scopedClientId);
+        await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: `chat_${user.sub}`,
+          agent_name: parsed.data.agent_name,
+          role: "user",
+          content: message,
+          expires_at: null
+        });
+        await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: `chat_${user.sub}`,
+          agent_name: parsed.data.agent_name,
+          role: "assistant",
+          content: out.result.text,
+          expires_at: null
+        });
+
+        return {
+          ok: true,
+          meta: { is_sample_data: responseIsSampleData },
+          client_id: scopedClientId,
+          matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : "portfolio",
+          reply: out.result.text,
+          usageId: out.usageId,
+          executionMode: out.result.executionMode,
+          actualCostInr: out.actualCostInr,
+          shadowProdCostInr: out.shadowProdCostInr
+        };
+      } catch (err) {
+        if (err instanceof RateLimitQueuedError) {
+          return reply.status(429).send({
+            ok: false,
+            queued: true,
+            retryAfterSec: err.retryAfterSec,
+            error: err.message
+          });
+        }
+        return reply.status(502).send({
+          ok: false,
+          error: err instanceof Error ? err.message : "AI request failed"
+        });
+      }
+    }
+  );
+
+  // 6. Live Notification Feed for signed-in user's role
+  app.get(
+    "/api/notifications",
+    { preHandler: requireAuth(["founder", "handler", "client_owner", "client_staff"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const items = await listNotificationsForRole(db, user.role, user.clientId, 30);
+      return { ok: true, count: items.length, notifications: items };
+    }
+  );
+}

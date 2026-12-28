@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora — Business Brief &amp; Client Context File</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            light: {
+              primary: "#963D1D",
+              "on-primary": "#FFFFFF",
+              "primary-container": "#75432F",
+              surface: "#FAF7F2",
+              "surface-container-lowest": "#FFFFFF",
+              "surface-container-low": "#F0E9DF",
+              "on-surface": "#292521",
+              "on-surface-variant": "#5C534B",
+              "outline-variant": "#DED3C7"
+            },
+            success: "#3D6B52",
+            "success-container": "#E7F0EB",
+            "on-success-container": "#1F4230",
+            "warning-container": "#FDF2E3",
+            "on-warning-container": "#693D0B"
+          },
+          fontFamily: {
+            headline: ["Manrope", "sans-serif"],
+            title: ["Manrope", "sans-serif"],
+            body: ["Manrope", "sans-serif"],
+            label: ["Manrope", "sans-serif"],
+            mono: ["Red Hat Mono", "monospace"]
+          },
+          spacing: {
+            "gutter-sm": "8px",
+            "gutter-md": "16px",
+            "gutter-lg": "24px",
+            "gutter-xl": "32px"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: "Manrope", sans-serif; background: #FAF7F2; color: #292521; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface antialiased min-h-screen flex">
+
+  <!-- Client Portal Sidebar -->
+  <aside id="portal-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant justify-between">
+    <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+      <div class="flex items-center justify-between gap-2">
+        <a href="../landing-page/PublicLandingPage.html" class="flex items-center gap-2.5">
+          <img src="../assets/bizora-logo.png" alt="Bizora logo" class="w-8 h-8 object-contain shrink-0">
+          <span class="font-headline text-[17px] font-bold text-light-on-surface">BIZORA</span>
+        </a>
+        <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary text-xs font-semibold">Portal</span>
+      </div>
+
+      <div class="p-3 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-0.5">
+        <span class="text-[15px] font-semibold text-light-on-surface">Aarav Textiles</span>
+        <span class="text-xs text-light-on-surface-variant">Bizora Growth Plan</span>
+      </div>
+
+      <nav aria-label="Client Portal" class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="CustomerAIAssistant.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+          <span>AI Business Assistant</span>
+        </a>
+        <a href="BriefIntake.html" aria-current="page" class="flex items-center gap-2.5 px-3 py-2.5 rounded bg-light-surface-container-low text-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px]">description</span>
+          <span>Business Brief</span>
+        </a>
+        <a href="Analytics.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">bar_chart</span>
+          <span>Analytics</span>
+        </a>
+        <a href="Approvals.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">task_alt</span>
+          <span>Approvals</span>
+        </a>
+        <a href="ClientPortalDashboard.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">grid_view</span>
+          <span>Business Dashboard</span>
+        </a>
+        <a href="ContentCalendar.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+          <span>Content Calendar</span>
+        </a>
+        <a href="../staff-portal/OfflineBillingPWA.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">point_of_sale</span>
+          <span>Shop Billing &amp; Stock</span>
+        </a>
+
+        <a href="Invoices.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+          <span>Invoices</span>
+        </a>
+        <a href="CustomerSettings.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[20px]">settings</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-gutter-lg border-t border-light-outline-variant flex flex-col gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="../assets/coordinator-avatar.png" alt="Rohan Kulkarni" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-light-on-surface truncate">Rohan Kulkarni</div>
+          <div class="text-[11px] text-light-on-surface-variant truncate">Account Coordinator</div>
+        </div>
+      </div>
+      <a href="../auth-onboarding/AuthAndOnboarding.html?mode=onboarding" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-light-primary text-white text-xs font-semibold hover:bg-light-primary-container transition-colors">
+        <span class="material-symbols-outlined text-[16px]">add_circle</span>
+        <span>Customise Package</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <h1 class="text-lg font-bold text-light-on-surface">Business Brief &amp; Client Context File</h1>
+        <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container text-xs font-semibold">Zero-Invention Guard Active</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-full bg-light-primary text-white text-xs font-bold inline-flex items-center justify-center">AM</span>
+        <div class="hidden sm:block">
+          <div class="text-xs font-semibold text-light-on-surface">Aarav Mehta</div>
+          <div class="text-[11px] text-light-on-surface-variant">Owner</div>
+        </div>
+      </div>
+    </header>
+
+    <main class="p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+      <div id="brief-auth-banner" class="hidden p-4 rounded-xl bg-warning-container border border-light-outline-variant text-on-warning-container text-sm flex items-center justify-between gap-3">
+        <span>Please sign in to submit your business brief and generate your private Client Context File.</span>
+        <a href="../auth-onboarding/AuthAndOnboarding.html" class="font-semibold underline shrink-0">Log In →</a>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- Left: Business Brief Submission Form -->
+        <section class="lg:col-span-6 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div>
+            <h2 class="text-lg font-bold text-light-on-surface">Submit or Update Business Brief</h2>
+            <p class="text-xs text-light-on-surface-variant mt-0.5">Fill in what you know now. Any blank fields will be marked as gaps so work can start immediately — Bizora never invents missing details.</p>
+          </div>
+
+          <form id="brief-form" class="flex flex-col gap-4">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-light-on-surface">Business Summary <span class="text-light-primary">*</span></span>
+              <textarea id="bf-summary" rows="3" required placeholder="e.g., Family-run handloom silk & cotton boutique based in Pune selling stoles, kurtas, and festive drapes." class="w-full px-3.5 py-2.5 rounded-lg border border-light-outline-variant bg-light-surface text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">Industry / Category</span>
+                <input id="bf-industry" type="text" placeholder="e.g., Textile &amp; Bespoke Apparel" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">City / Service Area</span>
+                <input id="bf-city" type="text" placeholder="e.g., Pune &amp; Mumbai" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-light-on-surface">Products or Services</span>
+              <input id="bf-products" type="text" placeholder="e.g., Mulberry silk stoles, handwoven khadi kurtas, festive gift boxes" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">Target Audience</span>
+                <input id="bf-audience" type="text" placeholder="Leave blank to test Gap Finder" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">Price Range</span>
+                <input id="bf-price" type="text" placeholder="e.g., ₹1,200 – ₹8,500" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">Brand Tone &amp; Style</span>
+                <input id="bf-tone" type="text" placeholder="e.g., Warm, heritage, editorial" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">What Makes You Unique (USP)</span>
+                <input id="bf-usp" type="text" placeholder="e.g., Direct from master weavers" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">Current Billing Method / Software</span>
+                <select id="bf-billing-software" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  <option value="">Select what you currently use…</option>
+                  <option value="handwritten">Handwritten / Paper Register</option>
+                  <option value="tally">TallyPrime / Tally ERP</option>
+                  <option value="vyapar">Vyapar</option>
+                  <option value="marg">Marg ERP</option>
+                  <option value="zoho_pos">Zoho Books / Zoho POS</option>
+                  <option value="busy">Busy Accounting</option>
+                  <option value="shopify_pos">Shopify POS</option>
+                  <option value="excel_csv">Excel / Custom CSV</option>
+                  <option value="other">Other Billing Software</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-xs font-semibold text-light-on-surface">Billing Software Notes (Optional)</span>
+                <input id="bf-billing-notes" type="text" placeholder="e.g., TallyPrime v4, daily CSV export" class="w-full px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-light-on-surface">Upload Original Shop / Product Photos (Optional)</span>
+              <input id="bf-photos" type="file" accept="image/png,image/jpeg,image/webp" multiple class="w-full text-xs text-light-on-surface-variant file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-light-outline-variant file:bg-light-surface-container-low file:text-light-on-surface file:font-semibold">
+              <span class="text-[11px] text-light-on-surface-variant">Original product photos are kept verbatim (never altered by image AI). Max 5MB each.</span>
+            </label>
+
+            <div id="bf-feedback" hidden class="px-3.5 py-2.5 rounded-lg text-xs font-semibold"></div>
+
+            <button id="bf-submit" type="submit" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-light-primary text-white text-sm font-semibold hover:bg-light-primary-container transition-colors">
+              <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+              <span>Generate Client Context File</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Right: Live Generated Client Context File & Scoped RAG Search -->
+        <section class="lg:col-span-6 flex flex-col gap-gutter-md">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">
+              <div>
+                <h2 class="text-lg font-bold text-light-on-surface">Active Client Context File</h2>
+                <p class="text-xs text-light-on-surface-variant">No approval gate — gaps are marked clearly while teams continue.</p>
+              </div>
+              <span id="ctx-version-pill" class="px-2.5 py-1 rounded-full bg-light-surface-container-low font-mono text-xs font-semibold text-light-primary">Not Created Yet</span>
+            </div>
+
+            <div id="ctx-empty" class="p-4 rounded-lg bg-light-surface border border-light-outline-variant text-xs text-light-on-surface-variant">
+              Submit your business brief on the left to generate Version 1 of your private Client Context File and index it for Scoped RAG.
+            </div>
+
+            <div id="ctx-body" hidden class="flex flex-col gap-4">
+              <!-- Marked Gaps -->
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-light-primary">Gaps Marked (Nothing Invented)</span>
+                  <span id="ctx-gaps-count" class="text-xs font-mono text-light-on-surface-variant">0 gaps</span>
+                </div>
+                <div id="ctx-gaps-list" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Structured Extracted Fields -->
+              <div class="flex flex-col gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">Verified Extracted Profile</span>
+                <div id="ctx-fields-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scoped RAG Retriever Test Box (Max 5 Passages) -->
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg shadow-sm flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-light-on-surface">Scoped Knowledge Search (Max 5 Passages)</h3>
+                <p class="text-xs text-light-on-surface-variant">Searches only your client's indexed brief chunks + global Bizora playbooks.</p>
+              </div>
+              <span id="rag-chunk-pill" class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low font-mono text-[11px] text-light-on-surface-variant">0 chunks</span>
+            </div>
+            <form id="rag-search-form" class="flex gap-2">
+              <input id="rag-query-input" type="text" placeholder="Search your brief (e.g., handloom silk, Pune, tone)..." class="flex-1 px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-xs focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <button type="submit" class="px-4 py-2 rounded-lg bg-light-primary text-white text-xs font-semibold hover:bg-light-primary-container transition-colors">Search</button>
+            </form>
+            <div id="rag-results" class="flex flex-col gap-1.5 text-xs"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const LABELS = [
+        ["business_summary", "Business Summary"],
+        ["industry", "Industry"],
+        ["products_or_services", "Products / Services"],
+        ["city_location", "Location"],
+        ["target_audience", "Target Audience"],
+        ["price_range", "Price Range"],
+        ["brand_tone", "Brand Tone"],
+        ["usp", "USP"],
+        ["billing_software", "Current Billing Software"],
+        ["billing_software_notes", "Billing Software Notes"]
+      ];
+
+      function esc(s) {
+        return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function renderContext(ctx, chunkCount) {
+        document.getElementById("rag-chunk-pill").textContent = `${chunkCount || 0} chunks`;
+        const pill = document.getElementById("ctx-version-pill");
+        const empty = document.getElementById("ctx-empty");
+        const body = document.getElementById("ctx-body");
+
+        if (!ctx) {
+          pill.textContent = "Not Created Yet";
+          empty.hidden = false;
+          body.hidden = true;
+          return;
+        }
+
+        pill.textContent = `v${ctx.version_no} • Active`;
+        empty.hidden = true;
+        body.hidden = false;
+
+        const gaps = ctx.gaps || [];
+        document.getElementById("ctx-gaps-count").textContent = `${gaps.length} gap${gaps.length === 1 ? "" : "s"} marked`;
+        const gapsEl = document.getElementById("ctx-gaps-list");
+        if (gaps.length === 0) {
+          gapsEl.innerHTML = '<span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container text-xs font-semibold">All key fields provided — 0 gaps</span>';
+        } else {
+          gapsEl.innerHTML = gaps.map((g) => `
+            <span class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container text-xs font-semibold" title="${esc(g.note)}">
+              Missing: ${esc(g.label)}
+            </span>
+          `).join("");
+        }
+
+        const p = ctx.structured_profile || {};
+        document.getElementById("ctx-fields-grid").innerHTML = LABELS.map(([key, label]) => {
+          const val = p[key];
+          return `
+            <div class="p-2.5 rounded-lg border border-light-outline-variant bg-light-surface">
+              <div class="text-[11px] font-semibold text-light-on-surface-variant">${label}</div>
+              <div class="mt-0.5 ${val ? "text-light-on-surface" : "italic text-light-on-surface-variant"}">
+                ${val ? esc(val) : "Not provided (nothing invented)"}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      async function loadCurrentBrief() {
+        try {
+          const res = await fetch("/api/briefs/current");
+          if (res.status === 401 || res.status === 403) {
+            document.getElementById("brief-auth-banner").classList.remove("hidden");
+            return;
+          }
+          if (!res.ok) return;
+          document.getElementById("brief-auth-banner").classList.add("hidden");
+          const data = await res.json();
+          renderContext(data.activeContext, data.chunkCount);
+          const p = data.activeContext?.structured_profile;
+          if (p) {
+            if (p.business_summary && !document.getElementById("bf-summary").value) document.getElementById("bf-summary").value = p.business_summary;
+            if (p.industry && !document.getElementById("bf-industry").value) document.getElementById("bf-industry").value = p.industry;
+            if (p.city_location && !document.getElementById("bf-city").value) document.getElementById("bf-city").value = p.city_location;
+            if (p.products_or_services && !document.getElementById("bf-products").value) document.getElementById("bf-products").value = p.products_or_services;
+            if (p.target_audience && !document.getElementById("bf-audience").value) document.getElementById("bf-audience").value = p.target_audience;
+            if (p.price_range && !document.getElementById("bf-price").value) document.getElementById("bf-price").value = p.price_range;
+            if (p.brand_tone && !document.getElementById("bf-tone").value) document.getElementById("bf-tone").value = p.brand_tone;
+            if (p.usp && !document.getElementById("bf-usp").value) document.getElementById("bf-usp").value = p.usp;
+            if (p.billing_software_id) document.getElementById("bf-billing-software").value = p.billing_software_id;
+            if (p.billing_software_notes) document.getElementById("bf-billing-notes").value = p.billing_software_notes;
+          }
+        } catch (_) {}
+      }
+
+      document.getElementById("brief-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fb = document.getElementById("bf-feedback");
+        const btn = document.getElementById("bf-submit");
+        const fileInput = document.getElementById("bf-photos");
+        const uploaded_photos = Array.from(fileInput.files || []).map((f) => ({
+          filename: f.name,
+          mime_type: ["image/png", "image/jpeg", "image/webp"].includes(f.type) ? f.type : "image/jpeg",
+          size_bytes: Math.max(1, Math.min(f.size, 5 * 1024 * 1024)),
+          caption: ""
+        }));
+
+        btn.disabled = true;
+        fb.hidden = false;
+        fb.className = "px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-light-surface-container-low text-light-on-surface";
+        fb.textContent = "Running Brief Reader & Gap Finder…";
+
+        try {
+          const res = await fetch("/api/briefs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              business_summary: document.getElementById("bf-summary").value,
+              industry: document.getElementById("bf-industry").value,
+              city_location: document.getElementById("bf-city").value,
+              products_or_services: document.getElementById("bf-products").value,
+              target_audience: document.getElementById("bf-audience").value,
+              price_range: document.getElementById("bf-price").value,
+              brand_tone: document.getElementById("bf-tone").value,
+              usp: document.getElementById("bf-usp").value,
+              billing_software: document.getElementById("bf-billing-software").value,
+              billing_software_notes: document.getElementById("bf-billing-notes").value,
+              uploaded_photos
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            fb.className = "px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-red-50 text-red-800 border border-red-200";
+            fb.textContent = data.error || "Please sign in first to submit a brief.";
+            return;
+          }
+          fb.className = "px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-success-container text-on-success-container";
+          fb.textContent = `✓ Client Context File v${data.contextVersion.version_no} generated (${data.contextVersion.gaps.length} gap(s) marked, ${data.chunksCreated} scoped RAG chunks indexed).`;
+          renderContext(data.contextVersion, data.chunksCreated);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("rag-search-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = document.getElementById("rag-query-input").value.trim();
+        const out = document.getElementById("rag-results");
+        if (!q) return;
+        out.innerHTML = '<div class="text-light-on-surface-variant">Searching scoped client knowledge…</div>';
+        try {
+          const res = await fetch("/api/rag/search", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: q, limit: 5 })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            out.innerHTML = `<div class="text-red-700">${esc(data.error || "Search failed")}</div>`;
+            return;
+          }
+          if (!data.passages || data.passages.length === 0) {
+            out.innerHTML = '<div class="p-2.5 rounded bg-light-surface border border-light-outline-variant text-light-on-surface-variant">No matching passages in this client\'s knowledge base.</div>';
+            return;
+          }
+          out.innerHTML = data.passages.map((p, i) => `
+            <div class="p-2.5 rounded bg-light-surface border border-light-outline-variant">
+              <div class="flex items-center justify-between text-[10px] font-mono text-light-on-surface-variant mb-0.5">
+                <span>#${i + 1} • ${esc(p.source_type)} (${esc(p.scope)})</span>
+                <span>score ${p.score}</span>
+              </div>
+              <div class="text-light-on-surface">${esc(p.chunk_text)}</div>
+            </div>
+          `).join("");
+        } catch (_) {}
+      });
+
+      document.addEventListener("DOMContentLoaded", loadCurrentBrief);
+    })();
+  </script>
+
+  <!-- Bizora Interactive Prototype Shell -->
+  <link rel="stylesheet" href="../shared/prototype-shell.css">
+  <script src="../shared/prototype-shell.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "bizora-platform",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/mcp"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev:api": "npm --workspace @bizora/api run dev",
+    "dev:mcp": "npm --workspace @bizora/mcp run start",
+    "build": "npm --workspace @bizora/shared run build && npm --workspace @bizora/api run build && npm --workspace @bizora/mcp run build",
+    "build:vercel": "npm run build && node scripts/prepare-vercel.mjs",
+    "db:init": "npm --workspace @bizora/api run db:init",
+    "test": "npm --workspace @bizora/api run test && npm --workspace @bizora/mcp run test"
+  }
+}

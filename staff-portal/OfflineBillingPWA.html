@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora — Offline Shop Billing &amp; Stock</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#963D1D">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            light: {
+              primary: "#963D1D",
+              "on-primary": "#FFFFFF",
+              "primary-container": "#75432F",
+              surface: "#FAF7F2",
+              "surface-container-lowest": "#FFFFFF",
+              "surface-container-low": "#F0E9DF",
+              "on-surface": "#292521",
+              "on-surface-variant": "#5C534B",
+              "outline-variant": "#DED3C7"
+            },
+            success: "#3D6B52",
+            "success-container": "#E7F0EB",
+            "on-success-container": "#1F4230",
+            "warning-container": "#FDF2E3",
+            "on-warning-container": "#693D0B"
+          },
+          fontFamily: {
+            sans: ["Manrope", "sans-serif"],
+            mono: ["Red Hat Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: "Manrope", sans-serif; background: #FAF7F2; color: #292521; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-light-outline-variant sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a href="../client-portal/ClientPortalDashboard.html" class="flex items-center gap-2.5">
+          <img src="../assets/bizora-logo.png" alt="Bizora logo" class="w-8 h-8 object-contain">
+          <span class="font-bold text-[17px] text-light-on-surface">BIZORA</span>
+        </a>
+        <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-light-primary text-xs font-semibold">Shop Billing &amp; Stock (Offline PWA)</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span id="conn-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container text-xs font-semibold">
+          <span id="conn-dot" class="w-2 h-2 rounded-full bg-success"></span>
+          <span id="conn-label">Online • Auto-Sync</span>
+        </span>
+        <button id="toggle-offline-btn" type="button" class="px-3 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low text-xs font-semibold text-light-on-surface transition-colors">
+          Simulate Offline
+        </button>
+        <button id="sync-now-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-light-primary hover:bg-light-primary-container text-white text-xs font-semibold transition-colors">
+          <span class="material-symbols-outlined text-[15px]">sync</span>
+          <span>Sync (<span id="pending-count">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-6 py-6 flex flex-col gap-6">
+
+    <!-- Auth Banner (hidden when signed in) -->
+    <div id="billing-auth-banner" class="hidden p-4 rounded-xl bg-warning-container border border-light-outline-variant text-on-warning-container text-sm flex items-center justify-between gap-3">
+      <span>Please sign in as Client Staff, Client Owner, or Handler to sync bills &amp; stock.</span>
+      <a href="../auth-onboarding/AuthAndOnboarding.html" class="font-semibold underline shrink-0">Log In →</a>
+    </div>
+
+    <!-- Top Strip: Business Name, Last Sync & Pending Queue -->
+    <section class="bg-white border border-light-outline-variant rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div>
+          <div class="text-xs text-light-on-surface-variant">Active Store</div>
+          <div id="store-name" class="text-base font-bold text-light-on-surface">Loading store…</div>
+        </div>
+        <div class="h-8 w-px bg-light-outline-variant"></div>
+        <div>
+          <div class="text-xs text-light-on-surface-variant">Last Synced</div>
+          <div id="last-sync-text" class="text-xs font-mono font-semibold text-light-on-surface">—</div>
+        </div>
+        <div class="h-8 w-px bg-light-outline-variant hidden sm:block"></div>
+        <div class="hidden sm:block">
+          <div class="text-xs text-light-on-surface-variant">Billing Software</div>
+          <div id="billing-software-label" class="text-xs font-semibold text-light-primary">Handwritten / Paper Register</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="retest-dup-btn" type="button" disabled class="px-3 py-1.5 rounded-lg border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low text-xs font-semibold text-light-on-surface disabled:opacity-40 transition-colors">
+          Re-Submit Last Bill (Test Dedupe)
+        </button>
+        <a href="../client-portal/ClientPortalDashboard.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant text-xs font-semibold text-light-on-surface-variant hover:text-light-primary">
+          ← Client Portal
+        </a>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left 5 Cols: Create Shop Bill + Attach Billing Software File -->
+      <div class="lg:col-span-5 flex flex-col gap-6">
+      <section class="bg-white border border-light-outline-variant rounded-xl p-6 shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+          <div>
+            <h1 class="text-lg font-bold text-light-on-surface">Create Shop Bill</h1>
+            <p class="text-xs text-light-on-surface-variant">Bill numbers stop double counting. Works offline via IndexedDB.</p>
+          </div>
+          <span class="material-symbols-outlined text-light-primary">point_of_sale</span>
+        </div>
+
+        <form id="bill-form" class="flex flex-col gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-light-on-surface">Bill Number <span class="text-light-primary">*</span></span>
+              <input id="bill-number" type="text" required class="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface font-mono text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-light-on-surface">Payment Mode</span>
+              <select id="bill-payment" class="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-semibold text-light-on-surface">Product (SKU)</span>
+            <select id="bill-sku" required class="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary"></select>
+          </label>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-light-on-surface">Quantity</span>
+              <input id="bill-qty" type="number" min="1" value="1" required class="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface font-mono text-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+            <div class="flex flex-col justify-end">
+              <div class="px-3 py-2 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between">
+                <span class="text-xs text-light-on-surface-variant">Bill Total</span>
+                <span id="bill-total-preview" class="font-mono font-bold text-sm text-light-primary">₹0</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="bill-feedback" class="hidden px-3.5 py-2.5 rounded-lg text-xs font-semibold"></div>
+
+          <button id="bill-submit-btn" type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-light-primary hover:bg-light-primary-container text-white text-sm font-semibold transition-colors">
+            <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+            <span id="bill-submit-label">Save &amp; Sync Bill</span>
+          </button>
+        </form>
+
+        <!-- Offline Pending Bills Queue -->
+        <div class="pt-3 border-t border-light-outline-variant flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-light-on-surface-variant">Local Offline Queue (IndexedDB)</span>
+            <span id="queue-badge" class="text-xs font-mono text-light-on-surface-variant">0 queued</span>
+          </div>
+          <div id="offline-queue-list" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Stage 5: Attach / Import Billing Software Export File (Tally, Vyapar, Marg, Zoho, CSV/JSON/XML) -->
+      <section id="billing-file-import-card" class="bg-white border border-light-outline-variant rounded-xl p-6 shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+          <div>
+            <h2 class="text-base font-bold text-light-on-surface">Attach Billing Software File</h2>
+            <p class="text-xs text-light-on-surface-variant">Upload daily sales exports from Tally, Vyapar, Marg, Zoho, or Excel (CSV, JSON, Tally XML). Duplicate bill numbers are safely skipped.</p>
+          </div>
+          <span class="material-symbols-outlined text-light-primary">upload_file</span>
+        </div>
+
+        <form id="connector-file-form" class="flex flex-col gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-semibold text-light-on-surface">Source Billing Software</span>
+            <select id="connector-software-select" class="px-3 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-xs focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <option value="tally">TallyPrime / Tally ERP</option>
+              <option value="vyapar">Vyapar</option>
+              <option value="marg">Marg ERP</option>
+              <option value="zoho_pos">Zoho Books / Zoho POS</option>
+              <option value="busy">Busy Accounting</option>
+              <option value="shopify_pos">Shopify POS</option>
+              <option value="excel_csv">Excel / Custom CSV</option>
+              <option value="other">Other Billing Software</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1.5 p-3.5 rounded-lg border border-dashed border-light-outline-variant bg-light-surface hover:border-light-primary transition-colors cursor-pointer">
+            <span class="text-xs font-semibold text-light-on-surface flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px] text-light-primary">attach_file</span>
+              <span>Attach Export File (.csv, .json, .xml)</span>
+            </span>
+            <input id="connector-file-input" type="file" accept=".csv,.json,.xml,.txt" class="w-full text-xs text-light-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-light-outline-variant file:bg-white file:text-light-on-surface file:font-semibold">
+            <span id="connector-file-meta" class="text-[11px] text-light-on-surface-variant">Columns supported: bill_number (or Invoice No / Voucher No), sku (or Item Code), qty, price, payment_mode.</span>
+          </label>
+
+          <label class="inline-flex items-center gap-2 text-xs text-light-on-surface-variant cursor-pointer">
+            <input id="connector-autocreate-skus" type="checkbox" class="rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+            <span>Auto-register new SKUs if a product in the file is not in Bizora yet</span>
+          </label>
+
+          <div id="connector-file-feedback" class="hidden px-3.5 py-2.5 rounded-lg text-xs font-semibold"></div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="connector-import-btn" type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-light-primary hover:bg-light-primary-container text-white text-xs font-semibold transition-colors">
+              <span class="material-symbols-outlined text-[16px]">cloud_upload</span>
+              <span>Import &amp; Sync Bills</span>
+            </button>
+            <button id="download-sample-csv-btn" type="button" class="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-lg border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low text-light-on-surface text-xs font-semibold transition-colors">
+              <span class="material-symbols-outlined text-[15px]">download</span>
+              <span>Sample CSV</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="pt-3 border-t border-light-outline-variant flex flex-col gap-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-light-on-surface-variant">Recent File &amp; Connector Syncs</span>
+          <div id="connector-sync-history" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+      </section>
+      </div>
+
+      <!-- Right 7 Cols: Live Stock Levels, Stock-In Entry & Recent Bills -->
+      <section class="lg:col-span-7 flex flex-col gap-6">
+        <!-- Live Stock Table + Stock-In Form -->
+        <div class="bg-white border border-light-outline-variant rounded-xl p-6 shadow-sm flex flex-col gap-4">
+          <div class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+            <div>
+              <h2 class="text-lg font-bold text-light-on-surface">Live Inventory &amp; Stock Entry</h2>
+              <p class="text-xs text-light-on-surface-variant">Staff &amp; Handlers can add stock or register new SKUs.</p>
+            </div>
+            <span id="sku-count-pill" class="px-2.5 py-1 rounded-full bg-light-surface-container-low font-mono text-xs font-semibold text-light-primary">0 SKUs</span>
+          </div>
+
+          <div id="products-list" class="flex flex-col gap-2"></div>
+
+          <!-- Quick Stock-In Form -->
+          <form id="stock-in-form" class="pt-4 border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <label class="sm:col-span-3 flex flex-col gap-1">
+              <span class="text-[11px] font-semibold text-light-on-surface-variant">SKU</span>
+              <input id="si-sku" type="text" required placeholder="e.g., AT-SILK-001" class="px-2.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface font-mono text-xs">
+            </label>
+            <label class="sm:col-span-4 flex flex-col gap-1">
+              <span class="text-[11px] font-semibold text-light-on-surface-variant">Product Name (if new SKU)</span>
+              <input id="si-title" type="text" placeholder="Optional for existing SKU" class="px-2.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface text-xs">
+            </label>
+            <label class="sm:col-span-2 flex flex-col gap-1">
+              <span class="text-[11px] font-semibold text-light-on-surface-variant">Price ₹</span>
+              <input id="si-price" type="number" min="0" placeholder="1950" class="px-2.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface font-mono text-xs">
+            </label>
+            <label class="sm:col-span-1 flex flex-col gap-1">
+              <span class="text-[11px] font-semibold text-light-on-surface-variant">+Qty</span>
+              <input id="si-qty" type="number" min="1" value="5" required class="px-2 py-2 rounded-lg border border-light-outline-variant bg-light-surface font-mono text-xs">
+            </label>
+            <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-light-primary hover:bg-light-primary-container text-white text-xs font-semibold">
+              + Add Stock
+            </button>
+          </form>
+          <div id="stockin-feedback" class="hidden px-3 py-2 rounded-lg text-xs font-semibold"></div>
+        </div>
+
+        <!-- Synced Bills History -->
+        <div class="bg-white border border-light-outline-variant rounded-xl p-6 shadow-sm flex flex-col gap-3">
+          <h2 class="text-base font-bold text-light-on-surface">Recent Synced Shop Bills</h2>
+          <div id="synced-bills-list" class="flex flex-col gap-2 text-xs"></div>
+        </div>
+
+        <!-- Stage 3: 90-Day Anonymized Textile Sample Dataset Controls -->
+        <div id="sample-dataset-card" class="bg-white border border-light-outline-variant rounded-xl p-6 shadow-sm flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+            <div>
+              <h2 class="text-base font-bold text-light-on-surface">90-Day Sample Textile Dataset</h2>
+              <p class="text-xs text-light-on-surface-variant">Optional anonymized 90-day shop &amp; online sales (best sellers, slow items, returns, 1 lost parcel, 1 low-stock SKU). Never touches your real SKUs or manual bills.</p>
+            </div>
+            <span id="sample-status-pill" class="px-2.5 py-1 rounded-full bg-light-surface-container-low font-mono text-xs font-semibold text-light-on-surface-variant">Checking...</span>
+          </div>
+
+          <div id="sample-summary-grid" class="hidden grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2.5 rounded-lg bg-light-surface border border-light-outline-variant">
+              <div class="text-[10px] text-light-on-surface-variant uppercase">Sample Orders</div>
+              <div id="smp-orders" class="font-mono font-bold text-sm text-light-on-surface mt-0.5">0</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-light-surface border border-light-outline-variant">
+              <div class="text-[10px] text-light-on-surface-variant uppercase">Returns (Sell / Dmg)</div>
+              <div id="smp-returns" class="font-mono font-bold text-sm text-light-on-surface mt-0.5">0 / 0</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-light-surface border border-light-outline-variant">
+              <div class="text-[10px] text-light-on-surface-variant uppercase">Lost Parcel</div>
+              <div id="smp-lost" class="font-mono font-bold text-sm text-on-warning-container mt-0.5">0</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-light-surface border border-light-outline-variant">
+              <div class="text-[10px] text-light-on-surface-variant uppercase">Low-Stock SKUs</div>
+              <div id="smp-low" class="font-mono font-bold text-sm text-light-primary mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="load-sample-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-light-primary hover:bg-light-primary-container text-white text-xs font-semibold transition-colors">
+              <span class="material-symbols-outlined text-sm">science</span>
+              <span>Load 90-Day Sample Data</span>
+            </button>
+            <button id="clear-sample-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low text-light-on-surface text-xs font-semibold transition-colors">
+              <span class="material-symbols-outlined text-sm">delete_sweep</span>
+              <span>Clear Sample Data (Keep Real Data)</span>
+            </button>
+          </div>
+          <div id="sample-feedback" class="hidden px-3 py-2 rounded-lg text-xs font-semibold"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const DB_NAME = "bizora_offline_billing_v1";
+      let simulatedOffline = false;
+      let cachedProducts = [];
+      let lastSubmittedBill = null;
+
+      // Register Service Worker for true offline PWA shell caching
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw-billing.js").catch(() => {});
+      }
+
+      // IndexedDB Helpers
+      function openIdb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("pending_bills")) {
+              db.createObjectStore("pending_bills", { keyPath: "bill_number" });
+            }
+            if (!db.objectStoreNames.contains("cached_products")) {
+              db.createObjectStore("cached_products", { keyPath: "sku" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbGetAll(storeName) {
+        const db = await openIdb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readonly");
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbPut(storeName, value) {
+        const db = await openIdb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).put(value);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function idbDelete(storeName, key) {
+        const db = await openIdb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function isOnline() {
+        return navigator.onLine && !simulatedOffline;
+      }
+
+      function nextBillNumber() {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        return `SH-${new Date().getFullYear()}-${rand}`;
+      }
+
+      function esc(s) {
+        return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function showBox(id, msg, tone) {
+        const el = document.getElementById(id);
+        el.className = "px-3.5 py-2.5 rounded-lg text-xs font-semibold " + (
+          tone === "ok" ? "bg-success-container text-on-success-container" :
+          tone === "warn" ? "bg-warning-container text-on-warning-container" :
+          "bg-red-50 text-red-800 border border-red-200"
+        );
+        el.textContent = msg;
+      }
+
+      function updateOnlineUi() {
+        const online = isOnline();
+        const pill = document.getElementById("conn-pill");
+        const dot = document.getElementById("conn-dot");
+        const label = document.getElementById("conn-label");
+        const toggleBtn = document.getElementById("toggle-offline-btn");
+        const submitLbl = document.getElementById("bill-submit-label");
+
+        if (online) {
+          pill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container text-xs font-semibold";
+          dot.className = "w-2 h-2 rounded-full bg-success";
+          label.textContent = "Online • Auto-Sync";
+          toggleBtn.textContent = "Simulate Offline";
+          submitLbl.textContent = "Save & Sync Bill";
+        } else {
+          pill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container text-xs font-semibold";
+          dot.className = "w-2 h-2 rounded-full bg-amber-600";
+          label.textContent = "Offline Mode • Local Queue";
+          toggleBtn.textContent = "Reconnect & Auto-Sync";
+          submitLbl.textContent = "Save Bill Offline (Queue)";
+        }
+      }
+
+      function renderProducts(products) {
+        cachedProducts = products || [];
+        document.getElementById("sku-count-pill").textContent = `${cachedProducts.length} SKU${cachedProducts.length === 1 ? "" : "s"}`;
+        const select = document.getElementById("bill-sku");
+        const currentVal = select.value;
+        select.innerHTML = cachedProducts.map((p) =>
+          `<option value="${esc(p.sku)}" data-price="${p.price_inr}">${esc(p.sku)} — ${esc(p.title)} (₹${p.price_inr} • Stock: ${p.stock_available})</option>`
+        ).join("");
+        if (currentVal && cachedProducts.some((p) => p.sku === currentVal)) select.value = currentVal;
+        updateTotalPreview();
+
+        const list = document.getElementById("products-list");
+        if (cachedProducts.length === 0) {
+          list.innerHTML = '<div class="p-3 rounded-lg bg-light-surface border border-light-outline-variant text-xs text-light-on-surface-variant">No products yet. Add your first SKU below.</div>';
+          return;
+        }
+        list.innerHTML = cachedProducts.map((p) => {
+          const isLow = Number(p.stock_available) <= Number(p.low_stock_threshold ?? 5);
+          return `
+            <div class="p-3 rounded-lg border border-light-outline-variant bg-light-surface flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-xs font-semibold text-light-primary">${esc(p.sku)}</span>
+                  <span class="text-sm font-semibold text-light-on-surface truncate">${esc(p.title)}</span>
+                </div>
+                <div class="text-xs text-light-on-surface-variant mt-0.5">₹${Number(p.price_inr).toLocaleString("en-IN")} • Reserved: ${p.stock_reserved || 0} • Damaged: ${p.stock_damaged || 0}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full font-mono text-xs font-semibold shrink-0 ${isLow ? "bg-warning-container text-on-warning-container" : "bg-success-container text-on-success-container"}">
+                ${p.stock_available} in stock${isLow ? " (Low)" : ""}
+              </span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function updateTotalPreview() {
+        const sku = document.getElementById("bill-sku").value;
+        const qty = Math.max(1, Number(document.getElementById("bill-qty").value) || 1);
+        const prod = cachedProducts.find((p) => p.sku === sku);
+        const total = (prod ? Number(prod.price_inr || 0) : 0) * qty;
+        document.getElementById("bill-total-preview").textContent = "₹" + total.toLocaleString("en-IN");
+      }
+
+      async function renderOfflineQueue() {
+        const pending = await idbGetAll("pending_bills");
+        document.getElementById("pending-count").textContent = String(pending.length);
+        document.getElementById("queue-badge").textContent = `${pending.length} queued`;
+        const el = document.getElementById("offline-queue-list");
+        if (pending.length === 0) {
+          el.innerHTML = '<div class="p-2.5 rounded-lg bg-light-surface border border-light-outline-variant text-light-on-surface-variant">All bills synced. Queue is empty.</div>';
+          return;
+        }
+        el.innerHTML = pending.map((b) => `
+          <div class="p-2.5 rounded-lg bg-warning-container border border-light-outline-variant flex items-center justify-between gap-2">
+            <div>
+              <div class="font-mono font-semibold text-on-warning-container">${esc(b.bill_number)}</div>
+              <div class="text-[11px] text-on-warning-container">${b.items.map((i) => `${i.sku} × ${i.qty}`).join(", ")}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-white text-[10px] font-semibold text-on-warning-container">Pending Sync</span>
+          </div>
+        `).join("");
+      }
+
+      function renderSyncedBills(bills) {
+        const el = document.getElementById("synced-bills-list");
+        if (!bills || bills.length === 0) {
+          el.innerHTML = '<div class="p-3 rounded-lg bg-light-surface border border-light-outline-variant text-light-on-surface-variant">No synced shop bills yet.</div>';
+          return;
+        }
+        el.innerHTML = bills.slice(0, 10).map((b) => `
+          <div class="p-3 rounded-lg border border-light-outline-variant bg-light-surface flex items-center justify-between gap-3">
+            <div>
+              <div class="font-mono font-semibold text-light-on-surface">${esc(b.bill_number)} <span class="text-light-on-surface-variant font-sans font-normal">• ${esc(b.payment_mode)} • ${esc(b.source || "pwa")}</span></div>
+              <div class="text-[11px] text-light-on-surface-variant">${(b.items || []).map((i) => `${esc(i.sku)} × ${i.qty}`).join(", ")}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono font-bold text-light-primary">₹${Number(b.total_inr || 0).toLocaleString("en-IN")}</div>
+              <div class="text-[10px] text-on-success-container">Synced</div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      async function loadLedger() {
+        if (!isOnline()) {
+          const offlineProds = await idbGetAll("cached_products");
+          if (offlineProds.length > 0) renderProducts(offlineProds);
+          return;
+        }
+        try {
+          const res = await fetch("/api/inventory/ledger");
+          if (res.status === 401 || res.status === 403) {
+            document.getElementById("billing-auth-banner").classList.remove("hidden");
+            return;
+          }
+          if (!res.ok) return;
+          document.getElementById("billing-auth-banner").classList.add("hidden");
+          const data = await res.json();
+          document.getElementById("store-name").textContent = data.business_name || data.client_id;
+          document.getElementById("last-sync-text").textContent = data.last_inventory_sync_at
+            ? new Date(data.last_inventory_sync_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+            : "Just now";
+          if (data.billing_connector && data.billing_connector.software_label) {
+            document.getElementById("billing-software-label").textContent = data.billing_connector.software_label;
+            const swSelect = document.getElementById("connector-software-select");
+            if (swSelect && data.billing_connector.software && data.billing_connector.software !== "handwritten") {
+              swSelect.value = data.billing_connector.software;
+            }
+          }
+          renderProducts(data.products || []);
+          renderSyncedBills(data.bills || []);
+          for (const p of data.products || []) {
+            await idbPut("cached_products", p);
+          }
+        } catch (_) {
+          const offlineProds = await idbGetAll("cached_products");
+          if (offlineProds.length > 0) renderProducts(offlineProds);
+        }
+      }
+
+      async function syncPendingBills(extraBill) {
+        const pending = await idbGetAll("pending_bills");
+        const toSend = extraBill ? [extraBill] : pending;
+        if (toSend.length === 0) {
+          showBox("bill-feedback", "Nothing pending to sync.", "ok");
+          return;
+        }
+        if (!isOnline()) {
+          showBox("bill-feedback", `Offline — ${pending.length} bill(s) safely queued locally in IndexedDB.`, "warn");
+          return;
+        }
+
+        const res = await fetch("/api/billing/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bills: toSend })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showBox("bill-feedback", data.error || "Sync failed.", "err");
+          return;
+        }
+
+        let synced = 0;
+        let dupes = 0;
+        for (const r of data.results || []) {
+          if (r.status === "synced") synced += 1;
+          if (r.status === "duplicate_ignored") dupes += 1;
+          if (r.status === "synced" || r.status === "duplicate_ignored") {
+            await idbDelete("pending_bills", r.bill_number);
+          }
+        }
+
+        const msg =
+          dupes > 0 && synced === 0
+            ? `✓ Duplicate bill ignored (${dupes}) — stock was NOT reduced a second time!`
+            : `✓ Synced ${synced} bill(s)${dupes > 0 ? ` (${dupes} duplicate ignored)` : ""} and updated live stock.`;
+        showBox("bill-feedback", msg, "ok");
+        await renderOfflineQueue();
+        await loadLedger();
+      }
+
+      document.getElementById("bill-sku").addEventListener("change", updateTotalPreview);
+      document.getElementById("bill-qty").addEventListener("input", updateTotalPreview);
+
+      document.getElementById("bill-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const billNo = document.getElementById("bill-number").value.trim();
+        const sku = document.getElementById("bill-sku").value;
+        const qty = Math.max(1, Number(document.getElementById("bill-qty").value) || 1);
+        const payment_mode = document.getElementById("bill-payment").value;
+
+        const bill = {
+          bill_number: billNo,
+          idempotency_key: `pwa:${billNo}`,
+          payment_mode,
+          source: "offline_pwa",
+          created_offline_at: new Date().toISOString(),
+          items: [{ sku, qty }]
+        };
+        lastSubmittedBill = bill;
+        document.getElementById("retest-dup-btn").disabled = false;
+
+        await idbPut("pending_bills", bill);
+        await renderOfflineQueue();
+        document.getElementById("bill-number").value = nextBillNumber();
+
+        if (isOnline()) {
+          await syncPendingBills();
+        } else {
+          showBox("bill-feedback", `Saved ${billNo} offline in IndexedDB! Click "Reconnect & Auto-Sync" to sync when back online.`, "warn");
+        }
+      });
+
+      document.getElementById("retest-dup-btn").addEventListener("click", async () => {
+        if (!lastSubmittedBill) return;
+        await syncPendingBills(lastSubmittedBill);
+      });
+
+      document.getElementById("sync-now-btn").addEventListener("click", () => syncPendingBills());
+
+      document.getElementById("toggle-offline-btn").addEventListener("click", async () => {
+        simulatedOffline = !simulatedOffline;
+        updateOnlineUi();
+        if (isOnline()) {
+          const pending = await idbGetAll("pending_bills");
+          if (pending.length > 0) {
+            await syncPendingBills();
+          } else {
+            await loadLedger();
+          }
+        }
+      });
+
+      window.addEventListener("online", () => {
+        updateOnlineUi();
+        syncPendingBills();
+      });
+      window.addEventListener("offline", updateOnlineUi);
+
+      document.getElementById("stock-in-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!isOnline()) {
+          showBox("stockin-feedback", "Reconnect online to submit Stock-In entries.", "warn");
+          return;
+        }
+        const sku = document.getElementById("si-sku").value.trim();
+        const title = document.getElementById("si-title").value.trim();
+        const priceVal = document.getElementById("si-price").value;
+        const qty_added = Math.max(1, Number(document.getElementById("si-qty").value) || 1);
+
+        const payload = { sku, qty_added };
+        if (title) payload.title = title;
+        if (priceVal !== "") payload.price_inr = Number(priceVal);
+
+        const res = await fetch("/api/inventory/stock-in", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showBox("stockin-feedback", data.error || "Could not add stock.", "err");
+          return;
+        }
+        showBox("stockin-feedback", `✓ Added +${qty_added} to ${sku} (New stock: ${data.stock_available}).`, "ok");
+        document.getElementById("si-title").value = "";
+        document.getElementById("si-price").value = "";
+        await loadLedger();
+      });
+
+      async function loadSampleStatus() {
+        try {
+          const res = await fetch("/api/sample-data/status");
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.ok) return;
+          const pill = document.getElementById("sample-status-pill");
+          const grid = document.getElementById("sample-summary-grid");
+          const clearBtn = document.getElementById("clear-sample-btn");
+          const loadBtn = document.getElementById("load-sample-btn");
+
+          if (data.loaded) {
+            pill.textContent = "Sample Data Loaded";
+            pill.className = "px-2.5 py-1 rounded-full bg-warning-container font-mono text-xs font-bold text-on-warning-container";
+            grid.classList.remove("hidden");
+            grid.classList.add("grid");
+            clearBtn.classList.remove("hidden");
+            loadBtn.querySelector("span:last-child").textContent = "Reload 90-Day Sample Data";
+            const c = data.counts || {};
+            document.getElementById("smp-orders").textContent = `${c.sampleOrders || 0} (${c.shopOrders || 0}S / ${c.onlineOrders || 0}O)`;
+            document.getElementById("smp-returns").textContent = `${c.returnsSellable || 0} / ${c.returnsDamaged || 0}`;
+            document.getElementById("smp-lost").textContent = String(c.lostParcels || 0);
+            document.getElementById("smp-low").textContent = String(c.lowStockSkus || 0);
+          } else {
+            pill.textContent = "Clean Slate (No Sample Data)";
+            pill.className = "px-2.5 py-1 rounded-full bg-success-container font-mono text-xs font-semibold text-on-success-container";
+            grid.classList.add("hidden");
+            grid.classList.remove("grid");
+            clearBtn.classList.add("hidden");
+            loadBtn.querySelector("span:last-child").textContent = "Load 90-Day Sample Data";
+          }
+        } catch (_) {}
+      }
+
+      document.getElementById("load-sample-btn").addEventListener("click", async () => {
+        const btn = document.getElementById("load-sample-btn");
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/sample-data/load", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({})
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showBox("sample-feedback", data.error || "Could not load sample dataset.", "err");
+          } else {
+            const c = data.counts || {};
+            showBox(
+              "sample-feedback",
+              `✓ Loaded ${c.sampleProducts} textile SKUs, ${c.sampleOrders} 90-day orders, ${c.returnsSellable} sellable + ${c.returnsDamaged} damaged returns, ${c.lostParcels} lost parcel (excluded from sales), and ${c.lowStockSkus} low-stock SKU (TX-KRT-108).`,
+              "ok"
+            );
+            await Promise.all([loadLedger(), loadSampleStatus()]);
+            if (typeof window.BizoraSyncSampleBanner === "function") window.BizoraSyncSampleBanner();
+          }
+        } catch (_) {
+          showBox("sample-feedback", "Could not reach backend to load sample data.", "err");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("clear-sample-btn").addEventListener("click", async () => {
+        const btn = document.getElementById("clear-sample-btn");
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/sample-data/clear", { method: "DELETE" });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showBox("sample-feedback", data.error || "Could not clear sample dataset.", "err");
+          } else {
+            showBox("sample-feedback", `✓ Cleared ${data.deletedCount} sample records. Your real SKUs and shop bills were kept safe.`, "ok");
+            await Promise.all([loadLedger(), loadSampleStatus()]);
+            if (typeof window.BizoraSyncSampleBanner === "function") window.BizoraSyncSampleBanner();
+          }
+        } catch (_) {
+          showBox("sample-feedback", "Could not reach backend to clear sample data.", "err");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      async function loadConnectorHistory() {
+        try {
+          const res = await fetch("/api/connectors/billing");
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.ok) return;
+          if (data.connector && data.connector.software_label) {
+            document.getElementById("billing-software-label").textContent = data.connector.software_label;
+            const swSelect = document.getElementById("connector-software-select");
+            if (swSelect && data.connector.software && data.connector.software !== "handwritten") {
+              swSelect.value = data.connector.software;
+            }
+          }
+          const list = document.getElementById("connector-sync-history");
+          const events = data.sync_history || [];
+          if (events.length === 0) {
+            list.innerHTML = '<div class="p-2.5 rounded-lg bg-light-surface border border-light-outline-variant text-light-on-surface-variant">No billing software files imported yet.</div>';
+            return;
+          }
+          list.innerHTML = events.slice(0, 5).map((ev) => {
+            const s = ev.summary || {};
+            const when = ev.created_at ? new Date(ev.created_at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }) : "";
+            return `
+              <div class="p-2.5 rounded-lg bg-light-surface border border-light-outline-variant flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold text-light-on-surface truncate">${esc(ev.filename || ev.software_label || "Connector Push")}</div>
+                  <div class="text-[11px] text-light-on-surface-variant">${esc(ev.software_label || ev.software)} • ${s.synced || 0} synced, ${s.duplicate_ignored || 0} dupes${s.rejected ? `, ${s.rejected} rejected` : ""}</div>
+                </div>
+                <span class="font-mono text-[10px] text-light-on-surface-variant shrink-0">${esc(when)}</span>
+              </div>
+            `;
+          }).join("");
+        } catch (_) {}
+      }
+
+      document.getElementById("connector-file-input").addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        const meta = document.getElementById("connector-file-meta");
+        if (f) {
+          meta.textContent = `Selected: ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+        }
+      });
+
+      document.getElementById("download-sample-csv-btn").addEventListener("click", () => {
+        const sku1 = (cachedProducts[0] && cachedProducts[0].sku) || "AT-SILK-001";
+        const price1 = (cachedProducts[0] && cachedProducts[0].price_inr) || 2450;
+        const sku2 = (cachedProducts[1] && cachedProducts[1].sku) || sku1;
+        const price2 = (cachedProducts[1] && cachedProducts[1].price_inr) || price1;
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const today = new Date().toISOString().slice(0, 10);
+        const csv = [
+          "Invoice No,Date,Customer,Item Code,Qty,Rate,Payment Mode",
+          `TLY-${rand}-A,${today},Walk-in Counter,${sku1},1,${price1},UPI`,
+          `TLY-${rand}-B,${today},Boutique Buyer,${sku2},1,${price2},Cash`
+        ].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `bizora-tally-export-${rand}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showBox("connector-file-feedback", `Downloaded sample export (bizora-tally-export-${rand}.csv) using your live SKU(s). Attach it above to test live syncing!`, "ok");
+      });
+
+      document.getElementById("connector-file-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!isOnline()) {
+          showBox("connector-file-feedback", "Reconnect online to import a billing software file.", "warn");
+          return;
+        }
+        const fileInput = document.getElementById("connector-file-input");
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          showBox("connector-file-feedback", "Please attach a .csv, .json, or .xml export file first.", "warn");
+          return;
+        }
+        const btn = document.getElementById("connector-import-btn");
+        btn.disabled = true;
+        try {
+          const content = await file.text();
+          const res = await fetch("/api/connectors/billing/import-file", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              software: document.getElementById("connector-software-select").value,
+              filename: file.name,
+              content,
+              auto_register_missing_skus: document.getElementById("connector-autocreate-skus").checked
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            showBox("connector-file-feedback", data.error || "Could not import billing file.", "err");
+            return;
+          }
+          const s = data.summary || {};
+          const msg =
+            s.synced === 0 && s.duplicate_ignored > 0
+              ? `✓ All ${s.duplicate_ignored} bill(s) in ${file.name} were already imported — duplicate bills safely ignored, stock NOT reduced twice.`
+              : `✓ Imported ${file.name} (${data.detected_format.toUpperCase()}): ${s.synced} synced (₹${Number(s.synced_total_inr || 0).toLocaleString("en-IN")}), ${s.duplicate_ignored} duplicate(s) ignored${s.rejected ? `, ${s.rejected} rejected` : ""}.`;
+          showBox("connector-file-feedback", msg, s.rejected && !s.synced ? "warn" : "ok");
+          await Promise.all([loadLedger(), loadConnectorHistory()]);
+        } catch (_) {
+          showBox("connector-file-feedback", "Could not reach backend to import billing file.", "err");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        document.getElementById("bill-number").value = nextBillNumber();
+        updateOnlineUi();
+        await renderOfflineQueue();
+        await Promise.all([loadLedger(), loadSampleStatus(), loadConnectorHistory()]);
+      });
+    })();
+  </script>
+
+  <!-- Bizora Interactive Prototype Shell -->
+  <link rel="stylesheet" href="../shared/prototype-shell.css">
+  <script src="../shared/prototype-shell.js" defer></script>
+</body>
+</html>

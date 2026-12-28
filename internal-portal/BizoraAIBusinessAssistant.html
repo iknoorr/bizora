@@ -1,0 +1,1123 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora — AI Business Assistant</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta': '#963D1D',
+        'success': '#3D6B52',
+        'on-success': '#FFFFFF',
+        'success-container': '#E7F0EB',
+        'on-success-container': '#1F4230',
+        'warning': '#A66318',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FDF2E3',
+        'on-warning-container': '#693D0B',
+        'info': '#75432F',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0E9DF',
+        'on-info-container': '#4A291C',
+        'light-primary': '#963D1D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#75432F',
+        'light-on-primary-container': '#FAF7F2',
+        'light-secondary': '#75432F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0E9DF',
+        'light-on-secondary-container': '#292521',
+        'light-tertiary': '#3D6B52',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E7F0EB',
+        'light-on-tertiary-container': '#1F4230',
+        'light-error': '#B3261E',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#F9DEDC',
+        'light-on-error-container': '#601410',
+        'light-background': '#FAF7F2',
+        'light-on-background': '#292521',
+        'light-surface': '#FAF7F2',
+        'light-surface-dim': '#E8DFD3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0E9DF',
+        'light-surface-container': '#EAE1D5',
+        'light-surface-container-high': '#E3D8CA',
+        'light-surface-container-highest': '#DED3C7',
+        'light-on-surface': '#292521',
+        'light-surface-variant': '#F0E9DF',
+        'light-on-surface-variant': '#5C534B',
+        'light-outline': '#8C8076',
+        'light-outline-variant': '#DED3C7',
+        'light-inverse-surface': '#292521',
+        'light-inverse-on-surface': '#FAF7F2',
+        'light-inverse-primary': '#E6A38A',
+        'dark-primary': '#E6A38A',
+        'dark-on-primary': '#521E0A',
+        'dark-primary-container': '#963D1D',
+        'dark-on-primary-container': '#FAF7F2',
+        'dark-secondary': '#D7B4A5',
+        'dark-on-secondary': '#3E2115',
+        'dark-secondary-container': '#5A3323',
+        'dark-on-secondary-container': '#F0E9DF',
+        'dark-tertiary': '#9AC2AB',
+        'dark-on-tertiary': '#163826',
+        'dark-tertiary-container': '#29523C',
+        'dark-on-tertiary-container': '#E7F0EB',
+        'dark-error': '#F2B8B5',
+        'dark-on-error': '#601410',
+        'dark-error-container': '#8C1D18',
+        'dark-on-error-container': '#F9DEDC',
+        'dark-background': '#1E1A17',
+        'dark-on-background': '#FAF7F2',
+        'dark-surface': '#1E1A17',
+        'dark-surface-dim': '#181512',
+        'dark-surface-bright': '#38312C',
+        'dark-surface-container-lowest': '#151210',
+        'dark-surface-container-low': '#26211D',
+        'dark-surface-container': '#2E2823',
+        'dark-surface-container-high': '#38312C',
+        'dark-surface-container-highest': '#443C36',
+        'dark-on-surface': '#FAF7F2',
+        'dark-surface-variant': '#443C36',
+        'dark-on-surface-variant': '#DED3C7',
+        'dark-outline': '#A69B91',
+        'dark-outline-variant': '#443C36',
+        'dark-inverse-surface': '#FAF7F2',
+        'dark-inverse-on-surface': '#292521',
+        'dark-inverse-primary': '#963D1D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'display-md-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex" data-stitch-vh="min-h-screen===min-h-screen">
+
+  <!-- Persistent Left Internal Operations Sidebar -->
+  <aside id="internal-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant justify-between" data-stitch-vh="min-h-screen===min-h-screen">
+    <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+      <!-- Top Brand Mark -->
+      <div class="flex items-center justify-between gap-2">
+        <a href="InternalServiceDashboard.html" class="flex items-center gap-2.5">
+          <img src="../assets/bizora-logo.png" alt="Bizora logo" class="w-8 h-8 object-contain shrink-0">
+          <span class="font-headline text-title-lg text-light-on-surface">BIZORA</span>
+        </a>
+        <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">Internal</span>
+      </div>
+
+      <!-- Internal Navigation Options -->
+      <nav aria-label="Internal Operations" class="flex flex-col gap-1">
+        <a href="InternalServiceDashboard.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">grid_view</span>
+          <span>Overview</span>
+        </a>
+        <a href="BizoraAIBusinessAssistant.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-surface-container-low text-light-primary font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+          <span>AI Business</span>
+        </a>
+        <a href="InternalApprovals.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">task_alt</span>
+          <span>Approvals</span>
+        </a>
+        <a href="Governance.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">policy</span>
+          <span>Governance</span>
+        </a>
+        <a href="InternalInvoices.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+          <span>Invoices &amp; Payments</span>
+        </a>
+        <a href="InternalSettings.html" class="w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Bottom: Internal Team Profile & Logout -->
+    <div class="p-gutter-lg border-t border-light-outline-variant flex flex-col gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <img src="../assets/coordinator-avatar.png" alt="Rohan Kulkarni" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0">
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-md text-light-on-surface leading-tight">Rohan Kulkarni</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Operations Lead</span>
+        </div>
+      </div>
+      <a href="InternalTeamLogin.html" class="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Column -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md lg:px-gutter-lg py-3">
+    <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <!-- Left: Brand + Screen Heading + History Toggle -->
+      <div class="flex items-center gap-gutter-md">
+        <button id="toggle-history-btn" type="button" aria-label="Toggle conversation history" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dock_to_left</span>
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <img src="../assets/bizora-mark.png" alt="Bizora logo" class="w-8 h-8 object-contain shrink-0">
+          <span class="font-headline text-title-lg text-light-on-surface">BIZORA</span>
+        </div>
+
+        <span class="hidden sm:inline-block w-px h-6 bg-light-outline-variant" aria-hidden="true"></span>
+
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">auto_awesome</span>
+          <h1 class="font-headline text-title-lg text-light-on-surface">AI Business Assistant</h1>
+        </div>
+      </div>
+
+      <!-- Center/Right: Selected Company Context + Back Button -->
+      <div class="flex flex-wrap items-center gap-gutter-sm lg:gap-gutter-md">
+        <!-- Client Context Switcher Pill -->
+        <div class="relative">
+          <button id="client-switcher-btn" type="button" aria-haspopup="listbox" aria-expanded="false" class="flex items-center gap-2.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container transition-colors text-left">
+            <span id="header-client-initials" class="inline-flex items-center justify-center w-7 h-7 rounded bg-light-primary text-light-on-primary font-label text-label-md shrink-0">AT</span>
+            <div class="flex flex-col min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="header-client-name" class="font-title text-title-md text-light-on-surface leading-tight">Aarav Textiles</span>
+                <span id="header-client-status" class="px-2 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container">Active</span>
+              </div>
+              <span id="header-client-industry" class="font-body text-body-sm text-light-on-surface-variant leading-tight">Textile &amp; Apparel</span>
+            </div>
+            <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <!-- Client Switcher Dropdown -->
+          <div id="client-switcher-menu" hidden class="absolute right-0 mt-2 w-72 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-md p-1.5 z-40">
+            <div class="px-2.5 py-1.5 border-b border-light-outline-variant mb-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Switch Client Context</span>
+            </div>
+            <div id="live-switcher-placeholder" class="px-2.5 py-2 text-body-sm text-light-on-surface-variant">Loading live clients…</div>
+          </div>
+        </div>
+
+        <a href="InternalServiceDashboard.html" class="inline-flex items-center gap-2 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span>Back to Client Management</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE BODY -->
+  <div class="flex-1 flex min-h-screen relative" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- COLLAPSIBLE LEFT PANEL: CONVERSATION HISTORY -->
+    <aside id="history-panel" class="hidden lg:flex w-72 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex-col justify-between z-20" data-stitch-vh="min-h-screen===min-h-screen">
+      <div class="p-gutter-md flex flex-col gap-gutter-md">
+        <!-- Start New Chat -->
+        <button id="sidebar-new-chat-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span>Start New Chat</span>
+        </button>
+
+        <!-- Search Conversations -->
+        <div class="relative">
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="history-search-input" type="search" placeholder="Search Conversations..." aria-label="Search Conversations" class="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-sm focus:border-light-primary focus:ring-0">
+        </div>
+
+        <!-- Recent Chat History -->
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Previous Chats</span>
+            <span id="history-client-tag" class="font-label text-label-sm text-light-primary">Aarav Textiles</span>
+          </div>
+
+          <div id="history-list" class="flex flex-col gap-gutter-md"><p class="px-2 py-2 font-body text-body-sm text-light-on-surface-variant">No chats yet for this client. Start asking below.</p></div>
+        </div>
+      </div>
+
+      <!-- Footer Context Note -->
+      <div class="p-gutter-md border-t border-light-outline-variant bg-light-surface-container-low">
+        <div class="flex items-start gap-2">
+          <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+          <p class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+            Each client has an isolated conversation thread and live MongoDB dataset.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN AI CHAT WORKSPACE -->
+    <main class="flex-1 flex flex-col bg-light-surface min-w-0">
+
+      <!-- Scrollable Conversation Area -->
+      <div id="chat-scroll-area" class="flex-1 px-gutter-md lg:px-gutter-xl py-gutter-lg overflow-y-auto">
+        <div class="max-w-4xl mx-auto flex flex-col gap-gutter-lg">
+
+          <!-- Live DB Notice Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-gutter-md py-2 rounded-md bg-light-surface-container-low border border-light-outline-variant">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">analytics</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">
+                Live Workspace • Displaying <strong class="font-label text-light-on-surface">Live MongoDB Data</strong> for <span id="banner-client-name" class="font-label text-light-on-surface">Selected Client</span>
+              </span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Live Database</span>
+          </div>
+
+          <!-- Welcome Message Card -->
+          <section aria-label="AI Assistant Welcome" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-sm">
+            <div class="flex items-start gap-gutter-md">
+              <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">smart_toy</span>
+              </div>
+              <div class="flex flex-col gap-2 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-title text-title-md text-light-on-surface">Bizora AI Business Assistant</span>
+                  <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">Internal Intelligence</span>
+                </div>
+                <p id="welcome-message-text" class="font-body text-body-lg text-light-on-surface text-pretty">Hello! I&#39;m your Bizora AI Business Assistant for Aarav Textiles. How can I help you understand and manage this business today?</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Chat Thread Container -->
+          <div id="chat-messages" class="flex flex-col gap-gutter-lg" aria-live="polite"><div class="flex justify-end"><div class="max-w-xl px-gutter-md py-3 rounded-lg bg-light-primary text-light-on-primary shadow-sm"><p class="font-body text-body-md">What is the monthly revenue of Aarav Textiles?</p></div></div><article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-sm"><div class="flex items-start gap-gutter-md"><div class="w-8 h-8 rounded bg-light-surface-container-low text-light-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span></div><div class="flex-1 min-w-0"><div class="flex flex-col gap-gutter-md"><div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm"><div class="p-3 rounded-md bg-light-surface border border-light-outline-variant"><div class="font-label text-label-sm text-light-on-surface-variant">Monthly Revenue</div><div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">₹14,85,000</div><div class="font-label text-label-sm text-on-success-container mt-1">+12.4% vs Nov 2026</div></div><div class="p-3 rounded-md bg-light-surface border border-light-outline-variant"><div class="font-label text-label-sm text-light-on-surface-variant">Orders Received</div><div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">342</div><div class="font-body text-body-sm text-light-on-surface-variant mt-1">+18 orders vs last month</div></div><div class="p-3 rounded-md bg-light-surface border border-light-outline-variant"><div class="font-label text-label-sm text-light-on-surface-variant">Active Customers</div><div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">128</div><div class="font-body text-body-sm text-light-on-surface-variant mt-1">94 repeat buyers</div></div></div><div class="p-gutter-md rounded-md bg-light-surface border border-light-outline-variant"><div class="flex items-center justify-between mb-2"><span class="font-title text-title-md text-light-on-surface">6-Month Revenue Trend (₹ Lakhs)</span><span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Sample Data</span></div><svg viewBox="0 0 520 150" class="w-full h-40 overflow-visible" role="img" aria-label="6-month revenue trend chart"><line x1="34" y1="132" x2="486" y2="132" stroke="#DED3C7" stroke-width="1"></line><line x1="34" y1="75" x2="486" y2="75" stroke="#DED3C7" stroke-dasharray="4 4" stroke-width="1"></line><polygon points="34,132 34.0,103.3 124.4,93.9 214.8,84.5 305.2,76.3 395.6,63.4 486.0,44.1 486,132" fill="#963D1D" fill-opacity="0.1"></polygon><polyline fill="none" stroke="#963D1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="34.0,103.3 124.4,93.9 214.8,84.5 305.2,76.3 395.6,63.4 486.0,44.1"></polyline><circle cx="34.0" cy="103.3" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="34.0" y="148" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Jul</text><text x="34.0" y="94.3" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹9.8L</text><circle cx="124.4" cy="93.9" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="124.4" y="148" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Aug</text><text x="124.4" y="84.9" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹10.6L</text><circle cx="214.8" cy="84.5" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="214.8" y="148" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Sep</text><text x="214.8" y="75.5" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹11.4L</text><circle cx="305.2" cy="76.3" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="305.2" y="148" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Oct</text><text x="305.2" y="67.3" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹12.1L</text><circle cx="395.6" cy="63.4" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="395.6" y="148" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Nov</text><text x="395.6" y="54.4" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹13.2L</text><circle cx="486.0" cy="44.1" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"></circle><text x="486.0" y="148" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">Dec</text><text x="486.0" y="35.1" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹14.85L</text></svg></div><p class="font-body text-body-md text-light-on-surface text-pretty"><strong class="font-label">Analysis:</strong> Aarav Textiles recorded ₹14,85,000 in monthly revenue (+12.4% vs Nov 2026), driven by 342 completed orders and steady repeat buyer retention (94 repeat buyers).</p></div></div></div></article></div>
+
+          <!-- Suggested Questions Section -->
+          <section aria-label="Suggested Questions" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Suggested Questions</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Select a category and click any prompt to generate an instant visual briefing.</p>
+              </div>
+              <span class="font-label text-label-sm text-light-on-surface-variant">7 Service &amp; Governance Domains</span>
+            </div>
+
+            <!-- Category Filter Tabs -->
+            <div id="category-tabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Question Categories"><button type="button" role="tab" aria-selected="true" data-cat-id="business" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors bg-light-primary text-light-on-primary"><span class="material-symbols-outlined text-title-md" aria-hidden="true">trending_up</span><span>Business Performance</span></button><button type="button" role="tab" aria-selected="false" data-cat-id="marketing" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container"><span class="material-symbols-outlined text-title-md" aria-hidden="true">campaign</span><span>Marketing &amp; Branding</span></button><button type="button" role="tab" aria-selected="false" data-cat-id="inventory" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container"><span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span><span>Inventory</span></button><button type="button" role="tab" aria-selected="false" data-cat-id="cataloguing" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container"><span class="material-symbols-outlined text-title-md" aria-hidden="true">category</span><span>Product Cataloguing</span></button><button type="button" role="tab" aria-selected="false" data-cat-id="logistics" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container"><span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span><span>Logistics</span></button><button type="button" role="tab" aria-selected="false" data-cat-id="cost" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container"><span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span><span>Cost Governance</span></button><button type="button" role="tab" aria-selected="false" data-cat-id="data" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container"><span class="material-symbols-outlined text-title-md" aria-hidden="true">shield</span><span>Data Governance</span></button></div>
+
+            <!-- Question Cards Grid -->
+            <div id="suggested-questions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm"><button type="button" data-prompt="What is the monthly revenue?" class="suggested-q-btn text-left p-3 rounded-md border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low hover:border-light-primary transition-colors flex items-center justify-between gap-2"><span class="font-body text-body-md text-light-on-surface">What is the monthly revenue?</span><span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">arrow_forward</span></button><button type="button" data-prompt="How many orders were received?" class="suggested-q-btn text-left p-3 rounded-md border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low hover:border-light-primary transition-colors flex items-center justify-between gap-2"><span class="font-body text-body-md text-light-on-surface">How many orders were received?</span><span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">arrow_forward</span></button><button type="button" data-prompt="How many active customers are there?" class="suggested-q-btn text-left p-3 rounded-md border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low hover:border-light-primary transition-colors flex items-center justify-between gap-2"><span class="font-body text-body-md text-light-on-surface">How many active customers are there?</span><span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">arrow_forward</span></button><button type="button" data-prompt="Generate a business performance report." class="suggested-q-btn text-left p-3 rounded-md border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low hover:border-light-primary transition-colors flex items-center justify-between gap-2"><span class="font-body text-body-md text-light-on-surface">Generate a business performance report.</span><span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">arrow_forward</span></button></div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- BOTTOM MESSAGE COMPOSER -->
+      <div class="sticky bottom-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-md lg:px-gutter-xl py-3">
+        <div class="max-w-4xl mx-auto flex flex-col gap-2">
+          <!-- Attached File Preview Chip (hidden by default) -->
+          <div id="attached-file-bar" hidden class="flex items-center justify-between px-3 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">description</span>
+              <span id="attached-file-name" class="font-label text-label-md text-light-on-surface">Q4_Dispatch_Sheet.csv</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">(Sample attachment)</span>
+            </div>
+            <button id="remove-attachment-btn" type="button" aria-label="Remove attachment" class="text-light-on-surface-variant hover:text-light-on-surface">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <form id="chat-composer-form" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <button id="composer-new-chat-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span>New Chat</span>
+            </button>
+
+            <label class="inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface cursor-pointer transition-colors shrink-0" title="Attach file">
+              <input id="file-attachment-input" type="file" class="sr-only">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">attach_file</span>
+            </label>
+
+            <input id="chat-input" type="text" placeholder="Ask anything about Aarav Textiles..." aria-label="Ask anything about the selected client" class="flex-1 min-w-0 px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant font-body text-body-md focus:border-light-primary focus:ring-0">
+
+            <button id="send-btn" type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors shrink-0">
+              <span>Send</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </main>
+  </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- CLIENT PROFILES & ISOLATED SAMPLE DATA ---
+      const CLIENTS = {};
+
+      // --- 7 SUGGESTED QUESTION CATEGORIES ---
+      const QUESTION_CATEGORIES = [
+        {
+          id: 'business',
+          label: 'Business Performance',
+          icon: 'trending_up',
+          questions: [
+            'What is the monthly revenue?',
+            'How many orders were received?',
+            'How many active customers are there?',
+            'Generate a business performance report.'
+          ]
+        },
+        {
+          id: 'marketing',
+          label: 'Marketing & Branding',
+          icon: 'campaign',
+          questions: [
+            'How is marketing performing?',
+            'Show campaign performance.',
+            'How many social media posts were published?'
+          ]
+        },
+        {
+          id: 'inventory',
+          label: 'Inventory',
+          icon: 'inventory_2',
+          questions: [
+            'What is the current stock position?',
+            'Which products are running low?',
+            'Show the inventory report.'
+          ]
+        },
+        {
+          id: 'cataloguing',
+          label: 'Product Cataloguing',
+          icon: 'category',
+          questions: [
+            'How many products are catalogued?',
+            'Which listings are incomplete?',
+            'Show catalogue progress.'
+          ]
+        },
+        {
+          id: 'logistics',
+          label: 'Logistics',
+          icon: 'local_shipping',
+          questions: [
+            'How many orders are pending dispatch?',
+            'Which shipments are delayed?',
+            'Show delivery performance.'
+          ]
+        },
+        {
+          id: 'cost',
+          label: 'Cost Governance',
+          icon: 'account_balance_wallet',
+          questions: [
+            'What are the total operational costs?',
+            'Show budget utilisation.',
+            'Which projects are exceeding budgets?'
+          ]
+        },
+        {
+          id: 'data',
+          label: 'Data Governance',
+          icon: 'shield',
+          questions: [
+            'Are there incomplete client records?',
+            'Show pending data reviews.',
+            "Who has access to this company's information?"
+          ]
+        }
+      ];
+
+      let activeClientId = 'aarav';
+      let activeCategoryId = 'business';
+      let conversationsByClient = {};
+
+      // DOM References
+      const historyPanel = document.getElementById('history-panel');
+      const toggleHistoryBtn = document.getElementById('toggle-history-btn');
+      const clientSwitcherBtn = document.getElementById('client-switcher-btn');
+      const clientSwitcherMenu = document.getElementById('client-switcher-menu');
+      const historyListEl = document.getElementById('history-list');
+      const historySearchInput = document.getElementById('history-search-input');
+      const categoryTabsEl = document.getElementById('category-tabs');
+      const suggestedGridEl = document.getElementById('suggested-questions-grid');
+      const chatMessagesEl = document.getElementById('chat-messages');
+      const chatInput = document.getElementById('chat-input');
+      const chatForm = document.getElementById('chat-composer-form');
+      const fileInput = document.getElementById('file-attachment-input');
+      const attachedBar = document.getElementById('attached-file-bar');
+      const attachedName = document.getElementById('attached-file-name');
+      const removeAttachmentBtn = document.getElementById('remove-attachment-btn');
+
+      // --- SVG CHART HELPERS ---
+      function buildRevenueLineSvg(client) {
+        const values = client.trend;
+        const maxVal = Math.max.apply(null, values) * 1.15;
+        const minVal = Math.min.apply(null, values) * 0.75;
+        const width = 520;
+        const height = 150;
+        const padX = 34;
+        const padY = 18;
+        const plotW = width - padX * 2;
+        const plotH = height - padY * 2;
+
+        const points = values.map(function (v, idx) {
+          const x = padX + (idx / (values.length - 1)) * plotW;
+          const y = padY + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+          return { x: x.toFixed(1), y: y.toFixed(1), val: v, label: client.months[idx] };
+        });
+
+        const polyline = points.map(function (p) { return p.x + ',' + p.y; }).join(' ');
+        const area = padX + ',' + (padY + plotH) + ' ' + polyline + ' ' + (padX + plotW) + ',' + (padY + plotH);
+
+        return (
+          '<svg viewBox="0 0 ' + width + ' ' + height + '" class="w-full h-40 overflow-visible" role="img" aria-label="6-month revenue trend chart">' +
+            '<line x1="' + padX + '" y1="' + (padY + plotH) + '" x2="' + (padX + plotW) + '" y2="' + (padY + plotH) + '" stroke="#DED3C7" stroke-width="1"/>' +
+            '<line x1="' + padX + '" y1="' + (padY + plotH * 0.5) + '" x2="' + (padX + plotW) + '" y2="' + (padY + plotH * 0.5) + '" stroke="#DED3C7" stroke-dasharray="4 4" stroke-width="1"/>' +
+            '<polygon points="' + area + '" fill="#963D1D" fill-opacity="0.1"/>' +
+            '<polyline fill="none" stroke="#963D1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + polyline + '"/>' +
+            points.map(function (p) {
+              return (
+                '<circle cx="' + p.x + '" cy="' + p.y + '" r="4" fill="#FAF7F2" stroke="#963D1D" stroke-width="2"/>' +
+                '<text x="' + p.x + '" y="' + (height - 2) + '" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">' + p.label + '</text>' +
+                '<text x="' + p.x + '" y="' + (parseFloat(p.y) - 9) + '" text-anchor="middle" fill="#292521" font-size="10" font-family="Red Hat Mono, monospace">₹' + p.val + 'L</text>'
+              );
+            }).join('') +
+          '</svg>'
+        );
+      }
+
+      function buildBarChartSvg(bars) {
+        const width = 520;
+        const height = 140;
+        const barW = 54;
+        const gap = 36;
+        const startX = 36;
+        const maxVal = Math.max.apply(null, bars.map(function (b) { return b.pct; }).concat([100]));
+
+        return (
+          '<svg viewBox="0 0 ' + width + ' ' + height + '" class="w-full h-36" role="img" aria-label="Bar chart">' +
+            bars.map(function (b, i) {
+              const x = startX + i * (barW + gap);
+              const h = Math.round((b.pct / maxVal) * 86);
+              const y = 104 - h;
+              const fill = b.pct > 100 ? '#B3261E' : (i === 0 ? '#963D1D' : '#75432F');
+              return (
+                '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + h + '" rx="4" fill="' + fill + '"/>' +
+                '<text x="' + (x + barW / 2) + '" y="' + (y - 6) + '" text-anchor="middle" fill="#292521" font-size="11" font-family="Red Hat Mono, monospace">' + b.pct + '%</text>' +
+                '<text x="' + (x + barW / 2) + '" y="124" text-anchor="middle" fill="#5C534B" font-size="11" font-family="Manrope, sans-serif">' + b.label + '</text>'
+              );
+            }).join('') +
+          '</svg>'
+        );
+      }
+
+      // --- STRUCTURED AI RESPONSE GENERATOR (SAMPLE DATA) ---
+      function buildAIResponseHtml(query, client) {
+        const q = query.toLowerCase();
+
+        // 1. Revenue / Business Performance
+        if (q.includes('revenue') || q.includes('performance report') || q.includes('orders') || q.includes('customers')) {
+          return (
+            '<div class="flex flex-col gap-gutter-md">' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Monthly Revenue</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">' + client.revenue + '</div>' +
+                  '<div class="font-label text-label-sm text-on-success-container mt-1">' + client.revenueDelta + '</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Orders Received</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">' + client.orders + '</div>' +
+                  '<div class="font-body text-body-sm text-light-on-surface-variant mt-1">' + client.ordersDelta + '</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Active Customers</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">' + client.customers + '</div>' +
+                  '<div class="font-body text-body-sm text-light-on-surface-variant mt-1">' + client.customersDelta + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="p-gutter-md rounded-md bg-light-surface border border-light-outline-variant">' +
+                '<div class="flex items-center justify-between mb-2">' +
+                  '<span class="font-title text-title-md text-light-on-surface">6-Month Revenue Trend (₹ Lakhs)</span>' +
+                  '<span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Sample Data</span>' +
+                '</div>' +
+                buildRevenueLineSvg(client) +
+              '</div>' +
+              '<p class="font-body text-body-md text-light-on-surface text-pretty">' +
+                '<strong class="font-label">Analysis:</strong> ' + client.name + ' recorded ' + client.revenue + ' in monthly revenue (' + client.revenueDelta + '), driven by ' + client.orders + ' completed orders and steady repeat buyer retention (' + client.customersDelta + ').' +
+              '</p>' +
+            '</div>'
+          );
+        }
+
+        // 2. Inventory
+        if (q.includes('stock') || q.includes('low') || q.includes('inventory')) {
+          return (
+            '<div class="flex flex-col gap-gutter-md">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="font-title text-title-md text-light-on-surface">Inventory &amp; Reorder Alert Summary</span>' +
+                '<span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Sample Data</span>' +
+              '</div>' +
+              '<div class="overflow-x-auto border border-light-outline-variant rounded-md">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead class="bg-light-surface-container-low border-b border-light-outline-variant">' +
+                    '<tr>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">SKU</th>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Product</th>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">On Hand</th>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Reorder Target</th>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Status</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody class="divide-y divide-light-outline-variant bg-light-surface-container-lowest">' +
+                    client.lowStock.map(function (row) {
+                      const badge = row.status === 'Critical'
+                        ? 'bg-light-error-container text-light-on-error-container'
+                        : 'bg-warning-container text-on-warning-container';
+                      return (
+                        '<tr>' +
+                          '<td class="px-3 py-2 font-mono text-mono-md text-light-on-surface">' + row.sku + '</td>' +
+                          '<td class="px-3 py-2 font-body text-body-md text-light-on-surface">' + row.item + '</td>' +
+                          '<td class="px-3 py-2 font-mono text-mono-md text-light-on-surface tabular-nums">' + row.stock + '</td>' +
+                          '<td class="px-3 py-2 font-mono text-mono-md text-light-on-surface-variant tabular-nums">' + row.reorder + '</td>' +
+                          '<td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badge + '">' + row.status + '</span></td>' +
+                        '</tr>'
+                      );
+                    }).join('') +
+                  '</tbody>' +
+                '</table>' +
+              '</div>' +
+              '<p class="font-body text-body-md text-light-on-surface text-pretty">Recommend raising purchase orders for the ' + client.lowStock.length + ' flagged SKUs before the next weekly dispatch cycle.</p>' +
+            '</div>'
+          );
+        }
+
+        // 3. Cost Governance
+        if (q.includes('cost') || q.includes('budget') || q.includes('exceeding')) {
+          const bars = client.costs.map(function (c) {
+            return { label: c.category.split(' ')[0], pct: parseInt(c.util, 10) };
+          });
+          return (
+            '<div class="flex flex-col gap-gutter-md">' +
+              '<div class="p-gutter-md rounded-md bg-light-surface border border-light-outline-variant">' +
+                '<div class="flex items-center justify-between mb-2">' +
+                  '<span class="font-title text-title-md text-light-on-surface">Budget Utilisation by Service Line</span>' +
+                  '<span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Sample Data</span>' +
+                '</div>' +
+                buildBarChartSvg(bars) +
+              '</div>' +
+              '<div class="overflow-x-auto border border-light-outline-variant rounded-md">' +
+                '<table class="w-full text-left border-collapse">' +
+                  '<thead class="bg-light-surface-container-low border-b border-light-outline-variant">' +
+                    '<tr>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Service Line</th>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Allocated</th>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Actual Spend</th>' +
+                      '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Utilisation</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody class="divide-y divide-light-outline-variant bg-light-surface-container-lowest">' +
+                    client.costs.map(function (c) {
+                      const over = parseInt(c.util, 10) > 100;
+                      return (
+                        '<tr>' +
+                          '<td class="px-3 py-2 font-body text-body-md text-light-on-surface">' + c.category + '</td>' +
+                          '<td class="px-3 py-2 font-mono text-mono-md text-light-on-surface-variant tabular-nums">' + c.budget + '</td>' +
+                          '<td class="px-3 py-2 font-mono text-mono-md text-light-on-surface tabular-nums">' + c.actual + '</td>' +
+                          '<td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + (over ? 'bg-light-error-container text-light-on-error-container' : 'bg-success-container text-on-success-container') + '">' + c.util + '</span></td>' +
+                        '</tr>'
+                      );
+                    }).join('') +
+                  '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        // 4. Marketing & Branding
+        if (q.includes('marketing') || q.includes('campaign') || q.includes('social')) {
+          return (
+            '<div class="flex flex-col gap-gutter-md">' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Posts Published (Dec)</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">24</div>' +
+                  '<div class="font-body text-body-sm text-light-on-surface-variant mt-1">18 Instagram • 6 LinkedIn</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Campaign Reach</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">48,920</div>' +
+                  '<div class="font-label text-label-sm text-on-success-container mt-1">+22.5% engagement</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Ad ROAS</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">3.8x</div>' +
+                  '<div class="font-body text-body-sm text-light-on-surface-variant mt-1">Winter Collection</div>' +
+                '</div>' +
+              '</div>' +
+              '<p class="font-body text-body-md text-light-on-surface text-pretty">Marketing campaigns for ' + client.name + ' are outperforming baseline targets, with carousel product posts driving 64% of storefront referrals. <span class="font-label text-light-on-surface-variant">(Sample Data)</span></p>' +
+            '</div>'
+          );
+        }
+
+        // 5. Product Cataloguing
+        if (q.includes('catalog') || q.includes('listing')) {
+          return (
+            '<div class="flex flex-col gap-gutter-md">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="font-title text-title-md text-light-on-surface">Product Cataloguing Progress</span>' +
+                '<span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Sample Data</span>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Total Catalogued</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">186 SKUs</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Completion Rate</div>' +
+                  '<div class="font-headline text-headline-md text-on-success-container font-mono tabular-nums mt-1">91.2%</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Incomplete Listings</div>' +
+                  '<div class="font-headline text-headline-md text-on-warning-container font-mono tabular-nums mt-1">16 SKUs</div>' +
+                '</div>' +
+              '</div>' +
+              '<p class="font-body text-body-md text-light-on-surface text-pretty">16 listings are pending studio product photography and HSN tax code verification for ' + client.name + '.</p>' +
+            '</div>'
+          );
+        }
+
+        // 6. Logistics
+        if (q.includes('dispatch') || q.includes('shipment') || q.includes('delay') || q.includes('delivery')) {
+          return (
+            '<div class="flex flex-col gap-gutter-md">' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Pending Dispatch</div>' +
+                  '<div class="font-headline text-headline-md text-light-on-surface font-mono tabular-nums mt-1">14 Orders</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">Delayed Shipments</div>' +
+                  '<div class="font-headline text-headline-md text-light-error font-mono tabular-nums mt-1">3 Consignments</div>' +
+                '</div>' +
+                '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-label text-label-sm text-light-on-surface-variant">On-Time Delivery</div>' +
+                  '<div class="font-headline text-headline-md text-on-success-container font-mono tabular-nums mt-1">94.6%</div>' +
+                '</div>' +
+              '</div>' +
+              '<p class="font-body text-body-md text-light-on-surface text-pretty">3 shipments via Western Hub are delayed by 24 hours due to carrier weather hold. Courier escalation tickets are active. <span class="font-label text-light-on-surface-variant">(Sample Data)</span></p>' +
+            '</div>'
+          );
+        }
+
+        // 7. Data Governance / Default
+        return (
+          '<div class="flex flex-col gap-gutter-md">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="font-title text-title-md text-light-on-surface">Data Governance &amp; Access Snapshot</span>' +
+              '<span class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">Sample Data</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">' +
+              '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                '<div class="font-label text-label-sm text-light-on-surface-variant">Record Completeness</div>' +
+                '<div class="font-headline text-headline-md text-on-success-container font-mono tabular-nums mt-1">96.4%</div>' +
+                '<div class="font-body text-body-sm text-light-on-surface-variant mt-1">2 pending GST &amp; warehouse address reviews</div>' +
+              '</div>' +
+              '<div class="p-3 rounded-md bg-light-surface border border-light-outline-variant">' +
+                '<div class="font-label text-label-sm text-light-on-surface-variant">Authorized Team Access</div>' +
+                '<div class="font-body text-body-md text-light-on-surface mt-1">Rohan Kulkarni (Lead), Meera Nair (Cataloguing), Vikram Rao (Logistics)</div>' +
+              '</div>' +
+            '</div>' +
+            '<p class="font-body text-body-md text-light-on-surface text-pretty">All access permissions for ' + client.name + ' follow role-based internal governance policies with audit logging enabled.</p>' +
+          '</div>'
+        );
+      }
+
+      // --- RENDER FUNCTIONS ---
+      function renderHistory() {
+        const client = CLIENTS[activeClientId];
+        if (!client) { historyListEl.innerHTML = ''; return; }
+        const filter = (historySearchInput.value || '').toLowerCase().trim();
+        document.getElementById('history-client-tag').textContent = client.name;
+
+        const html = client.history.map(function (group) {
+          const matching = group.items.filter(function (item) {
+            return !filter || item.title.toLowerCase().includes(filter) || item.query.toLowerCase().includes(filter);
+          });
+          if (!matching.length) return '';
+          return (
+            '<div class="flex flex-col gap-1">' +
+              '<span class="font-label text-label-sm text-light-on-surface-variant px-2">' + group.group + '</span>' +
+              matching.map(function (item) {
+                return (
+                  '<button type="button" data-history-query="' + item.query.replace(/"/g, '&quot;') + '" class="history-item-btn w-full text-left px-2.5 py-2 rounded hover:bg-light-surface-container-low transition-colors flex flex-col gap-0.5">' +
+                    '<span class="font-body text-body-md text-light-on-surface leading-snug">' + item.title + '</span>' +
+                    '<span class="font-body text-body-sm text-light-on-surface-variant">' + item.time + '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>'
+          );
+        }).join('');
+
+        historyListEl.innerHTML = html || '<p class="font-body text-body-sm text-light-on-surface-variant px-2">No matching conversations.</p>';
+      }
+
+      function renderCategoryTabs() {
+        categoryTabsEl.innerHTML = QUESTION_CATEGORIES.map(function (cat) {
+          const active = cat.id === activeCategoryId;
+          return (
+            '<button type="button" role="tab" aria-selected="' + active + '" data-cat-id="' + cat.id + '" class="cat-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-md transition-colors ' +
+            (active
+              ? 'bg-light-primary text-light-on-primary'
+              : 'bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container') + '">' +
+              '<span class="material-symbols-outlined text-title-md" aria-hidden="true">' + cat.icon + '</span>' +
+              '<span>' + cat.label + '</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function renderSuggestedQuestions() {
+        const cat = QUESTION_CATEGORIES.find(function (c) { return c.id === activeCategoryId; }) || QUESTION_CATEGORIES[0];
+        suggestedGridEl.innerHTML = cat.questions.map(function (q) {
+          return (
+            '<button type="button" data-prompt="' + q.replace(/"/g, '&quot;') + '" class="suggested-q-btn text-left p-3 rounded-md border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low hover:border-light-primary transition-colors flex items-center justify-between gap-2">' +
+              '<span class="font-body text-body-md text-light-on-surface">' + q + '</span>' +
+              '<span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">arrow_forward</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function renderMessages() {
+        const client = CLIENTS[activeClientId];
+        const msgs = conversationsByClient[activeClientId] || [];
+
+        chatMessagesEl.innerHTML = msgs.map(function (m) {
+          if (m.role === 'user') {
+            return (
+              '<div class="flex justify-end">' +
+                '<div class="max-w-xl px-gutter-md py-3 rounded-lg bg-light-primary text-light-on-primary shadow-sm">' +
+                  '<p class="font-body text-body-md">' + m.text + '</p>' +
+                '</div>' +
+              '</div>'
+            );
+          }
+          return (
+            '<article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-sm">' +
+              '<div class="flex items-start gap-gutter-md">' +
+                '<div class="w-8 h-8 rounded bg-light-surface-container-low text-light-primary flex items-center justify-center shrink-0">' +
+                  '<span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>' +
+                '</div>' +
+                '<div class="flex-1 min-w-0">' + m.html + '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      function updateClientHeader() {
+        const client = CLIENTS[activeClientId];
+        if (!client) return;
+        document.getElementById('header-client-initials').textContent = client.initials;
+        document.getElementById('header-client-name').textContent = client.name;
+        document.getElementById('header-client-industry').textContent = client.industry;
+        const statusEl = document.getElementById('header-client-status');
+        statusEl.textContent = client.status;
+        statusEl.className = 'px-2 py-0.5 rounded-full font-label text-label-sm ' + client.statusClass;
+        document.getElementById('banner-client-name').textContent = client.name;
+        document.getElementById('welcome-message-text').textContent =
+          "Hello! I'm your Bizora AI Business Assistant for " + client.name + ". How can I help you understand and manage this business today?";
+        chatInput.placeholder = 'Ask anything about ' + client.name + '...';
+      }
+
+      function escapeAssistantHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      async function sendUserQuery(text) {
+        const trimmed = (text || '').trim();
+        if (!trimmed) return;
+        const client = CLIENTS[activeClientId];
+        const convo = conversationsByClient[activeClientId];
+        convo.push({ role: 'user', text: trimmed });
+        const pendingMsg = {
+          role: 'assistant',
+          html: '<p class="font-body text-body-md text-light-on-surface-variant">Checking live Bizora records…</p>'
+        };
+        convo.push(pendingMsg);
+        attachedBar.hidden = true;
+        chatInput.value = '';
+        renderMessages();
+
+        try {
+          const res = await fetch('/api/ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: trimmed,
+              client_id: client ? client.name : undefined,
+              agent_name: 'founder_orchestrator',
+              route_key: 'founder_reasoning'
+            })
+          });
+          const data = await res.json();
+          if (res.status === 401 || res.status === 403) {
+            pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">Please sign in via <a href="InternalTeamLogin.html" class="text-light-primary underline">Internal Team Login</a> to query live client records.</p>';
+          } else if (res.ok && data.ok) {
+            pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface whitespace-pre-line">' + escapeAssistantHtml(data.reply) + '</p>';
+          } else {
+            pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">' + escapeAssistantHtml(data.error || 'Could not query live records.') + '</p>';
+          }
+        } catch (_) {
+          pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">Could not reach the Bizora backend on port 4000.</p>';
+        }
+        renderMessages();
+      }
+
+      function startNewChat() {
+        conversationsByClient[activeClientId] = [];
+        renderMessages();
+        chatInput.focus();
+      }
+
+      // --- EVENT LISTENERS ---
+      toggleHistoryBtn.addEventListener('click', function () {
+        if (window.innerWidth < 1024) {
+          historyPanel.classList.toggle('hidden');
+          historyPanel.classList.toggle('flex');
+          historyPanel.classList.toggle('fixed');
+          historyPanel.classList.toggle('inset-y-0');
+          historyPanel.classList.toggle('left-0');
+        } else {
+          historyPanel.classList.toggle('lg:flex');
+          historyPanel.classList.toggle('lg:hidden');
+        }
+      });
+
+      clientSwitcherBtn.addEventListener('click', function () {
+        const expanded = clientSwitcherBtn.getAttribute('aria-expanded') === 'true';
+        clientSwitcherBtn.setAttribute('aria-expanded', String(!expanded));
+        clientSwitcherMenu.hidden = expanded;
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!clientSwitcherBtn.contains(e.target) && !clientSwitcherMenu.contains(e.target)) {
+          clientSwitcherMenu.hidden = true;
+          clientSwitcherBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      clientSwitcherMenu.addEventListener('click', function (e) {
+        const btn = e.target.closest('.client-option');
+        if (!btn) return;
+        activeClientId = btn.getAttribute('data-client-id');
+        clientSwitcherMenu.hidden = true;
+        clientSwitcherBtn.setAttribute('aria-expanded', 'false');
+        updateClientHeader();
+        renderHistory();
+        renderMessages();
+      });
+
+      historySearchInput.addEventListener('input', renderHistory);
+
+      historyListEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('.history-item-btn');
+        if (!btn) return;
+        sendUserQuery(btn.getAttribute('data-history-query'));
+      });
+
+      categoryTabsEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('.cat-tab-btn');
+        if (!btn) return;
+        activeCategoryId = btn.getAttribute('data-cat-id');
+        renderCategoryTabs();
+        renderSuggestedQuestions();
+      });
+
+      suggestedGridEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('.suggested-q-btn');
+        if (!btn) return;
+        sendUserQuery(btn.getAttribute('data-prompt'));
+      });
+
+      chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        sendUserQuery(chatInput.value);
+      });
+
+      document.getElementById('sidebar-new-chat-btn').addEventListener('click', startNewChat);
+      document.getElementById('composer-new-chat-btn').addEventListener('click', startNewChat);
+
+      fileInput.addEventListener('change', function () {
+        if (fileInput.files && fileInput.files[0]) {
+          attachedName.textContent = fileInput.files[0].name;
+          attachedBar.hidden = false;
+        }
+      });
+
+      removeAttachmentBtn.addEventListener('click', function () {
+        fileInput.value = '';
+        attachedBar.hidden = true;
+      });
+
+      // Sync ONLY live clients from MongoDB (/api/internal/clients)
+      async function syncLiveSwitcherClients() {
+        try {
+          const res = await fetch('/api/internal/clients');
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.ok || !Array.isArray(data.clients)) return;
+
+          const ph = document.getElementById('live-switcher-placeholder');
+          if (ph) ph.remove();
+          clientSwitcherMenu.querySelectorAll('.client-option').forEach((el) => el.remove());
+
+          data.clients.forEach((dbClient, idx) => {
+            const key = dbClient.clientId;
+            const initials = String(dbClient.displayName || 'BC')
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w) => w[0].toUpperCase())
+              .join('');
+
+            CLIENTS[key] = {
+              id: key,
+              initials,
+              avatarBg: 'bg-light-primary',
+              name: dbClient.displayName,
+              industry: `${dbClient.industry || 'Small Business'} • Owner: ${dbClient.ownerName}`,
+              status: 'Active',
+              statusClass: 'bg-success-container text-on-success-container',
+              history: [],
+              kpis: { revenue: dbClient.ordersCount > 0 ? `${dbClient.ordersCount} orders` : '0 orders', revenueDelta: dbClient.planName }
+            };
+            conversationsByClient[key] = [];
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-client-id', key);
+            btn.className = 'client-option w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded hover:bg-light-surface-container-low text-left transition-colors';
+            btn.innerHTML = `
+              <div class="flex items-center gap-2.5">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded bg-light-primary text-light-on-primary font-label text-label-md">${initials}</span>
+                <div>
+                  <div class="font-title text-body-md text-light-on-surface">${dbClient.displayName}</div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">${dbClient.industry || 'Small Business'} • ${dbClient.ownerName}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Live</span>
+            `;
+            clientSwitcherMenu.appendChild(btn);
+
+            if (idx === 0) activeClientId = key;
+          });
+
+          updateClientHeader();
+          renderHistory();
+          renderCategoryTabs();
+          renderSuggestedQuestions();
+          renderMessages();
+        } catch (_) {}
+      }
+
+      renderCategoryTabs();
+      renderSuggestedQuestions();
+      syncLiveSwitcherClients();
+    })();
+  </script>
+
+
+
+  <!-- Bizora Interactive Prototype Shell -->
+  <link rel="stylesheet" href="../shared/prototype-shell.css">
+  <script src="../shared/prototype-shell.js" defer></script>
+</body></html>

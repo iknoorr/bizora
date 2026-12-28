@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora — Build Progress Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: "#FAF7F2",
+            beige: "#F0E9DF",
+            terracotta: "#963D1D",
+            warmbrown: "#75432F",
+            charcoal: "#292521",
+            muted: "#5C534B",
+            outline: "#DED3C7",
+            sage: "#3D6B52",
+            sagebg: "#E7F0EB",
+            ambertxt: "#693D0B",
+            amberbg: "#FDF2E3"
+          },
+          fontFamily: {
+            sans: ["Manrope", "sans-serif"],
+            mono: ["Red Hat Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: "Manrope", sans-serif; background: #FAF7F2; color: #292521; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-outline sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a href="landing-page/PublicLandingPage.html" class="flex items-center gap-2.5">
+          <img src="assets/bizora-logo.png" alt="Bizora logo" class="w-9 h-9 object-contain">
+          <span class="font-bold text-[17px] text-charcoal">BIZORA</span>
+        </a>
+        <span class="px-2.5 py-0.5 rounded-full bg-beige text-terracotta text-xs font-semibold">Build Progress Dashboard</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="refresh-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline bg-ivory hover:bg-beige text-xs font-semibold text-charcoal transition-colors">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          <span>Refresh</span>
+        </button>
+        <a href="landing-page/PublicLandingPage.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-terracotta text-white hover:bg-warmbrown text-xs font-semibold transition-colors">
+          <span>Open Bizora Prototype</span>
+          <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-6 py-8 flex flex-col gap-8">
+
+    <!-- Hero Summary -->
+    <section class="bg-white border border-outline rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <span id="gate-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amberbg text-ambertxt text-xs font-semibold mb-2">
+          <span class="w-2 h-2 rounded-full bg-ambertxt"></span>
+          Current Gate: Stage 2 (Billing Sync API &amp; Offline Billing PWA) — Ready for Your Approval
+        </span>
+        <h1 class="text-2xl md:text-3xl font-bold text-charcoal">Bizora Platform Build Progress</h1>
+        <p class="text-sm text-muted mt-1">Track live platform layers, feature-by-feature milestones, and all 8 PRD acceptance tests.</p>
+      </div>
+      <div class="flex items-center gap-6 shrink-0">
+        <div class="text-right">
+          <div class="text-xs font-semibold text-muted uppercase tracking-wider">Layers Ready</div>
+          <div id="layers-ready-count" class="text-2xl font-bold text-terracotta font-mono">2 / 3</div>
+          <div class="text-xs text-muted">API · MCP · Backend DB</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Platform Layer Health (High-Level, Clean) -->
+    <section class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-charcoal">1. Platform Architecture Status</h2>
+        <span id="last-checked" class="text-xs font-mono text-muted">Checking…</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-outline rounded-xl p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-muted">Layer 1 — API</span>
+            <span id="badge-api" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-beige text-muted">Checking</span>
+          </div>
+          <div class="font-bold text-base text-charcoal">Bizora REST API</div>
+          <p id="desc-api" class="text-xs text-muted">Auth, 5 roles, plans, client APIs, and prototype screens.</p>
+        </div>
+
+        <div class="bg-white border border-outline rounded-xl p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-muted">Layer 2 — MCP</span>
+            <span id="badge-mcp" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-beige text-muted">Checking</span>
+          </div>
+          <div class="font-bold text-base text-charcoal">Agent Tool Bridge</div>
+          <p id="desc-mcp" class="text-xs text-muted">8 role-locked tools connecting AI agents safely to business data.</p>
+        </div>
+
+        <div class="bg-white border border-outline rounded-xl p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-muted">Layer 3 — Storage</span>
+            <span id="badge-db" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberbg text-ambertxt">Pending Backend Link</span>
+          </div>
+          <div class="font-bold text-base text-charcoal">Backend Data Store</div>
+          <p id="desc-db" class="text-xs text-muted">Runs silently in the backend once connected via server config.</p>
+        </div>
+
+        <div class="bg-white border border-outline rounded-xl p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-muted">Next — AI Models</span>
+            <span id="badge-gemini" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-beige text-muted">Upcoming</span>
+          </div>
+          <div class="font-bold text-base text-charcoal">Model Router (Free Tier)</div>
+          <p class="text-xs text-muted">Gemini &amp; FLUX connect next once core layers are approved.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Feature-by-Feature Progress & 8 PRD Tests -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-white border border-outline rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-charcoal">2. Feature-by-Feature Progress (Approval Gated)</h2>
+          <span class="text-xs font-semibold text-muted">Built one step at a time</span>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Core Foundation — API Layer, MCP Layer &amp; Backend Data Layer</span>
+              <span id="core-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">Modular REST API, 8-tool MCP server with role locks, and strict per-client backend storage.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Feature 1.2 — Live Sign Up, Log In &amp; Client Data Lock</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">Real accounts in backend storage, 5-role access checks, live session cookies, and Acceptance Test #3 passed.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Feature 1.3 — AI Model Router, Cost Tracker &amp; Alerts</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">Unified Model Router, all 3 AI screens live, shadow production cost tracking, 2-retry escalation, and Acceptance Test #8 passed.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Feature 1.4 — Client Brief Intake &amp; Smart Context File (Stage 1 Complete)</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">Zero-invention Brief Reader + Gap Finder, versioned Scoped RAG (max 5 passages), and Acceptance Test #1 passed.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 2 — Billing Sync API, Offline-First PWA &amp; Clean Slate</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">IndexedDB offline bill queue, auto-sync on reconnect, bill-number deduplication, Stock-In API, Clean Slate dashboards, and Acceptance Tests #4 &amp; #5 passed.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 3 — 90-Day Textile Sample Dataset &amp; Live Insights</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">Anonymized 90-day shop + online dataset (best sellers, slow movers, sellable &amp; damaged returns, 1 lost parcel, 1 low-stock SKU) and live Analytics &amp; AI insights.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border-2 border-terracotta bg-ivory flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 4 — Approvals, WhatsApp Delivery &amp; 6-Agent Social Chain</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberbg text-ambertxt">Tested • Awaiting Approval</span>
+            </div>
+            <p class="text-xs text-muted">All 5 daily social approval timers (Test #7 ✓), WhatsApp delivery + reply parser, priority Work Orchestrator (High first), plan-gated Social Agent Chain (6 agents logged to Cost Ledger), and live Content Calendar.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-outline">
+            <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
+              <div class="font-bold text-charcoal">Stage 5 — Billing Software Connector (Next)</div>
+              <div class="text-muted mt-0.5">Idempotent connector for software-billed pilot shops.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
+              <div class="font-bold text-charcoal">Stage 5 — Billing Software Connector</div>
+              <div class="text-muted mt-0.5">Idempotent connector for software-billed pilot shops.</div>
+            </div>
+            <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
+              <div class="font-bold text-charcoal">Stages 6–7 — Storefront, SEO, Brand &amp; Founder AI</div>
+              <div class="text-muted mt-0.5">Customer orders/returns, logos, SEO &amp; Founder Orchestrator.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PRD 8 Acceptance Tests Checklist -->
+      <div class="lg:col-span-5 bg-white border border-outline rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-charcoal">3. PRD "Done When" Tests</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-sagebg text-sage text-xs font-mono font-semibold">6 / 8 Passed</span>
+        </div>
+        <p class="text-xs text-muted">The full prototype is complete when all 8 tests from Section 13 of your PRD pass end-to-end.</p>
+        <ul class="flex flex-col gap-2 text-xs">
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
+            <span><strong>1. Brief → Client File</strong> (nothing invented)</span>
+            <span class="font-mono font-semibold text-sage">PASSED ✓</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-ivory border border-outline">
+            <span><strong>2. Brand, Site, Social, SEO</strong> (approval rules)</span>
+            <span class="font-mono text-muted">Stages 4–7</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
+            <span><strong>3. Client Access Lock</strong> (Client B ≠ Client A)</span>
+            <span class="font-mono font-semibold text-sage">PASSED ✓</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
+            <span><strong>4. Same Bill Twice</strong> (stock reduces once)</span>
+            <span class="font-mono font-semibold text-sage">PASSED ✓</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
+            <span><strong>5. Offline Bill</strong> (syncs after reconnect)</span>
+            <span class="font-mono font-semibold text-sage">PASSED ✓</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-ivory border border-outline">
+            <span><strong>6. Return &amp; Lost Parcel</strong> (Section 10 stock)</span>
+            <span class="font-mono text-muted">Stage 6</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
+            <span><strong>7. Approval Timing</strong> (all 5 social cases)</span>
+            <span class="font-mono font-semibold text-sage">PASSED ✓</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
+            <span><strong>8. Cost Log</strong> (every AI call recorded)</span>
+            <span class="font-mono font-semibold text-sage">PASSED ✓</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. MCP Tools Summary -->
+    <section class="bg-white border border-outline rounded-2xl p-6 shadow-sm flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-charcoal">4. Active MCP Layer Capabilities</h2>
+          <p class="text-xs text-muted">Scoped tools that let Bizora's AI agents read business data safely without breaking access rules.</p>
+        </div>
+        <span id="mcp-count-pill" class="px-3 py-1 rounded-full bg-sagebg text-sage text-xs font-mono font-semibold">8 Tools Active</span>
+      </div>
+      <div id="mcp-tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+    </section>
+
+  </main>
+
+  <script>
+    function setPill(el, text, tone) {
+      el.textContent = text;
+      el.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold " + (
+        tone === "ok" ? "bg-sagebg text-sage" :
+        tone === "warn" ? "bg-amberbg text-ambertxt" :
+        tone === "err" ? "bg-red-100 text-red-800" :
+        "bg-beige text-muted"
+      );
+    }
+
+    async function refreshStatus() {
+      const lastChecked = document.getElementById("last-checked");
+      let readyCount = 0;
+      try {
+        const res = await fetch("/api/health");
+        const health = await res.json();
+
+        setPill(document.getElementById("badge-api"), "Online", "ok");
+        readyCount += 1;
+
+        try {
+          const mcpRes = await fetch("/api/mcp/status");
+          if (mcpRes.ok) {
+            const mcp = await mcpRes.json();
+            setPill(document.getElementById("badge-mcp"), `${mcp.toolCount} Tools Ready`, "ok");
+            readyCount += 1;
+            document.getElementById("mcp-count-pill").textContent = `${mcp.toolCount} Tools Active`;
+            document.getElementById("mcp-tools-grid").innerHTML = (mcp.tools || []).map((t) => `
+              <div class="p-3 rounded-lg border border-outline bg-ivory flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-mono text-[11px] font-semibold text-terracotta truncate" title="${t.name}">${t.name}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-white border border-outline text-[10px] font-semibold text-muted">${t.readOnly ? "Read" : "Write"}</span>
+                </div>
+                <p class="text-[11px] text-muted leading-snug">${t.description}</p>
+              </div>
+            `).join("");
+          }
+        } catch (_) {}
+
+        if (health.database.state === "connected") {
+          setPill(document.getElementById("badge-db"), "Connected", "ok");
+          document.getElementById("desc-db").textContent = "Backend data store is connected and initialized silently.";
+          readyCount += 1;
+        } else {
+          setPill(document.getElementById("badge-db"), "Pending Backend Link", "warn");
+          document.getElementById("desc-db").textContent = "Runs silently in the backend once your connection link is added to .env.";
+        }
+
+        if (health.integrations.gemini === "configured") {
+          setPill(document.getElementById("badge-gemini"), "Gemini Live", "ok");
+        } else {
+          setPill(document.getElementById("badge-gemini"), "Router Active", "ok");
+        }
+
+        document.getElementById("layers-ready-count").textContent = `${readyCount} / 3`;
+        lastChecked.textContent = "Updated " + new Date().toLocaleTimeString();
+      } catch (_) {
+        setPill(document.getElementById("badge-api"), "Offline", "err");
+        lastChecked.textContent = "Server unreachable";
+      }
+    }
+
+    document.getElementById("refresh-btn").addEventListener("click", refreshStatus);
+    refreshStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1275 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora — AI Business Assistant</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta': '#963D1D',
+        'success': '#3D6B52',
+        'on-success': '#FFFFFF',
+        'success-container': '#E7F0EB',
+        'on-success-container': '#1F4230',
+        'warning': '#A66318',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FDF2E3',
+        'on-warning-container': '#693D0B',
+        'info': '#75432F',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0E9DF',
+        'on-info-container': '#4A291C',
+        'light-primary': '#963D1D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#75432F',
+        'light-on-primary-container': '#FAF7F2',
+        'light-secondary': '#75432F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0E9DF',
+        'light-on-secondary-container': '#292521',
+        'light-tertiary': '#3D6B52',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E7F0EB',
+        'light-on-tertiary-container': '#1F4230',
+        'light-error': '#B3261E',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#F9DEDC',
+        'light-on-error-container': '#601410',
+        'light-background': '#FAF7F2',
+        'light-on-background': '#292521',
+        'light-surface': '#FAF7F2',
+        'light-surface-dim': '#E8DFD3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0E9DF',
+        'light-surface-container': '#EAE1D5',
+        'light-surface-container-high': '#E3D8CA',
+        'light-surface-container-highest': '#DED3C7',
+        'light-on-surface': '#292521',
+        'light-surface-variant': '#F0E9DF',
+        'light-on-surface-variant': '#5C534B',
+        'light-outline': '#8C8076',
+        'light-outline-variant': '#DED3C7',
+        'light-inverse-surface': '#292521',
+        'light-inverse-on-surface': '#FAF7F2',
+        'light-inverse-primary': '#E6A38A',
+        'dark-primary': '#E6A38A',
+        'dark-on-primary': '#521E0A',
+        'dark-primary-container': '#963D1D',
+        'dark-on-primary-container': '#FAF7F2',
+        'dark-secondary': '#D7B4A5',
+        'dark-on-secondary': '#3E2115',
+        'dark-secondary-container': '#5A3323',
+        'dark-on-secondary-container': '#F0E9DF',
+        'dark-tertiary': '#9AC2AB',
+        'dark-on-tertiary': '#163826',
+        'dark-tertiary-container': '#29523C',
+        'dark-on-tertiary-container': '#E7F0EB',
+        'dark-error': '#F2B8B5',
+        'dark-on-error': '#601410',
+        'dark-error-container': '#8C1D18',
+        'dark-on-error-container': '#F9DEDC',
+        'dark-background': '#1E1A17',
+        'dark-on-background': '#FAF7F2',
+        'dark-surface': '#1E1A17',
+        'dark-surface-dim': '#181512',
+        'dark-surface-bright': '#38312C',
+        'dark-surface-container-lowest': '#151210',
+        'dark-surface-container-low': '#26211D',
+        'dark-surface-container': '#2E2823',
+        'dark-surface-container-high': '#38312C',
+        'dark-surface-container-highest': '#443C36',
+        'dark-on-surface': '#FAF7F2',
+        'dark-surface-variant': '#443C36',
+        'dark-on-surface-variant': '#DED3C7',
+        'dark-outline': '#A69B91',
+        'dark-outline-variant': '#443C36',
+        'dark-inverse-surface': '#FAF7F2',
+        'dark-inverse-on-surface': '#292521',
+        'dark-inverse-primary': '#963D1D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'display-md-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot {
+      animation: typingBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex" data-stitch-vh="min-h-screen===min-h-screen">
+
+  <!-- Persistent Left Portal Navigation Rail -->
+  <aside id="portal-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant justify-between" data-stitch-vh="min-h-screen===min-h-screen">
+    <div class="flex flex-col gap-gutter-lg p-gutter-lg">
+      <div class="flex items-center justify-between">
+        <a href="../landing-page/PublicLandingPage.html" class="flex items-center gap-2.5">
+          <img src="../assets/bizora-logo.png" alt="Bizora logo" class="w-8 h-8 object-contain shrink-0">
+          <span class="font-headline text-title-lg text-light-on-surface">BIZORA</span>
+        </a>
+        <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">Portal</span>
+      </div>
+
+      <div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-0.5">
+        <span class="font-title text-title-md text-light-on-surface">Aarav Textiles</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">Bizora Growth Plan</span>
+      </div>
+
+      <!-- Portal Navigation -->
+      <nav aria-label="Client Portal" class="flex flex-col gap-1">
+        <a href="CustomerAIAssistant.html" aria-current="page" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-surface-container-low text-light-primary font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+          <span>AI Business Assistant</span>
+        </a>
+        <a href="BriefIntake.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">description</span>
+          <span>Business Brief</span>
+        </a>
+
+        <a href="Analytics.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+          <span>Analytics</span>
+        </a>
+        <a href="Approvals.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">task_alt</span>
+          <span>Approvals</span>
+        </a>
+        <a href="ClientPortalDashboard.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">grid_view</span>
+          <span>Business Dashboard</span>
+        </a>
+        <a href="ContentCalendar.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+          <span>Content Calendar</span>
+        </a>
+        <a href="../staff-portal/OfflineBillingPWA.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">point_of_sale</span>
+          <span>Shop Billing &amp; Stock</span>
+        </a>
+
+        <a href="Invoices.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+          <span>Invoices</span>
+        </a>
+        <a href="CustomerSettings.html" class="portal-nav-btn w-full text-left flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Dedicated Account Lead -->
+    <div class="p-gutter-lg border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+      <span class="font-label text-label-sm text-light-on-surface-variant">Account Coordinator</span>
+      <div class="flex items-center gap-gutter-sm">
+        <img src="../assets/coordinator-avatar.png" alt="Rohan Kulkarni" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0">
+        <div class="flex flex-col">
+          <span class="font-title text-title-md text-light-on-surface leading-tight">Rohan Kulkarni</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Sync: Thu, 11:00 AM</span>
+        </div>
+      </div>
+      <a href="../auth-onboarding/AuthAndOnboarding.html?mode=onboarding" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+        <span>Customise Package</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+    <div id="mobile-drawer-backdrop" class="absolute inset-0 bg-light-on-surface/40"></div>
+    <div class="relative w-72 max-w-[85vw] min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-screen===min-h-screen">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span class="font-headline text-title-lg text-light-on-surface">BIZORA Portal</span>
+          <button id="mobile-drawer-close" type="button" aria-label="Close navigation" class="w-9 h-9 inline-flex items-center justify-center rounded border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <nav aria-label="Mobile Client Portal" class="flex flex-col gap-1">
+          <a href="CustomerAIAssistant.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-surface-container-low text-light-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg">auto_awesome</span>
+            <span>AI Business Assistant</span>
+          </a>
+          <a href="Analytics.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg">bar_chart</span>
+            <span>Analytics</span>
+          </a>
+          <a href="Approvals.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg">task_alt</span>
+            <span>Approvals</span>
+          </a>
+          <a href="ClientPortalDashboard.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg">grid_view</span>
+            <span>Business Dashboard</span>
+          </a>
+          <a href="ContentCalendar.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg">calendar_month</span>
+            <span>Content Calendar</span>
+          </a>
+          <a href="Invoices.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg">receipt_long</span>
+            <span>Invoices</span>
+          </a>
+          <a href="CustomerSettings.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg">settings</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace Column -->
+  <div class="flex-1 flex flex-col min-w-0 bg-light-surface-container-low">
+
+    <!-- Portal Top Bar -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <button id="mobile-menu-open" type="button" aria-label="Open navigation" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-light-primary/10 text-light-primary font-title text-label-md border border-light-primary/20">AT</span>
+          <div class="flex flex-col">
+            <span class="font-title text-title-md text-light-on-surface leading-tight">Aarav Textiles</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant leading-tight">Private Business Workspace</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          AI Companion Ready
+        </span>
+
+        <button type="button" onclick="openReportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">summarize</span>
+          <span class="hidden sm:inline">Generate Business Report</span>
+        </button>
+
+        <button type="button" onclick="toggleHistoryPanel()" aria-expanded="false" id="btn-toggle-history" class="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">history</span>
+          <span class="hidden sm:inline">Chat History</span>
+        </button>
+
+        <button type="button" onclick="startNewChat()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_comment</span>
+          <span>New Chat</span>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-gutter-sm pl-gutter-sm border-l border-light-outline-variant">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-primary text-light-on-primary font-label text-label-md">AM</span>
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-light-on-surface leading-tight">Aarav Mehta</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant leading-tight">Owner</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="portal-main" class="flex-1 p-gutter-lg max-w-7xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+      <!-- Page Header Banner -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <span class="w-12 h-12 rounded-md bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0 shadow-sm">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">auto_awesome</span>
+          </span>
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-headline text-headline-md text-light-on-surface">AI Business Assistant</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container font-label text-label-sm text-on-success-container">Live MongoDB Connected</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              Your intelligent business companion, ready to help you understand, manage and grow your business.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0 self-start md:self-center">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface border border-light-outline-variant font-body text-body-sm text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">lock</span>
+            <span>Only Aarav Textiles data</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Workspace Grid: Collapsible Chat History + Main Conversational Companion -->
+      <div class="flex flex-col lg:flex-row gap-gutter-lg items-start">
+
+        <!-- Collapsible Chat History Sidebar -->
+        <aside id="chat-history-panel" class="hidden w-full lg:w-80 shrink-0 bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm flex flex-col overflow-hidden">
+          <div class="p-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">forum</span>
+              <h2 class="font-title text-title-md text-light-on-surface">Your Conversations</h2>
+            </div>
+            <button type="button" onclick="toggleHistoryPanel()" aria-label="Close chat history" class="w-8 h-8 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
+
+          <div class="p-gutter-sm border-b border-light-outline-variant flex flex-col gap-2">
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-2.5 text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+              <input id="history-search-input" type="search" oninput="renderHistoryList()" placeholder="Search conversations..." class="w-full pl-8 pr-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+            <button type="button" onclick="startNewChat()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span>Start a New Chat</span>
+            </button>
+          </div>
+
+          <div id="history-list" class="p-gutter-sm flex flex-col gap-1.5 max-h-[520px] overflow-y-auto">
+            <p class="p-3 font-body text-body-sm text-light-on-surface-variant text-center">No chats yet in this session.</p>
+          </div>
+
+          <div class="px-gutter-md py-2.5 bg-light-surface border-t border-light-outline-variant font-body text-body-sm text-light-on-surface-variant flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">verified_user</span>
+            <span>Private to Aarav Textiles</span>
+          </div>
+        </aside>
+
+        <!-- Main Conversational Companion Column -->
+        <div class="flex-1 min-w-0 w-full flex flex-col gap-gutter-lg">
+
+          <!-- Client-Friendly Quick Shortcuts Bar -->
+          <section aria-label="Quick AI Shortcuts" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-md text-light-on-surface-variant flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">bolt</span>
+                <span>Quick Actions</span>
+              </span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Click any shortcut for an instant plain-language answer</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="askQuestion(&#39;Explain my business data in simple terms&#39;)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:border-light-primary hover:bg-light-surface-container-low font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">lightbulb</span>
+                <span>Explain My Business Data</span>
+              </button>
+              <button type="button" onclick="askQuestion(&#39;Identify business opportunities for my business&#39;)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:border-light-primary hover:bg-light-surface-container-low font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">trending_up</span>
+                <span>Identify Business Opportunities</span>
+              </button>
+              <button type="button" onclick="askQuestion(&#39;Find business problems I should fix right now&#39;)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:border-light-primary hover:bg-light-surface-container-low font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md text-warning" aria-hidden="true">troubleshoot</span>
+                <span>Find Business Problems</span>
+              </button>
+              <button type="button" onclick="askQuestion(&#39;Suggest practical next steps to grow my business&#39;)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:border-light-primary hover:bg-light-surface-container-low font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">route</span>
+                <span>Suggest Next Steps</span>
+              </button>
+              <button type="button" onclick="askQuestion(&#39;Compare my monthly performance with last month&#39;)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface hover:border-light-primary hover:bg-light-surface-container-low font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">compare_arrows</span>
+                <span>Compare Monthly Performance</span>
+              </button>
+              <button type="button" onclick="openReportModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span>
+                <span>Generate a Business Report</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Main Chat Workspace Card -->
+          <section aria-label="AI Conversation" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm flex flex-col overflow-hidden">
+
+            <!-- Chat Messages Stream -->
+            <div id="chat-messages" class="p-gutter-lg flex flex-col gap-gutter-lg min-h-[420px] max-h-[760px] overflow-y-auto bg-light-surface/40">
+
+              <!-- Welcome AI Message -->
+              <div class="flex items-start gap-gutter-md">
+                <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0 shadow-sm">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+                </span>
+                <div class="flex-1 flex flex-col gap-2 max-w-3xl">
+                  <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-label text-label-md text-light-primary">Bizora AI Business Assistant</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">Just now</span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+                      Hello! I&#39;m your Bizora AI Business Assistant. I’m here to help you understand your business better, discover opportunities and make informed decisions. What would you like to explore today?
+                    </p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">
+                      Ask me anything about your business, or choose a topic below to get started.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic conversation messages append here -->
+              <div id="dynamic-chat-thread" class="flex flex-col gap-gutter-lg"></div>
+
+              <!-- Typing Indicator -->
+              <div id="typing-indicator" hidden class="flex items-start gap-gutter-md">
+                <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+                </span>
+                <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-4 py-3 shadow-sm inline-flex items-center gap-2">
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Reviewing your Aarav Textiles data</span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-light-primary"></span>
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-light-primary"></span>
+                    <span class="typing-dot w-1.5 h-1.5 rounded-full bg-light-primary"></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chat Composer Footer -->
+            <div class="p-gutter-md bg-light-surface-container-lowest border-t border-light-outline-variant flex flex-col gap-2">
+              <form id="chat-form" onsubmit="handleChatSubmit(event)" class="flex items-center gap-2">
+                <button type="button" onclick="attachSampleContext()" title="Attach a business file or invoice" aria-label="Attach business document" class="w-10 h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-primary hover:border-light-primary inline-flex items-center justify-center shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">attach_file</span>
+                </button>
+                <input id="chat-input" type="text" placeholder="Ask me anything about your business..." autocomplete="off" class="flex-1 px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md shrink-0 transition-colors">
+                  <span>Send</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+                </button>
+              </form>
+              <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                <span class="font-body text-body-sm text-light-on-surface-variant">
+                  Connected live to your Bizora MongoDB database. Every reply reflects only your business's real stored records.
+                </span>
+                <button type="button" onclick="startNewChat()" class="font-label text-label-sm text-light-primary hover:underline">Reset conversation</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Suggested Questions & Business Categories -->
+          
+
+          <!-- Personalised Business Recommendations -->
+          
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Generate Business Report Modal -->
+  <div id="report-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-light-on-surface/50">
+    <div role="dialog" aria-modal="true" aria-labelledby="report-modal-title" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden" data-stitch-vh="max-h-[90vh]===max-h-[90vh]">
+      <div class="p-gutter-lg border-b border-light-outline-variant flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">summarize</span>
+          </span>
+          <div>
+            <h2 id="report-modal-title" class="font-headline text-title-lg text-light-on-surface">Generate Business Report</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Live database summary for your business account.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeReportModal()" aria-label="Close report modal" class="w-9 h-9 rounded border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="p-gutter-lg overflow-y-auto flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <label for="report-category-select" class="font-label text-label-md text-light-on-surface">Report Category</label>
+            <select id="report-category-select" onchange="renderReportPreview()" class="rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <option value="overall">Overall Business Performance</option>
+              <option value="marketing">Marketing Performance</option>
+              <option value="catalogue">Product Catalogue Report</option>
+              <option value="inventory">Inventory Report</option>
+              <option value="logistics">Logistics Report</option>
+              <option value="cost">Service Cost Summary</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="report-range-select" class="font-label text-label-md text-light-on-surface">Date Range</label>
+            <select id="report-range-select" onchange="renderReportPreview()" class="rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <option value="Dec 2026 (This Month)">Dec 2026 (This Month)</option>
+              <option value="Nov 2026 (Last Month)">Nov 2026 (Last Month)</option>
+              <option value="Oct – Dec 2026 (Last 3 Months)">Oct – Dec 2026 (Last 3 Months)</option>
+              <option value="Jul – Dec 2026 (Last 6 Months)">Jul – Dec 2026 (Last 6 Months)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Report Preview Card -->
+        <div id="report-preview-body" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="p-gutter-md border-t border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="explainCurrentReportInChat()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest border border-light-primary text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-md transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+          <span>Ask AI to Explain This Report</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportReport(&#39;Excel&#39;)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">table_view</span>
+            <span>Export Excel</span>
+          </button>
+          <button type="button" onclick="exportReport(&#39;PDF&#39;)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">picture_as_pdf</span>
+            <span>Export PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" hidden role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 bg-light-on-surface text-light-surface px-4 py-3 rounded-md shadow-lg flex items-center gap-2.5 max-w-sm">
+    <span class="material-symbols-outlined text-title-md text-light-surface" aria-hidden="true">check_circle</span>
+    <span id="toast-message" class="font-body text-body-sm"></span>
+  </div>
+
+  <script>
+    // Mobile drawer controls
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileOpen = document.getElementById('mobile-menu-open');
+    const mobileClose = document.getElementById('mobile-drawer-close');
+    const mobileBackdrop = document.getElementById('mobile-drawer-backdrop');
+    if (mobileOpen) mobileOpen.addEventListener('click', () => mobileDrawer.classList.remove('hidden'));
+    if (mobileClose) mobileClose.addEventListener('click', () => mobileDrawer.classList.add('hidden'));
+    if (mobileBackdrop) mobileBackdrop.addEventListener('click', () => mobileDrawer.classList.add('hidden'));
+
+    // Toast helper
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      const txt = document.getElementById('toast-message');
+      txt.textContent = msg;
+      el.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+    }
+
+    // Category Filter for Suggested Questions
+    function filterCategory(cat) {
+      document.querySelectorAll('.cat-tab').forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = active
+          ? 'cat-tab px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm transition-colors'
+          : 'cat-tab px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors';
+      });
+      document.querySelectorAll('.topic-card').forEach(card => {
+        card.hidden = cat !== 'all' && card.dataset.category !== cat;
+      });
+    }
+
+    // Chat History Data (Clean Slate — Live Session Only)
+    let conversations = [];
+    let activeConversationId = null;
+
+    function toggleHistoryPanel() {
+      const panel = document.getElementById('chat-history-panel');
+      const btn = document.getElementById('btn-toggle-history');
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+        renderHistoryList();
+      } else {
+        panel.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function renderHistoryList() {
+      const list = document.getElementById('history-list');
+      const query = (document.getElementById('history-search-input').value || '').toLowerCase().trim();
+      const filtered = conversations.filter(c => c.title.toLowerCase().includes(query));
+
+      if (!filtered.length) {
+        list.innerHTML = '<p class="p-3 font-body text-body-sm text-light-on-surface-variant text-center">No matching conversations found.</p>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(c => {
+        const isActive = c.id === activeConversationId;
+        return `
+          <div class="group rounded border ${isActive ? 'border-light-primary bg-light-surface-container-low' : 'border-light-outline-variant bg-light-surface'} p-2.5 flex flex-col gap-1 transition-colors">
+            <div class="flex items-start justify-between gap-2">
+              <button type="button" onclick="loadConversation('${c.id}')" class="text-left flex-1 font-label text-label-md text-light-on-surface hover:text-light-primary leading-snug">
+                ${escapeHtml(c.title)}
+              </button>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" onclick="renameConversation('${c.id}')" title="Rename" aria-label="Rename conversation" class="w-6 h-6 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:text-light-primary">
+                  <span class="material-symbols-outlined text-body-md">edit</span>
+                </button>
+                <button type="button" onclick="deleteConversation('${c.id}')" title="Delete" aria-label="Delete conversation" class="w-6 h-6 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:text-light-error">
+                  <span class="material-symbols-outlined text-body-md">delete</span>
+                </button>
+              </div>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant">${c.date}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renameConversation(id) {
+      const conv = conversations.find(c => c.id === id);
+      if (!conv) return;
+      const next = window.prompt('Rename conversation:', conv.title);
+      if (next && next.trim()) {
+        conv.title = next.trim();
+        renderHistoryList();
+        showToast('Conversation renamed.');
+      }
+    }
+
+    function deleteConversation(id) {
+      conversations = conversations.filter(c => c.id !== id);
+      if (activeConversationId === id) startNewChat();
+      renderHistoryList();
+      showToast('Conversation removed.');
+    }
+
+    function loadConversation(id) {
+      const conv = conversations.find(c => c.id === id);
+      if (!conv) return;
+      activeConversationId = id;
+      const thread = document.getElementById('dynamic-chat-thread');
+      thread.innerHTML = '';
+      conv.messages.forEach(m => {
+        if (m.role === 'user') appendUserBubble(m.text, m.time);
+        else appendAIBubble(m.topic, m.customText || null, m.time);
+      });
+      renderHistoryList();
+    }
+
+    function startNewChat() {
+      activeConversationId = null;
+      document.getElementById('dynamic-chat-thread').innerHTML = '';
+      document.getElementById('chat-input').value = '';
+      renderHistoryList();
+      showToast('Started a fresh conversation.');
+    }
+
+    function attachSampleContext() {
+      showToast('Your live Business Brief & Inventory context is automatically attached to every AI reply.');
+      document.getElementById('chat-input').focus();
+    }
+
+    // Response Templates (Rich, Friendly, Non-Technical, Sample Data Only)
+    function buildResponseHTML(topic, customQuery) {
+      if (topic === 'privacy') {
+        return `
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-secondary">Private Account Boundary</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+              I can only view and discuss authorised business information for <strong>Aarav Textiles</strong>. I do not have access to other Bizora clients, internal Bizora team activity, or internal operational margins.
+            </p>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Would you like to look at your Aarav Textiles sales, marketing, inventory, or service invoices instead?
+            </p>
+          </div>
+        `;
+      }
+
+      if (topic === 'performance' || topic === 'compare') {
+        const isCompare = topic === 'compare';
+        return `
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Business Performance</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Illustrative Sample Data · Dec 2026</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+              ${isCompare
+                ? 'Compared to last month (Nov 2026), your business grew steadily in December. Revenue rose by <strong>+11.5%</strong> and repeat orders improved across your ethnic wear line.'
+                : 'Your business has shown positive performance this month. Here is a quick overview.'}
+            </p>
+
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Total Revenue</span>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">₹8,45,000</span>
+                <span class="font-body text-body-sm text-success block">+11.5% vs Nov</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Total Orders</span>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">1,240</span>
+                <span class="font-body text-body-sm text-success block">+8.2% vs Nov</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Active Customers</span>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">860</span>
+                <span class="font-body text-body-sm text-success block">34% repeat</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Avg. Order Value</span>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">₹681</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant block">Up ₹24 vs Nov</span>
+              </div>
+            </div>
+
+            <!-- Monthly Revenue Trend Chart + Top Products -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded bg-light-surface border border-light-outline-variant flex flex-col gap-2">
+                <span class="font-title text-title-md text-light-on-surface">Monthly Revenue Trend (Jul – Dec)</span>
+                <svg viewBox="0 0 300 110" class="w-full h-28" role="img" aria-label="Monthly revenue trend line chart">
+                  <line x1="20" y1="90" x2="285" y2="90" stroke="#DED3C7" stroke-width="1"/>
+                  <line x1="20" y1="55" x2="285" y2="55" stroke="#DED3C7" stroke-dasharray="3 3" stroke-width="1"/>
+                  <line x1="20" y1="20" x2="285" y2="20" stroke="#DED3C7" stroke-dasharray="3 3" stroke-width="1"/>
+                  <polyline fill="none" stroke="#963D1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="30,78 80,68 130,62 180,48 230,38 280,22"/>
+                  <circle cx="30" cy="78" r="3.5" fill="#963D1D"/>
+                  <circle cx="80" cy="68" r="3.5" fill="#963D1D"/>
+                  <circle cx="130" cy="62" r="3.5" fill="#963D1D"/>
+                  <circle cx="180" cy="48" r="3.5" fill="#963D1D"/>
+                  <circle cx="230" cy="38" r="3.5" fill="#963D1D"/>
+                  <circle cx="280" cy="22" r="4.5" fill="#75432F"/>
+                  <text x="24" y="104" font-size="9" fill="#5C534B">Jul</text>
+                  <text x="74" y="104" font-size="9" fill="#5C534B">Aug</text>
+                  <text x="124" y="104" font-size="9" fill="#5C534B">Sep</text>
+                  <text x="174" y="104" font-size="9" fill="#5C534B">Oct</text>
+                  <text x="224" y="104" font-size="9" fill="#5C534B">Nov</text>
+                  <text x="270" y="104" font-size="9" fill="#292521" font-weight="600">Dec</text>
+                </svg>
+              </div>
+
+              <div class="p-3.5 rounded bg-light-surface border border-light-outline-variant flex flex-col gap-2.5">
+                <span class="font-title text-title-md text-light-on-surface">Top-Performing Products</span>
+                <div class="flex flex-col gap-2">
+                  <div>
+                    <div class="flex justify-between font-body text-body-sm"><span>Handloom Cotton Kurta Set</span><span class="tabular-nums font-label">₹2,42,000</span></div>
+                    <div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-light-primary" style="width: 86%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-body text-body-sm"><span>Festive Chanderi Dupatta</span><span class="tabular-nums font-label">₹1,88,500</span></div>
+                    <div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-light-secondary" style="width: 68%"></div></div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-body text-body-sm"><span>Block-Print Saree Collection</span><span class="tabular-nums font-label">₹1,54,000</span></div>
+                    <div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-success" style="width: 56%"></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Key Observations & 2 Actionable Recommendations -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-3.5 rounded bg-light-surface border border-light-outline-variant flex flex-col gap-1.5">
+                <span class="font-title text-title-md text-light-on-surface">3 Key Business Observations</span>
+                <ul class="list-disc pl-4 font-body text-body-sm text-light-on-surface-variant space-y-1">
+                  <li>Weekend orders accounted for 44% of your December sales.</li>
+                  <li>Returning customers spent ₹145 more per order than first-time buyers.</li>
+                  <li>Handloom Kurta Sets grew fastest (+19% month-on-month).</li>
+                </ul>
+              </div>
+              <div class="p-3.5 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1.5">
+                <span class="font-title text-title-md text-light-on-surface">2 Actionable Recommendations</span>
+                <ul class="list-disc pl-4 font-body text-body-sm text-light-on-surface space-y-1">
+                  <li>Bundle your top-selling Kurta Set with Chanderi Dupattas to lift order value.</li>
+                  <li>Restock Handloom Kurta sizes M &amp; L before the New Year weekend rush.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Would you like me to compare this with last month?</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="askQuestion('Compare my monthly performance with last month')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors">Yes, compare with November</button>
+                <button type="button" onclick="openReportModal('overall')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">Download Performance Report</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (topic === 'marketing') {
+        return `
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm">Marketing &amp; Branding</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Illustrative Sample Data · Dec 2026</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+              Your social media presence is bringing steady store visits this month. Product-focused Instagram Reels are performing noticeably better than static announcement posts.
+            </p>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Total Reach</span>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">48,200</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Avg. Engagement</span>
+                <span class="font-headline text-title-lg text-success tabular-nums">4.8%</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Store Link Clicks</span>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">1,640</span>
+              </div>
+            </div>
+            <div class="p-3.5 rounded bg-light-surface border border-light-outline-variant flex flex-col gap-2">
+              <span class="font-title text-title-md text-light-on-surface">Engagement by Content Type</span>
+              <div class="flex flex-col gap-2">
+                <div><div class="flex justify-between font-body text-body-sm"><span>Product Close-up Reels</span><span class="tabular-nums font-label">6.4%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-light-primary" style="width: 88%"></div></div></div>
+                <div><div class="flex justify-between font-body text-body-sm"><span>Styling Carousel Posts</span><span class="tabular-nums font-label">4.1%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-light-secondary" style="width: 60%"></div></div></div>
+                <div><div class="flex justify-between font-body text-body-sm"><span>Festive Offer Banners</span><span class="tabular-nums font-label">2.5%</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-warning" style="width: 38%"></div></div></div>
+              </div>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface"><strong>Recommendation:</strong> Schedule 2 short fabric-draping reels next week and link your Handloom Kurta collection directly in the caption.</p>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-light-outline-variant">
+              <button type="button" onclick="openReportModal('marketing')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors">Preview Marketing Report</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (topic === 'catalogue') {
+        return `
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-primary">Product Cataloguing</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Illustrative Sample Data</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+              You currently have <strong>148 active products</strong> listed. Most listings are complete, though 9 newer items are missing fabric care details or a second angle photo.
+            </p>
+            <div class="overflow-x-auto rounded border border-light-outline-variant bg-light-surface">
+              <table class="w-full text-left font-body text-body-sm">
+                <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">
+                  <tr><th class="px-3 py-2">Product Name</th><th class="px-3 py-2">Completeness</th><th class="px-3 py-2">What Needs Attention</th></tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant">
+                  <tr><td class="px-3 py-2 font-medium">Organic Linen Tunic</td><td class="px-3 py-2 text-warning tabular-nums">75%</td><td class="px-3 py-2">Add wash-care &amp; size guide</td></tr>
+                  <tr><td class="px-3 py-2 font-medium">Jaipur Indigo Scarf</td><td class="px-3 py-2 text-warning tabular-nums">80%</td><td class="px-3 py-2">Add close-up weave photo</td></tr>
+                  <tr><td class="px-3 py-2 font-medium">Handloom Kurta Set</td><td class="px-3 py-2 text-success tabular-nums">100%</td><td class="px-3 py-2">Ready — top seller</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-light-outline-variant">
+              <button type="button" onclick="openReportModal('catalogue')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors">Preview Product Catalogue Report</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (topic === 'inventory') {
+        return `
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Inventory Management</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Illustrative Sample Data</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+              Your overall stock health is good (91% of items are well stocked), but <strong>3 fast-moving items</strong> are running low and should be restocked soon to avoid missed sales.
+            </p>
+            <div class="overflow-x-auto rounded border border-light-outline-variant bg-light-surface">
+              <table class="w-full text-left font-body text-body-sm">
+                <thead class="bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">
+                  <tr><th class="px-3 py-2">Product</th><th class="px-3 py-2">In Stock</th><th class="px-3 py-2">Est. Days Left</th><th class="px-3 py-2">Suggested Reorder</th></tr>
+                </thead>
+                <tbody class="divide-y divide-light-outline-variant">
+                  <tr><td class="px-3 py-2 font-medium">Handloom Kurta Set (M/L)</td><td class="px-3 py-2 text-light-error tabular-nums">14 units</td><td class="px-3 py-2">4 days</td><td class="px-3 py-2 tabular-nums">+60 units</td></tr>
+                  <tr><td class="px-3 py-2 font-medium">Festive Chanderi Dupatta</td><td class="px-3 py-2 text-warning tabular-nums">22 units</td><td class="px-3 py-2">6 days</td><td class="px-3 py-2 tabular-nums">+50 units</td></tr>
+                  <tr><td class="px-3 py-2 font-medium">Block-Print Cotton Stole</td><td class="px-3 py-2 text-warning tabular-nums">19 units</td><td class="px-3 py-2">7 days</td><td class="px-3 py-2 tabular-nums">+40 units</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant"><strong>Slow-moving note:</strong> 2 winter woollen shawls have had fewer than 5 orders in 45 days — consider a seasonal bundle offer.</p>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-light-outline-variant">
+              <button type="button" onclick="openReportModal('inventory')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors">Preview Inventory Report</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (topic === 'logistics') {
+        return `
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Logistics Management</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Illustrative Sample Data</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+              You currently have <strong>86 orders in transit</strong> and <strong>18 pending dispatches</strong>. While 92% of deliveries arrived on time, 14 Tier-2 shipments experienced minor delays this week.
+            </p>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">In Transit</span>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">86</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">On-Time Rate</span>
+                <span class="font-headline text-title-lg text-success tabular-nums">92.4%</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Delayed Shipments</span>
+                <span class="font-headline text-title-lg text-light-error tabular-nums">14</span>
+              </div>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface"><strong>Suggestion:</strong> Switching Tier-2 pincodes from standard surface to express air parcel can cut delays by half.</p>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-light-outline-variant">
+              <button type="button" onclick="openReportModal('logistics')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors">Preview Logistics Report</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (topic === 'cost') {
+        return `
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Cost Insights</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Illustrative Sample Data · Dec 2026</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+              Your total Bizora service expenditure for December is <strong>₹58,500</strong> across your Bizora Growth Plan. Marketing &amp; Branding makes up the largest share (42%).
+            </p>
+            <div class="p-3.5 rounded bg-light-surface border border-light-outline-variant flex flex-col gap-2">
+              <span class="font-title text-title-md text-light-on-surface">Service Spend Breakdown</span>
+              <div class="flex flex-col gap-2">
+                <div><div class="flex justify-between font-body text-body-sm"><span>Marketing &amp; Branding (42%)</span><span class="tabular-nums font-label">₹24,570</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-light-primary" style="width: 42%"></div></div></div>
+                <div><div class="flex justify-between font-body text-body-sm"><span>Logistics Management (28%)</span><span class="tabular-nums font-label">₹16,380</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-light-secondary" style="width: 28%"></div></div></div>
+                <div><div class="flex justify-between font-body text-body-sm"><span>Inventory &amp; Cataloguing (30%)</span><span class="tabular-nums font-label">₹17,550</span></div><div class="w-full h-2 rounded-full bg-light-surface-container-low mt-1"><div class="h-2 rounded-full bg-success" style="width: 30%"></div></div></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-light-outline-variant">
+              <button type="button" onclick="openReportModal('cost')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors">Preview Service Cost Summary</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // General / Opportunities / Problems / Next Steps
+      return `
+        <div class="flex flex-col gap-3">
+          <span class="self-start px-2.5 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-primary">Business Companion Summary</span>
+          <p class="font-body text-body-md text-light-on-surface leading-relaxed">
+            Here is a simple snapshot for <strong>Aarav Textiles</strong> based on your latest sample figures:
+          </p>
+          <ul class="list-disc pl-5 font-body text-body-sm text-light-on-surface space-y-1.5">
+            <li><strong>What’s working well:</strong> Revenue is up 11.5% this month (₹8,45,000), led by Handloom Kurta Sets and product-focused Instagram Reels.</li>
+            <li><strong>What needs attention:</strong> 3 popular SKUs are low on stock and 14 Tier-2 shipments are slightly delayed.</li>
+            <li><strong>Best next step:</strong> Restock your top 3 items today and publish 2 short fabric-demo reels this week.</li>
+          </ul>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-light-outline-variant">
+            <button type="button" onclick="askQuestion('How is my business performing this month?')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:border-light-primary">See Monthly Performance</button>
+            <button type="button" onclick="askQuestion('Which products are running low on stock?')" class="px-3 py-1.5 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:border-light-primary">Check Low Stock</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function detectTopic(text) {
+      const q = text.toLowerCase();
+      if (q.includes('other client') || q.includes('employee') || q.includes('staff') || q.includes('internal margin') || q.includes('urban threads') || q.includes('governance')) return 'privacy';
+      if (q.includes('compare') || q.includes('last month')) return 'compare';
+      if (q.includes('social') || q.includes('marketing') || q.includes('instagram') || q.includes('post') || q.includes('engagement') || q.includes('content') || q.includes('campaign')) return 'marketing';
+      if (q.includes('catalogue') || q.includes('catalog') || q.includes('listing') || q.includes('description') || q.includes('listed')) return 'catalogue';
+      if (q.includes('stock') || q.includes('inventory') || q.includes('restock') || q.includes('slow-moving')) return 'inventory';
+      if (q.includes('transit') || q.includes('shipment') || q.includes('delivery') || q.includes('dispatch') || q.includes('logistics')) return 'logistics';
+      if (q.includes('spend') || q.includes('cost') || q.includes('invoice') || q.includes('budget') || q.includes('expenditure')) return 'cost';
+      if (q.includes('perform') || q.includes('revenue') || q.includes('growth') || q.includes('best-performing') || q.includes('summary')) return 'performance';
+      return 'general';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function appendUserBubble(text, time) {
+      const thread = document.getElementById('dynamic-chat-thread');
+      const div = document.createElement('div');
+      div.className = 'flex items-start justify-end gap-gutter-sm';
+      div.innerHTML = `
+        <div class="max-w-xl bg-light-primary text-light-on-primary rounded-md px-4 py-3 shadow-sm flex flex-col gap-1">
+          <p class="font-body text-body-md leading-relaxed">${escapeHtml(text)}</p>
+          <span class="font-body text-body-sm opacity-80 self-end">${time || getCurrentTime()}</span>
+        </div>
+        <span class="w-9 h-9 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-primary font-label text-label-md inline-flex items-center justify-center shrink-0">AM</span>
+      `;
+      thread.appendChild(div);
+    }
+
+    function appendAIBubble(topic, customText, time) {
+      const thread = document.getElementById('dynamic-chat-thread');
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-gutter-md';
+      div.innerHTML = `
+        <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0 shadow-sm">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+        </span>
+        <div class="flex-1 max-w-3xl bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-md text-light-primary">Bizora AI Business Assistant</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">${time || getCurrentTime()}</span>
+          </div>
+          ${customText ? `<p class="font-body text-body-md text-light-on-surface leading-relaxed whitespace-pre-line">${escapeHtml(customText)}</p>` : buildResponseHTML(topic)}
+        </div>
+      `;
+      thread.appendChild(div);
+    }
+
+    function scrollChatToBottom() {
+      const box = document.getElementById('chat-messages');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function askQuestion(questionText) {
+      const clean = (questionText || '').trim();
+      if (!clean) return;
+      const time = getCurrentTime();
+      appendUserBubble(clean, time);
+      scrollChatToBottom();
+
+      const typing = document.getElementById('typing-indicator');
+      typing.hidden = false;
+      scrollChatToBottom();
+
+      let replyText = '';
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: clean,
+            agent_name: 'inventory',
+            route_key: 'reasoning'
+          })
+        });
+        const data = await res.json();
+        if (res.status === 401 || res.status === 403) {
+          replyText = 'Please sign in at Log In (aarav@aaravtextiles.in or priya@urbanthreads.in / Bizora123) to query your live business data.';
+        } else if (res.ok && data.ok) {
+          replyText = data.reply;
+        } else {
+          replyText = data.error || 'Unable to query live business data right now.';
+        }
+      } catch (_) {
+        replyText = 'Could not reach the Bizora backend on port 4000.';
+      }
+
+      typing.hidden = true;
+      const replyTime = getCurrentTime();
+      appendAIBubble(null, replyText, replyTime);
+      scrollChatToBottom();
+
+      if (!activeConversationId) {
+        activeConversationId = 'conv-' + Date.now();
+        conversations.unshift({
+          id: activeConversationId,
+          title: clean.length > 36 ? clean.slice(0, 36) + '...' : clean,
+          date: 'Today',
+          messages: [
+            { role: 'user', text: clean, time },
+            { role: 'ai', text: replyText, time: replyTime }
+          ]
+        });
+      } else {
+        const conv = conversations.find(c => c.id === activeConversationId);
+        if (conv) {
+          conv.messages.push({ role: 'user', text: clean, time });
+          conv.messages.push({ role: 'ai', text: replyText, time: replyTime });
+        }
+      }
+      renderHistoryList();
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      askQuestion(val);
+    }
+
+    // Live Report Generation Modal (100% Live MongoDB)
+    async function renderReportPreview() {
+      const cat = document.getElementById('report-category-select').value;
+      const range = document.getElementById('report-range-select').value;
+      const container = document.getElementById('report-preview-body');
+      container.innerHTML = '<div class="text-body-sm text-light-on-surface-variant py-4">Loading live MongoDB metrics...</div>';
+
+      try {
+        const res = await fetch('/api/analytics/overview');
+        if (!res.ok) {
+          container.innerHTML = '<div class="text-body-sm text-light-on-surface-variant py-4">Please sign in with your client account to generate a live report.</div>';
+          return;
+        }
+        const ov = await res.json();
+        const k = ov.kpis || {};
+        const biz = ov.business_name || 'Your Business';
+        const isSample = Boolean(ov.meta && ov.meta.is_sample_data);
+        const titles = {
+          overall: 'Overall Business Performance Report',
+          marketing: 'Marketing & Brief Readiness Report',
+          catalogue: 'Product Catalogue Report',
+          inventory: 'Live Inventory Report',
+          logistics: 'Shop Billing & Orders Report',
+          cost: 'Plan & Operations Summary'
+        };
+        const title = titles[cat] || titles.overall;
+        const kpis = [
+          ['Recognized Sales', '₹' + Number(k.totalSalesInr || 0).toLocaleString('en-IN')],
+          ['Total Orders', String(k.totalOrders ?? 0)],
+          ['Active SKUs', String(k.totalSkus ?? 0)],
+          ['Low Stock / Lost', `${k.lowStockCount ?? 0} / ${k.lostParcelsCount ?? 0}`]
+        ];
+        const topSeller = (ov.bestSellers && ov.bestSellers[0])
+          ? `Top seller: ${ov.bestSellers[0].sku} (${ov.bestSellers[0].unitsSold} units sold). `
+          : '';
+        const highlight = `Business snapshot for ${biz}: ${k.recognizedOrders ?? 0} recognized order(s) totalling ₹${Number(k.totalSalesInr || 0).toLocaleString('en-IN')}, ${k.totalSkus ?? 0} active SKU(s) with ${k.totalStockUnits ?? 0} unit(s) in stock (${k.lowStockCount ?? 0} low-stock alert(s)), ${k.returnsSellableCount ?? 0} sellable & ${k.returnsDamagedCount ?? 0} damaged return(s), and ${k.lostParcelsCount ?? 0} lost parcel(s) excluded from sales. ${topSeller}`;
+
+        const badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-success-container font-label text-label-sm text-on-success-container">Live Summary</span>';
+
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+            <div>
+              <h3 class="font-headline text-title-md text-light-on-surface">${title}</h3>
+              <span class="font-body text-body-sm text-light-on-surface-variant">${biz} · ${range}</span>
+            </div>
+            ${badgeHtml}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            ${kpis.map(([label, val]) => `
+              <div class="p-3 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">${label}</span>
+                <span class="font-headline text-title-md text-light-on-surface tabular-nums">${val}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="p-3 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+            <span class="font-label text-label-sm text-light-primary block mb-1">Live Summary</span>
+            <p class="font-body text-body-sm text-light-on-surface leading-relaxed">${highlight}</p>
+          </div>
+        `;
+      } catch (_) {
+        container.innerHTML = '<div class="text-body-sm text-light-on-surface-variant py-4">Could not reach the Bizora backend on port 4000.</div>';
+      }
+    }
+
+    function openReportModal(presetCategory) {
+      if (presetCategory) {
+        document.getElementById('report-category-select').value = presetCategory;
+      }
+      renderReportPreview();
+      document.getElementById('report-modal').hidden = false;
+    }
+
+    function closeReportModal() {
+      document.getElementById('report-modal').hidden = true;
+    }
+
+    function exportReport(format) {
+      const catSelect = document.getElementById('report-category-select');
+      const label = catSelect.options[catSelect.selectedIndex].text;
+      showToast(`${label} exported as ${format}.`);
+    }
+
+    function explainCurrentReportInChat() {
+      const catSelect = document.getElementById('report-category-select');
+      const label = catSelect.options[catSelect.selectedIndex].text;
+      closeReportModal();
+      askQuestion(`Give me a plain-language summary of my live ${label}.`);
+    }
+
+    // Initialize history list on load
+    renderHistoryList();
+  </script>
+
+
+
+  <!-- Bizora Interactive Prototype Shell -->
+  <link rel="stylesheet" href="../shared/prototype-shell.css">
+  <script src="../shared/prototype-shell.js" defer></script>
+</body></html>

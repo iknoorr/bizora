@@ -1,0 +1,15 @@
+{
+  "name": "Bizora — Offline Shop Billing & Stock",
+  "short_name": "Bizora Billing",
+  "start_url": "/staff-portal/OfflineBillingPWA.html",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#963D1D",
+  "icons": [
+    {
+      "src": "/assets/bizora-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
