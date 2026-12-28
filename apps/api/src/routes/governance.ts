@@ -587,60 +587,100 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         systemContext = groundedSummary;
       }
 
-      // PRD §11 Orchestrator Routing: route real Website Build/Update & Social Post requests directly to our live agents!
+      // PRD §11 Orchestrator Routing: route real Website Build/Update & Social Post/Carousel requests
+      // (supports single OR combined multi-step requests like "build website AND plan a NYE carousel"!)
       const wantsWebsiteAction =
         Boolean(scopedClientId) &&
-        /\b(build|create|generate|design|make|launch|update|refresh|edit)\b.*\b(website|site|storefront|landing\s*page|web\s*page)\b/i.test(
+        /\b(build|create|generate|design|make|making|launch|update|refresh|edit|plan)\b.*\b(website|site|storefront|landing\s*page|web\s*page)\b/i.test(
           message
         );
       const wantsSocialPostAction =
         Boolean(scopedClientId) &&
-        !wantsWebsiteAction &&
-        /\b(create|write|draft|generate|make|post)\b.*\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|reel|post|caption)\b/i.test(
+        /\b(create|write|draft|generate|make|plan|post)\b.*\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|carousel|craousel|carousal|reel|post|caption)\b/i.test(
           message
         );
 
-      if (wantsWebsiteAction && scopedClientId) {
+      if ((wantsWebsiteAction || wantsSocialPostAction) && scopedClientId) {
         try {
-          const isUpdate =
-            /\b(update|edit|change|refresh|add\s+banner)\b/i.test(message) &&
-            !/\b(build|create|new\s+website|full\s+website)\b/i.test(message);
-          const webRes = await runWebsiteAgentChain(db, {
-            clientId: scopedClientId,
-            mode: isUpdate ? "website_update" : "full_website",
-            requestNotes: message,
-            actorUserId: user.sub,
-            actorRole: user.role,
-            autoDispatch: true
-          });
+          const sections: string[] = [];
+          let anyLiveGemini = false;
+          let webApprovalId: unknown = null;
+          let socialApprovalId: unknown = null;
+          const bizNameFallback = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
 
-          if (!webRes.ok) {
-            return {
-              ok: true,
-              meta: { is_sample_data: responseIsSampleData },
-              client_id: scopedClientId,
-              matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId,
-              reply: webRes.error,
-              executionMode: "prototype_stub"
-            };
+          if (wantsWebsiteAction) {
+            const isUpdate =
+              /\b(update|edit|change|refresh|add\s+banner)\b/i.test(message) &&
+              !/\b(build|create|making|new\s+website|full\s+website)\b/i.test(message);
+            const webRes = await runWebsiteAgentChain(db, {
+              clientId: scopedClientId,
+              mode: isUpdate ? "website_update" : "full_website",
+              requestNotes: message,
+              actorUserId: user.sub,
+              actorRole: user.role,
+              autoDispatch: true
+            });
+
+            if (!webRes.ok) {
+              sections.push(`Website Agents: ${webRes.error}`);
+            } else {
+              if (webRes.execution_mode === "gemini_live") anyLiveGemini = true;
+              webApprovalId = webRes.approval?._id || null;
+              const bp = webRes.blueprint;
+              const pagesSummary = bp.pages
+                .map((p, idx) => `${idx + 1}. ${p.title} (/${p.slug}) — "${p.headline}"`)
+                .join("\n");
+              const gateText =
+                webRes.mode === "full_website"
+                  ? `Sent to Founder Website Review Gate (Round ${webRes.round_no}/${webRes.max_rounds}) — Approval ID: ${String(webApprovalId || "")}. Once Founder approves, it automatically unlocks for Client Owner final approval.`
+                  : `Sent to Handler & Client Owner together (${webRes.updates_used_this_month}/${webRes.updates_limit_per_month} monthly updates) — Approval ID: ${String(webApprovalId || "")}.`;
+
+              sections.push(
+                `1) Website Plan & Blueprint Built — "${webRes.title}" (${bp.plan_website_scope}):\n` +
+                  `• Tagline: "${bp.tagline}"\n` +
+                  `• Pages (${bp.pages.length}):\n${pagesSummary}\n` +
+                  `• Live MongoDB Catalogue: ${bp.catalogue.length} exact product(s) synced (original photos preserved).\n` +
+                  `• Approval Status: ${gateText}`
+              );
+            }
           }
 
-          const bp = webRes.blueprint;
-          const pagesSummary = bp.pages
-            .map((p, idx) => `${idx + 1}. ${p.title} (/${p.slug}) — "${p.headline}"`)
-            .join("\n");
-          const gateText =
-            webRes.mode === "full_website"
-              ? `Sent to Founder Website Review Gate (Round ${webRes.round_no}/${webRes.max_rounds}) — Approval ID: ${String(webRes.approval?._id || "")}. Once Founder approves, it automatically unlocks for Client Owner final approval.`
-              : `Sent to Handler & Client Owner together (${webRes.updates_used_this_month}/${webRes.updates_limit_per_month} monthly updates) — Approval ID: ${String(webRes.approval?._id || "")}.`;
+          if (wantsSocialPostAction) {
+            const platformMatch = message.match(/\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest)\b/i);
+            const platform: SocialChannel = normalizeSocialChannel(platformMatch?.[1] || "instagram") || "instagram";
+            const isCarousel = /carousel|craousel|carousal/i.test(message);
+
+            const enq = await enqueueSocialJob(db, {
+              clientId: scopedClientId,
+              origin: user.role === "founder" ? "founder" : user.role === "handler" ? "handler" : "client",
+              requestedBy: user.sub,
+              platform,
+              format: isCarousel ? `${channelDisplayName(platform)} Carousel` : undefined,
+              topic: message,
+              autoDispatch: true
+            });
+
+            if (!enq.ok) {
+              sections.push(`Social Agents: ${enq.error}`);
+            } else {
+              const socRes = await processNextQueuedSocialJob(db, { clientId: scopedClientId });
+              if (!socRes.ok || !("draft" in socRes)) {
+                sections.push(`Social Agents: ${!socRes.ok ? socRes.error : "Social post job queued."}`);
+              } else {
+                if (socRes.executionMode === "gemini_live") anyLiveGemini = true;
+                socialApprovalId = (socRes.approval as Record<string, unknown> | null)?._id || null;
+                const captionText = String((socRes.draft as Record<string, unknown> | null)?.content || "");
+                sections.push(
+                  `${wantsWebsiteAction ? "2) " : ""}Ready-to-Post ${channelDisplayName(platform)} ${isCarousel ? "Carousel" : "Post"} for ${bizNameFallback} (Approval ID: ${String(socialApprovalId || "")}):\n\n` +
+                    `${captionText}`
+                );
+              }
+            }
+          }
 
           const replyText =
-            `✓ Website AI Agents built "${webRes.title}" for ${webRes.business_name} (${bp.plan_website_scope}):\n\n` +
-            `Tagline: "${bp.tagline}"\n\n` +
-            `Pages Built (${bp.pages.length}):\n${pagesSummary}\n\n` +
-            `Live MongoDB Catalogue: ${bp.catalogue.length} exact product(s) synced (original photos preserved).\n` +
-            `Next Step: ${gateText}\n` +
-            `Open Approvals → Website tab to preview every page and approve.`;
+            sections.join("\n\n---\n\n") +
+            `\n\nOpen Internal Approvals to preview, edit, or approve these deliverables.`;
 
           const msgRepo = TenantRepository.forClient(db, scopedClientId);
           await msgRepo.insertOne(COLLECTIONS.agentMessages, {
@@ -652,7 +692,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           });
           await msgRepo.insertOne(COLLECTIONS.agentMessages, {
             session_id: `chat_${user.sub}`,
-            agent_name: "website_manager",
+            agent_name: "orchestrator",
             role: "assistant",
             content: replyText,
             expires_at: null
@@ -662,72 +702,10 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             ok: true,
             meta: { is_sample_data: responseIsSampleData },
             client_id: scopedClientId,
-            matchedEntity: webRes.business_name,
+            matchedEntity: bizNameFallback,
             reply: replyText,
-            executionMode: webRes.execution_mode,
-            websiteJobId: webRes.job_id,
-            approvalId: webRes.approval?._id || null
-          };
-        } catch (err) {
-          if (err instanceof RateLimitQueuedError) {
-            return reply.status(429).send({ ok: false, queued: true, retryAfterSec: err.retryAfterSec, error: err.message });
-          }
-          throw err;
-        }
-      }
-
-      if (wantsSocialPostAction && scopedClientId) {
-        try {
-          const platformMatch = message.match(/\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest)\b/i);
-          const platform: SocialChannel = normalizeSocialChannel(platformMatch?.[1] || "instagram") || "instagram";
-
-          const enq = await enqueueSocialJob(db, {
-            clientId: scopedClientId,
-            origin: user.role === "founder" ? "founder" : user.role === "handler" ? "handler" : "client",
-            requestedBy: user.sub,
-            platform,
-            topic: message,
-            autoDispatch: true
-          });
-
-          if (!enq.ok) {
-            return {
-              ok: true,
-              meta: { is_sample_data: responseIsSampleData },
-              client_id: scopedClientId,
-              matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId,
-              reply: enq.error,
-              executionMode: "prototype_stub"
-            };
-          }
-
-          const socRes = await processNextQueuedSocialJob(db, { clientId: scopedClientId });
-          if (!socRes.ok || !("draft" in socRes)) {
-            return {
-              ok: true,
-              meta: { is_sample_data: responseIsSampleData },
-              client_id: scopedClientId,
-              matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId,
-              reply: !socRes.ok ? socRes.error : "Social post job queued.",
-              executionMode: "prototype_stub"
-            };
-          }
-
-          const bizName = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
-          const captionText = String((socRes.draft as Record<string, unknown> | null)?.content || "");
-          const replyText =
-            `✓ Social AI Chain drafted a ${channelDisplayName(platform)} post for ${bizName} and sent it to the Dual-Approval Queue (Approval ID: ${String((socRes.approval as Record<string, unknown> | null)?._id || "")}):\n\n` +
-            `${captionText}\n\n` +
-            `Open Approvals to edit, approve, or check the live Email approval dispatch.`;
-
-          return {
-            ok: true,
-            meta: { is_sample_data: responseIsSampleData },
-            client_id: scopedClientId,
-            matchedEntity: bizName,
-            reply: replyText,
-            executionMode: socRes.executionMode,
-            approvalId: (socRes.approval as Record<string, unknown> | null)?._id || null
+            executionMode: anyLiveGemini ? "gemini_live" : "prototype_stub",
+            approvalId: webApprovalId || socialApprovalId
           };
         } catch (err) {
           if (err instanceof RateLimitQueuedError) {

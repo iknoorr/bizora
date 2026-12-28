@@ -96,8 +96,8 @@ function geminiModelCandidates(modelId: string): string[] {
   const cached = resolvedGeminiModelCache.get(modelId);
   const isLite = /lite/i.test(modelId);
   const defaults = isLite
-    ? ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
-    : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+    ? ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.8-flash"]
+    : ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
   const list = cached ? [cached, ...defaults] : defaults;
   return Array.from(new Set(list));
 }
@@ -224,20 +224,25 @@ export async function invokeModelRouter(db: Db, req: RouterCallRequest): Promise
     route.prototype.provider === "google_ai_studio" &&
     config.status.geminiConfigured
   ) {
-    const live = await callGeminiLive(route.prototype.model_id, req.prompt, req.systemPrompt);
-    return {
-      text: live.text,
-      providerExecuted: "google_ai_studio",
-      executionMode: "gemini_live",
-      envExecuted,
-      prototypeModel: live.resolvedModel,
-      shadowProdModel: route.production.model_id,
-      inputTokens: live.inputTokens,
-      outputTokens: live.outputTokens,
-      imagesGenerated: req.imagesRequested || 0,
-      latencyMs: Date.now() - started,
-      route
-    };
+    try {
+      const live = await callGeminiLive(route.prototype.model_id, req.prompt, req.systemPrompt);
+      return {
+        text: live.text,
+        providerExecuted: "google_ai_studio",
+        executionMode: "gemini_live",
+        envExecuted,
+        prototypeModel: live.resolvedModel,
+        shadowProdModel: route.production.model_id,
+        inputTokens: live.inputTokens,
+        outputTokens: live.outputTokens,
+        imagesGenerated: req.imagesRequested || 0,
+        latencyMs: Date.now() - started,
+        route
+      };
+    } catch (err) {
+      // If all live free-tier candidates transiently rate-limit/timeout and we have grounded fallback, never dump raw error JSON to UI
+      if (!req.groundedFallbackText) throw err;
+    }
   }
 
   // Deterministic zero-cost prototype fallback when GEMINI_API_KEY is not configured yet
