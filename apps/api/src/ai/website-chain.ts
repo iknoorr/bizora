@@ -9,6 +9,46 @@ import { generateFluxImage } from "./image-maker.js";
 
 export type WebsiteChainMode = "full_website" | "website_update";
 
+export type WebsiteLayoutVariant =
+  | "editorial_fullbleed"
+  | "luxury_dark"
+  | "modern_grid"
+  | "heritage_craft"
+  | "split_showcase";
+
+export interface WebsiteSectionItem {
+  badge?: string;
+  title: string;
+  body: string;
+}
+
+export interface WebsiteSectionSpec {
+  kind: "pillars" | "story" | "gallery" | "faq" | "banner";
+  heading: string;
+  subheading?: string;
+  items: WebsiteSectionItem[];
+}
+
+export interface WebsiteDesignSpec {
+  layout_variant: WebsiteLayoutVariant;
+  palette: {
+    bg: string;
+    surface: string;
+    surface_alt: string;
+    ink: string;
+    muted: string;
+    primary: string;
+    primary_text: string;
+    accent: string;
+    border: string;
+  };
+  heading_font: "Playfair Display" | "Cormorant Garamond" | "Space Grotesk" | "Fraunces" | "Syne" | "Manrope";
+  body_font: "DM Sans" | "Inter" | "Lato" | "Plus Jakarta Sans" | "Manrope";
+  radius: "sharp" | "soft" | "pill";
+  aesthetic_summary: string;
+  hero_visual_prompt?: string;
+}
+
 export interface WebsitePageSpec {
   slug: string;
   title: string;
@@ -17,6 +57,7 @@ export interface WebsitePageSpec {
   body: string;
   cta_label: string;
   highlights: string[];
+  sections?: WebsiteSectionSpec[];
 }
 
 export interface WebsiteCatalogueItem {
@@ -35,6 +76,7 @@ export interface WebsiteBlueprint {
   client_slug: string;
   plan_tier: PlanTier;
   plan_website_scope: string;
+  design: WebsiteDesignSpec;
   theme: {
     primary: string;
     surface: string;
@@ -50,6 +92,141 @@ export interface WebsiteBlueprint {
   generated_at: string;
   mode: WebsiteChainMode;
   update_summary: string | null;
+}
+
+function isHexColor(v: unknown): v is string {
+  return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim());
+}
+
+function inferDesignFromPrompt(requestNotes: string, industry: string): WebsiteDesignSpec {
+  const txt = `${requestNotes} ${industry}`.toLowerCase();
+
+  if (/\b(dark|black|obsidian|noir|midnight|royal|gold|emerald|luxury|velvet|dramatic)\b/.test(txt)) {
+    const isEmerald = /\b(emerald|green|forest|jade)\b/.test(txt);
+    const isNavy = /\b(navy|midnight|blue|sapphire)\b/.test(txt);
+    return {
+      layout_variant: "luxury_dark",
+      palette: {
+        bg: isEmerald ? "#0B1F19" : isNavy ? "#0B1324" : "#111010",
+        surface: isEmerald ? "#122E25" : isNavy ? "#131F36" : "#1B1918",
+        surface_alt: isEmerald ? "#193D31" : isNavy ? "#1C2D4D" : "#262321",
+        ink: "#F7F3EA",
+        muted: "#C4BCB0",
+        primary: "#D4AF37",
+        primary_text: "#12100E",
+        accent: "#E8D08B",
+        border: isEmerald ? "#265243" : isNavy ? "#2B4068" : "#35312E"
+      },
+      heading_font: "Playfair Display",
+      body_font: "DM Sans",
+      radius: "sharp",
+      aesthetic_summary: "Dark luxury editorial showcase with high-contrast serif typography and gold accents."
+    };
+  }
+
+  if (/\b(pink|blush|rose|pastel|floral|feminine|soft|wedding|bridal|bedsheet|linen|pastel)\b/.test(txt)) {
+    return {
+      layout_variant: "editorial_fullbleed",
+      palette: {
+        bg: "#FFF9F8",
+        surface: "#FFFFFF",
+        surface_alt: "#FBECE9",
+        ink: "#2E1F23",
+        muted: "#6F595E",
+        primary: "#B55267",
+        primary_text: "#FFFFFF",
+        accent: "#D98C9B",
+        border: "#EDD5D8"
+      },
+      heading_font: "Cormorant Garamond",
+      body_font: "Lato",
+      radius: "soft",
+      aesthetic_summary: "Airy full-bleed pastel editorial storefront with romantic serif headlines and blush tones."
+    };
+  }
+
+  if (/\b(modern|minimal|minimalist|clean|swiss|tech|streetwear|bold|contemporary|monochrome|bento|grid)\b/.test(txt)) {
+    return {
+      layout_variant: "modern_grid",
+      palette: {
+        bg: "#F8F8F8",
+        surface: "#FFFFFF",
+        surface_alt: "#EFEFEF",
+        ink: "#111111",
+        muted: "#555555",
+        primary: "#111111",
+        primary_text: "#FFFFFF",
+        accent: "#3B82F6",
+        border: "#DCDCDC"
+      },
+      heading_font: "Space Grotesk",
+      body_font: "Inter",
+      radius: "sharp",
+      aesthetic_summary: "High-contrast modern Swiss grid with bold geometric sans typography and crisp monochrome cards."
+    };
+  }
+
+  if (/\b(indigo|blue|coastal|denim|jaipur|block\s*print)\b/.test(txt)) {
+    return {
+      layout_variant: "split_showcase",
+      palette: {
+        bg: "#F4F6FA",
+        surface: "#FFFFFF",
+        surface_alt: "#E7EDF7",
+        ink: "#132238",
+        muted: "#4E607A",
+        primary: "#1D3E72",
+        primary_text: "#FFFFFF",
+        accent: "#C87D32",
+        border: "#D1DCEB"
+      },
+      heading_font: "Fraunces",
+      body_font: "Plus Jakarta Sans",
+      radius: "soft",
+      aesthetic_summary: "Artisanal indigo and ivory 50/50 split showcase celebrating craft prints and vibrant warmth."
+    };
+  }
+
+  if (/\b(sage|organic|botanical|eco|natural|wellness|ayurveda|herbal)\b/.test(txt)) {
+    return {
+      layout_variant: "split_showcase",
+      palette: {
+        bg: "#F4F6F1",
+        surface: "#FFFFFF",
+        surface_alt: "#E5ECE0",
+        ink: "#1D2B22",
+        muted: "#526358",
+        primary: "#2F5D46",
+        primary_text: "#FFFFFF",
+        accent: "#88A87E",
+        border: "#CFDCCC"
+      },
+      heading_font: "Fraunces",
+      body_font: "DM Sans",
+      radius: "pill",
+      aesthetic_summary: "Organic botanical split-screen storefront with forest sage greens and soft pill shapes."
+    };
+  }
+
+  // Distinct Heritage Craft default (warm sand, deep maroon/burgundy, ornate editorial feel)
+  return {
+    layout_variant: "heritage_craft",
+    palette: {
+      bg: "#FBF8F3",
+      surface: "#FFFFFF",
+      surface_alt: "#F2EAE0",
+      ink: "#261E1B",
+      muted: "#655751",
+      primary: "#7D292B",
+      primary_text: "#FFFFFF",
+      accent: "#C58B43",
+      border: "#E2D5C5"
+    },
+    heading_font: "Playfair Display",
+    body_font: "DM Sans",
+    radius: "soft",
+    aesthetic_summary: "Warm heritage craft storefront with deep wine accents, gold highlights, and classic serif masthead."
+  };
 }
 
 export interface WebsiteAgentTraceStep {
@@ -396,9 +573,11 @@ export async function runWebsiteAgentChain(
   const pageSlugsPrompt = plannedPages.map((p) => `${p.slug} (${p.title})`).join(", ");
   const isUpdate = mode === "website_update";
 
+  const inferredDesign = inferDesignFromPrompt(requestNotes, String(profile.industry || ""));
+
   const geminiPrompt = isUpdate
     ? `You are updating an existing SMB website for "${businessName}".
-Requested update: "${requestNotes}"
+Requested update (HONOR EVERY DESIGN/COLOR/COPY/PAGE INSTRUCTION HERE): "${requestNotes}"
 Grounded brand facts (NEVER invent unrecorded phone numbers, addresses, fake discounts, or fake products):
 ${JSON.stringify(groundedFacts)}
 Existing website tagline: ${existingPublished?.tagline || fallbackTagline}
@@ -408,32 +587,69 @@ Return ONLY valid JSON with this exact shape:
   "tagline": "short updated tagline",
   "announcement_banner": "short announcement banner reflecting the requested update (or null)",
   "update_summary": "1-2 sentence plain-English summary of exactly what was updated",
+  "design": {
+    "layout_variant": "one of: editorial_fullbleed | luxury_dark | modern_grid | heritage_craft | split_showcase",
+    "palette": {"bg":"#hex","surface":"#hex","surface_alt":"#hex","ink":"#hex","muted":"#hex","primary":"#hex","primary_text":"#hex","accent":"#hex","border":"#hex"},
+    "heading_font": "one of: Playfair Display | Cormorant Garamond | Space Grotesk | Fraunces | Syne | Manrope",
+    "body_font": "one of: DM Sans | Inter | Lato | Plus Jakarta Sans | Manrope",
+    "radius": "one of: sharp | soft | pill",
+    "aesthetic_summary": "1-sentence description of the custom look",
+    "hero_visual_prompt": "vivid photo-only scene prompt matching these exact colors/mood, strictly zero text or signs"
+  },
   "home_headline": "updated Home hero headline",
   "home_subheadline": "updated Home subheadline",
   "home_body": "updated 2-3 sentence Home body paragraph",
   "home_cta": "short CTA button label"
 }`
-    : `You are building a complete ${plannedPages.length}-page website blueprint (${plan.websiteScope}) for "${businessName}".
-Requested theme / direction: "${requestNotes || "Clean, warm editorial boutique storefront"}"
-Pages to write: ${pageSlugsPrompt}
+    : `You are Bizora's Senior Website Designer & Page Coder building a COMPLETELY BESPOKE ${plannedPages.length}-page website (${plan.websiteScope}) for "${businessName}".
+USER'S SPECIFIC WEBSITE DIRECTION & REQUIREMENTS (CRITICAL — FOLLOW THIS EXACTLY!):
+"${requestNotes || "Design a distinctive brand storefront tailored to the business industry and tone"}"
+
+Suggested default pages (CUSTOMIZE OR REPLACE page titles/slugs whenever the user asked for specific pages like Bridal Edit, Bedsheets, Wholesale, Collections, Lookbook, etc.! Always keep "home" first and include a shop/catalogue page): ${pageSlugsPrompt}
+
 Grounded brand facts (STRICT RULE: NEVER invent phone numbers, fake street addresses, fake years founded, or fake prices not listed in exact_skus_sample):
 ${JSON.stringify(groundedFacts)}
+
+DESIGN FREEDOM RULE:
+- NEVER reuse a generic cream/terracotta template unless the user asked for cream & terracotta!
+- Pick the exact layout_variant, custom hex color palette (ensure strong readable contrast between bg/surface and ink, and between primary and primary_text!), typography pairing, corner radius, and page sections that BEST match the user's requested direction!
 
 Return ONLY valid JSON with this exact shape:
 {
   "tagline": "short memorable brand tagline",
   "announcement_banner": "optional short top bar notice or null",
-  "style_note": "1-sentence visual/editorial direction",
+  "style_note": "1-sentence explanation of why this unique design matches the user's request",
   "contact_summary": "grounded contact line using only known city/business name",
+  "design": {
+    "layout_variant": "one of: editorial_fullbleed | luxury_dark | modern_grid | heritage_craft | split_showcase",
+    "palette": {"bg":"#hex","surface":"#hex","surface_alt":"#hex","ink":"#hex","muted":"#hex","primary":"#hex","primary_text":"#hex","accent":"#hex","border":"#hex"},
+    "heading_font": "one of: Playfair Display | Cormorant Garamond | Space Grotesk | Fraunces | Syne | Manrope",
+    "body_font": "one of: DM Sans | Inter | Lato | Plus Jakarta Sans | Manrope",
+    "radius": "one of: sharp | soft | pill",
+    "aesthetic_summary": "1-sentence description of this custom design system",
+    "hero_visual_prompt": "vivid photo-only photography scene matching this brand, product category, and exact color mood — STRICTLY zero text, zero words, zero signage"
+  },
   "pages": [
     {
       "slug": "home",
       "title": "Home",
-      "headline": "strong editorial headline",
+      "headline": "strong bespoke headline matching the user's request",
       "subheadline": "1-sentence subheadline",
-      "body": "2-3 warm, grounded sentences",
+      "body": "2-3 tailored, grounded sentences",
       "cta_label": "short button label",
-      "highlights": ["point 1", "point 2", "point 3"]
+      "highlights": ["point 1", "point 2", "point 3"],
+      "sections": [
+        {
+          "kind": "pillars",
+          "heading": "Bespoke section title tailored to this brand",
+          "subheading": "Short intro line",
+          "items": [
+            {"badge": "01", "title": "Specific pillar or collection", "body": "Tailored 1-2 sentence copy"},
+            {"badge": "02", "title": "Specific pillar or collection", "body": "Tailored 1-2 sentence copy"},
+            {"badge": "03", "title": "Specific pillar or collection", "body": "Tailored 1-2 sentence copy"}
+          ]
+        }
+      ]
     }
   ]
 }`;
@@ -462,31 +678,106 @@ Return ONLY valid JSON with this exact shape:
 
   const parsedJson = tryExtractJsonObject(step3.result.text) || {};
 
-  // Assemble deterministic, validated WebsiteBlueprint
+  // Parse & validate bespoke design system (NEVER force hardcoded Bizora terracotta!)
+  const rawDesign = (parsedJson.design as Record<string, unknown> | undefined) || {};
+  const rawPal = (rawDesign.palette as Record<string, unknown> | undefined) || {};
+  const validLayouts: WebsiteLayoutVariant[] = [
+    "editorial_fullbleed",
+    "luxury_dark",
+    "modern_grid",
+    "heritage_craft",
+    "split_showcase"
+  ];
+  const validHeadingFonts = ["Playfair Display", "Cormorant Garamond", "Space Grotesk", "Fraunces", "Syne", "Manrope"] as const;
+  const validBodyFonts = ["DM Sans", "Inter", "Lato", "Plus Jakarta Sans", "Manrope"] as const;
+  const validRadii = ["sharp", "soft", "pill"] as const;
+
+  const resolvedDesign: WebsiteDesignSpec = {
+    layout_variant: validLayouts.includes(rawDesign.layout_variant as WebsiteLayoutVariant)
+      ? (rawDesign.layout_variant as WebsiteLayoutVariant)
+      : inferredDesign.layout_variant,
+    palette: {
+      bg: isHexColor(rawPal.bg) ? rawPal.bg : inferredDesign.palette.bg,
+      surface: isHexColor(rawPal.surface) ? rawPal.surface : inferredDesign.palette.surface,
+      surface_alt: isHexColor(rawPal.surface_alt) ? rawPal.surface_alt : inferredDesign.palette.surface_alt,
+      ink: isHexColor(rawPal.ink) ? rawPal.ink : inferredDesign.palette.ink,
+      muted: isHexColor(rawPal.muted) ? rawPal.muted : inferredDesign.palette.muted,
+      primary: isHexColor(rawPal.primary) ? rawPal.primary : inferredDesign.palette.primary,
+      primary_text: isHexColor(rawPal.primary_text) ? rawPal.primary_text : inferredDesign.palette.primary_text,
+      accent: isHexColor(rawPal.accent) ? rawPal.accent : inferredDesign.palette.accent,
+      border: isHexColor(rawPal.border) ? rawPal.border : inferredDesign.palette.border
+    },
+    heading_font: (validHeadingFonts as readonly string[]).includes(String(rawDesign.heading_font || ""))
+      ? (rawDesign.heading_font as WebsiteDesignSpec["heading_font"])
+      : inferredDesign.heading_font,
+    body_font: (validBodyFonts as readonly string[]).includes(String(rawDesign.body_font || ""))
+      ? (rawDesign.body_font as WebsiteDesignSpec["body_font"])
+      : inferredDesign.body_font,
+    radius: (validRadii as readonly string[]).includes(String(rawDesign.radius || ""))
+      ? (rawDesign.radius as WebsiteDesignSpec["radius"])
+      : inferredDesign.radius,
+    aesthetic_summary:
+      typeof rawDesign.aesthetic_summary === "string" && rawDesign.aesthetic_summary.trim()
+        ? rawDesign.aesthetic_summary.trim()
+        : inferredDesign.aesthetic_summary,
+    hero_visual_prompt:
+      typeof rawDesign.hero_visual_prompt === "string" && rawDesign.hero_visual_prompt.trim()
+        ? rawDesign.hero_visual_prompt.trim()
+        : undefined
+  };
+
+  // Assemble WebsiteBlueprint — HONOR custom user-requested pages & sections directly!
   let finalPages: WebsitePageSpec[] = fallbackPages;
-  if (!isUpdate && Array.isArray(parsedJson.pages) && parsedJson.pages.length > 0) {
-    const bySlug = new Map<string, Record<string, unknown>>();
-    for (const rawPg of parsedJson.pages) {
-      if (rawPg && typeof rawPg === "object" && typeof (rawPg as Record<string, unknown>).slug === "string") {
-        bySlug.set(String((rawPg as Record<string, unknown>).slug).toLowerCase(), rawPg as Record<string, unknown>);
-      }
+  if (!isUpdate && Array.isArray(parsedJson.pages) && parsedJson.pages.length >= 2) {
+    const cleanSections = (rawSec: unknown): WebsiteSectionSpec[] | undefined => {
+      if (!Array.isArray(rawSec) || rawSec.length === 0) return undefined;
+      const validKinds = new Set(["pillars", "story", "gallery", "faq", "banner"]);
+      const mapped = rawSec
+        .slice(0, 3)
+        .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === "object"))
+        .map((s) => ({
+          kind: (validKinds.has(String(s.kind || "")) ? String(s.kind) : "pillars") as WebsiteSectionSpec["kind"],
+          heading: String(s.heading || "").trim() || businessName,
+          subheading: typeof s.subheading === "string" ? s.subheading.trim() : undefined,
+          items: Array.isArray(s.items)
+            ? s.items
+                .slice(0, 4)
+                .filter((it): it is Record<string, unknown> => Boolean(it && typeof it === "object"))
+                .map((it) => ({
+                  badge: typeof it.badge === "string" ? it.badge.trim() : undefined,
+                  title: String(it.title || "").trim(),
+                  body: String(it.body || "").trim()
+                }))
+                .filter((it) => it.title || it.body)
+            : []
+        }))
+        .filter((s) => s.items.length > 0 || s.subheading);
+      return mapped.length > 0 ? mapped : undefined;
+    };
+
+    const customPages: WebsitePageSpec[] = parsedJson.pages
+      .slice(0, 7)
+      .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object" && (p as Record<string, unknown>).title))
+      .map((gen, idx) => {
+        const rawSlug = typeof gen.slug === "string" && gen.slug.trim() ? gen.slug.trim() : String(gen.title);
+        const slug = idx === 0 ? "home" : rawSlug.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `page-${idx + 1}`;
+        return {
+          slug,
+          title: String(gen.title).trim().slice(0, 40),
+          headline: typeof gen.headline === "string" && gen.headline.trim() ? gen.headline.trim() : String(gen.title).trim(),
+          subheadline: typeof gen.subheadline === "string" && gen.subheadline.trim() ? gen.subheadline.trim() : fallbackTagline,
+          body: typeof gen.body === "string" && gen.body.trim() ? gen.body.trim() : `Explore ${businessName}.`,
+          cta_label: typeof gen.cta_label === "string" && gen.cta_label.trim() ? gen.cta_label.trim() : "Explore Collection",
+          highlights: Array.isArray(gen.highlights)
+            ? gen.highlights.map((h) => String(h)).filter(Boolean).slice(0, 4)
+            : [],
+          sections: cleanSections(gen.sections)
+        };
+      });
+
+    if (customPages.length >= 2) {
+      finalPages = customPages;
     }
-    finalPages = fallbackPages.map((fb) => {
-      const gen = bySlug.get(fb.slug.toLowerCase());
-      if (!gen) return fb;
-      return {
-        slug: fb.slug,
-        title: typeof gen.title === "string" && gen.title.trim() ? gen.title.trim() : fb.title,
-        headline: typeof gen.headline === "string" && gen.headline.trim() ? gen.headline.trim() : fb.headline,
-        subheadline:
-          typeof gen.subheadline === "string" && gen.subheadline.trim() ? gen.subheadline.trim() : fb.subheadline,
-        body: typeof gen.body === "string" && gen.body.trim() ? gen.body.trim() : fb.body,
-        cta_label: typeof gen.cta_label === "string" && gen.cta_label.trim() ? gen.cta_label.trim() : fb.cta_label,
-        highlights: Array.isArray(gen.highlights)
-          ? gen.highlights.map((h) => String(h)).filter(Boolean).slice(0, 4)
-          : fb.highlights
-      };
-    });
   } else if (isUpdate) {
     const basePages = existingPublished?.pages?.length ? existingPublished.pages : fallbackPages;
     finalPages = basePages.map((pg) => {
@@ -513,14 +804,17 @@ Return ONLY valid JSON with this exact shape:
     });
   }
 
-  // Generate editorial Website Hero Banner via Cloudflare FLUX.1 schnell (preserving original photos on all product SKUs!)
+  // Generate bespoke Website Hero Banner via Cloudflare FLUX.1 matching THIS site's exact colors, mood & direction!
   let heroImageUrl: string | null = existingPublished?.hero_image_url || null;
-  if (!isUpdate || !heroImageUrl) {
+  if (!isUpdate || !heroImageUrl || requestNotes.trim().length > 10) {
+    const bespokeHeroPrompt = resolvedDesign.hero_visual_prompt
+      ? `${resolvedDesign.hero_visual_prompt}. Commercial editorial photography, color mood matching ${resolvedDesign.aesthetic_summary}. STRICTLY NO text, NO letters, NO words, NO signage, NO logos anywhere in the image.`
+      : `Wide editorial commercial photography for "${businessName}" (${String(profile.industry || "boutique brand")}). Style & direction: ${requestNotes.slice(0, 160) || resolvedDesign.aesthetic_summary}. Aesthetic: ${resolvedDesign.aesthetic_summary}. STRICTLY NO text, NO letters, NO words, NO signage, NO logos anywhere in the image.`;
     const heroFlux = await generateFluxImage(db, {
       clientId,
       jobId,
       agentName: "page_builder",
-      prompt: `Wide luxury editorial lifestyle flatlay and interior photography for an Indian ${String(profile.industry || "artisan craft & textiles")} boutique. ${requestNotes.slice(0, 120)}. Tactile natural fabrics, warm ivory plaster walls, terracotta ceramic accents, sunlit minimalist studio composition. STRICTLY NO text, NO letters, NO words, NO signage, NO logos anywhere in the image.`
+      prompt: bespokeHeroPrompt
     });
     if (heroFlux.generated && heroFlux.imageUrl) {
       heroImageUrl = heroFlux.imageUrl;
@@ -532,14 +826,15 @@ Return ONLY valid JSON with this exact shape:
     client_slug: clientSlug,
     plan_tier: tier,
     plan_website_scope: plan.websiteScope,
+    design: resolvedDesign,
     theme: {
-      primary: "#963D1D",
-      surface: "#FAF7F2",
-      ink: "#292521",
+      primary: resolvedDesign.palette.primary,
+      surface: resolvedDesign.palette.bg,
+      ink: resolvedDesign.palette.ink,
       style_note:
         typeof parsedJson.style_note === "string" && parsedJson.style_note.trim()
           ? parsedJson.style_note.trim()
-          : "Warm Minimal Editorial storefront with responsive grid and live catalogue."
+          : resolvedDesign.aesthetic_summary
     },
     tagline:
       typeof parsedJson.tagline === "string" && parsedJson.tagline.trim()
