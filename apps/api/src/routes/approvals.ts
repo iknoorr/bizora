@@ -9,6 +9,7 @@ import {
   recordApprovalDecision,
   type DeliverableType
 } from "../services/approval-engine.js";
+import { getClientPublicSlug } from "../services/online-orders.js";
 
 type AuthedReq = FastifyRequest & { sessionUser?: SessionUser };
 
@@ -130,6 +131,7 @@ export async function registerApprovalRoutes(app: FastifyInstance): Promise<void
           draft_id: String(a.draft_id),
           client_id: String(a.client_id),
           client_name: String(c?.display_name || a.client_id),
+          client_slug: c ? getClientPublicSlug(c as Record<string, unknown>) : String(a.client_id),
           deliverable_type: String(a.deliverable_type || d?.deliverable_type || "social_post"),
           rule_type: String(a.rule_type || "daily_social"),
           platform: String(d?.platform || "Instagram"),

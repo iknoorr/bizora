@@ -75,7 +75,7 @@ function getReturnPolicyForTier(planTier: PlanTier) {
   };
 }
 
-export async function getPublicStorefrontPayload(db: Db, rawSlug: string) {
+export async function getPublicStorefrontPayload(db: Db, rawSlug: string, draftId?: string) {
   const clientDoc = await resolveClientBySlug(db, rawSlug);
   if (!clientDoc) {
     return { ok: false as const, status: 404, error: `Storefront "${rawSlug}" was not found.` };
@@ -88,7 +88,7 @@ export async function getPublicStorefrontPayload(db: Db, rawSlug: string) {
   const planTier = (String(clientDoc.plan_tier || "base") as PlanTier);
   const planCfg = PLANS_CONFIG[planTier] || PLANS_CONFIG.base;
 
-  const [products, activeContext] = await Promise.all([
+  const [products, activeContext, stagedDraftDoc] = await Promise.all([
     db
       .collection(COLLECTIONS.products)
       .find({ client_id: clientId, active: { $ne: false } })
@@ -97,11 +97,16 @@ export async function getPublicStorefrontPayload(db: Db, rawSlug: string) {
       .toArray(),
     db
       .collection(COLLECTIONS.contextVersions)
-      .findOne({ client_id: clientId, is_active: true }, { sort: { version_no: -1 } })
+      .findOne({ client_id: clientId, is_active: true }, { sort: { version_no: -1 } }),
+    draftId && draftId.trim()
+      ? db.collection(COLLECTIONS.drafts).findOne({ _id: draftId.trim() as never, client_id: clientId })
+      : Promise.resolve(null)
   ]);
 
   const publishedWebsite = (clientDoc.published_website as Record<string, unknown> | undefined) || null;
-  const savedBlueprint = (publishedWebsite?.blueprint as Record<string, unknown> | undefined) || null;
+  const draftBlueprint = (stagedDraftDoc?.website_blueprint as Record<string, unknown> | undefined) || null;
+  const savedBlueprint = draftBlueprint || (publishedWebsite?.blueprint as Record<string, unknown> | undefined) || null;
+  const isDraftPreview = Boolean(draftBlueprint);
 
   const fallbackBlueprint = {
     business_name: businessName,
@@ -172,7 +177,10 @@ export async function getPublicStorefrontPayload(db: Db, rawSlug: string) {
       industry,
       plan_tier: planTier,
       plan_label: planCfg.displayName,
-      website_published: Boolean(savedBlueprint),
+      website_published: Boolean(publishedWebsite?.blueprint),
+      is_draft_preview: isDraftPreview,
+      draft_id: isDraftPreview ? String(stagedDraftDoc?._id) : null,
+      draft_round_no: isDraftPreview ? Number(stagedDraftDoc?.round_no || 1) : null,
       published_at: publishedWebsite?.published_at || null,
       return_policy: getReturnPolicyForTier(planTier),
       test_mode_notice: "Test Mode Checkout — Demo order flow only. No real money is charged and no real parcel is booked.",

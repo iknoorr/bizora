@@ -480,7 +480,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <!-- Detailed Deliverable Preview Modal -->
   <div id="detail-preview-modal" hidden class="fixed inset-0 z-50 bg-light-on-surface/50 flex items-center justify-center p-gutter-md">
-    <div class="w-full max-w-2xl bg-light-surface-container-lowest border border-light-outline-variant rounded-lg shadow-xl overflow-hidden flex flex-col">
+    <div id="preview-modal-dialog" class="w-full max-w-2xl bg-light-surface-container-lowest border border-light-outline-variant rounded-lg shadow-xl overflow-hidden flex flex-col transition-all">
       <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-gutter-md">
         <div class="flex flex-wrap items-center gap-2 min-w-0">
           <span id="preview-id" class="font-mono text-mono-md text-light-on-surface-variant">QA-812</span>
@@ -493,42 +493,82 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
       </div>
 
-      <div class="p-gutter-lg flex flex-col gap-gutter-md max-h-[78vh] overflow-y-auto">
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-start">
-          <div class="sm:col-span-5 flex flex-col gap-2">
-            <div class="relative rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
-              <img id="preview-thumb" src="../assets/boutique-creative.png" alt="Deliverable preview" class="w-full h-52 object-cover">
-              <div id="preview-carousel-controls" hidden class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between gap-2 text-white">
-                <button id="preview-slide-prev" type="button" class="px-2 py-0.5 rounded bg-black/50 hover:bg-black/80 font-label text-[11px]">← Prev</button>
-                <span id="preview-slide-counter" class="font-mono text-[11px] font-semibold">Slide 1 / 4</span>
-                <button id="preview-slide-next" type="button" class="px-2 py-0.5 rounded bg-black/50 hover:bg-black/80 font-label text-[11px]">Next →</button>
+      <div class="p-gutter-lg flex flex-col gap-gutter-md max-h-[80vh] overflow-y-auto">
+        <!-- WEBSITE LIVE STAGING PREVIEW (Shown ONLY for Websites — ZERO Caption / Social UI!) -->
+        <div id="preview-website-body" hidden class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex flex-col gap-1 min-w-0">
+              <h3 id="web-preview-title" class="font-headline text-title-lg text-light-on-surface"></h3>
+              <p id="web-preview-meta" class="font-body text-body-sm text-light-on-surface-variant"></p>
+              <div id="web-preview-pages-strip" class="flex flex-wrap items-center gap-1.5 mt-1"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="inline-flex rounded border border-light-outline-variant bg-light-surface overflow-hidden text-xs font-label">
+                <button id="web-vp-desktop" type="button" class="px-2.5 py-1.5 bg-light-primary text-white">Desktop</button>
+                <button id="web-vp-mobile" type="button" class="px-2.5 py-1.5 text-light-on-surface-variant hover:text-light-on-surface">Mobile</button>
               </div>
+              <a id="web-open-fullscreen-link" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-primary hover:bg-light-primary-container text-white font-label text-label-sm">
+                <span class="material-symbols-outlined text-sm">open_in_new</span>
+                <span>Open Full Website ↗</span>
+              </a>
             </div>
-            <div id="preview-carousel-thumbs" hidden class="grid grid-cols-4 gap-1.5"></div>
           </div>
-          <div class="sm:col-span-7 flex flex-col gap-2">
-            <h3 id="preview-title" class="font-headline text-title-lg text-light-on-surface">Storefront Hero Banners</h3>
-            <p id="preview-summary" class="font-body text-body-sm text-light-on-surface-variant"></p>
-            <div id="preview-slide-copy-box" hidden class="p-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-0.5">
-              <span id="preview-slide-label" class="font-mono text-[10px] uppercase tracking-wider text-light-primary font-semibold">Slide 1</span>
-              <div id="preview-slide-headline" class="font-title text-body-md text-light-on-surface"></div>
-              <p id="preview-slide-body" class="font-body text-body-sm text-light-on-surface-variant"></p>
+
+          <!-- Interactive Live Browser Frame -->
+          <div class="rounded-lg border border-light-outline-variant overflow-hidden bg-light-surface-container-low flex flex-col">
+            <div class="px-3 py-2 bg-light-surface border-b border-light-outline-variant flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              </div>
+              <span id="web-preview-url-bar" class="flex-1 text-center font-mono text-[11px] text-light-on-surface-variant truncate px-2 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant"></span>
+              <span class="font-mono text-[10px] text-light-primary font-semibold shrink-0">Interactive Staging</span>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-light-outline-variant text-body-sm text-light-on-surface-variant">
-              <div><span class="block text-label-sm font-label text-light-on-surface">Created By</span><span id="preview-creator">Ananya Sharma</span></div>
-              <div><span class="block text-label-sm font-label text-light-on-surface">Submitted</span><span id="preview-submitted" class="font-mono text-mono-md">23 Dec 2026</span></div>
-              <div><span class="block text-label-sm font-label text-light-on-surface">Target Publish</span><span id="preview-target" class="font-mono text-mono-md">24 Dec 2026</span></div>
-              <div><span class="block text-label-sm font-label text-light-on-surface">QA Turnaround</span><span id="preview-turnaround" class="font-mono text-mono-md">2.4 hrs</span></div>
+            <div id="web-iframe-wrap" class="w-full bg-light-surface-container-low flex justify-center">
+              <iframe id="preview-website-iframe" title="Live Website Staging Preview" class="w-full h-[54vh] min-h-[380px] bg-white border-0 transition-all"></iframe>
             </div>
           </div>
         </div>
 
-        <div class="p-gutter-md rounded-md bg-light-surface border border-light-outline-variant flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-label text-label-sm text-light-primary uppercase tracking-wider">Ready-to-Post Deliverable Content</span>
-            <button id="preview-copy-caption-btn" type="button" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface">Copy Caption</button>
+        <!-- SOCIAL / CREATIVE BODY (Hidden for Websites) -->
+        <div id="preview-social-body" class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-start">
+            <div class="sm:col-span-5 flex flex-col gap-2">
+              <div class="relative rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+                <img id="preview-thumb" src="../assets/boutique-creative.png" alt="Deliverable preview" class="w-full h-52 object-cover">
+                <div id="preview-carousel-controls" hidden class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between gap-2 text-white">
+                  <button id="preview-slide-prev" type="button" class="px-2 py-0.5 rounded bg-black/50 hover:bg-black/80 font-label text-[11px]">← Prev</button>
+                  <span id="preview-slide-counter" class="font-mono text-[11px] font-semibold">Slide 1 / 4</span>
+                  <button id="preview-slide-next" type="button" class="px-2 py-0.5 rounded bg-black/50 hover:bg-black/80 font-label text-[11px]">Next →</button>
+                </div>
+              </div>
+              <div id="preview-carousel-thumbs" hidden class="grid grid-cols-4 gap-1.5"></div>
+            </div>
+            <div class="sm:col-span-7 flex flex-col gap-2">
+              <h3 id="preview-title" class="font-headline text-title-lg text-light-on-surface">Storefront Hero Banners</h3>
+              <p id="preview-summary" class="font-body text-body-sm text-light-on-surface-variant"></p>
+              <div id="preview-slide-copy-box" hidden class="p-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-0.5">
+                <span id="preview-slide-label" class="font-mono text-[10px] uppercase tracking-wider text-light-primary font-semibold">Slide 1</span>
+                <div id="preview-slide-headline" class="font-title text-body-md text-light-on-surface"></div>
+                <p id="preview-slide-body" class="font-body text-body-sm text-light-on-surface-variant"></p>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-light-outline-variant text-body-sm text-light-on-surface-variant">
+                <div><span class="block text-label-sm font-label text-light-on-surface">Created By</span><span id="preview-creator">Ananya Sharma</span></div>
+                <div><span class="block text-label-sm font-label text-light-on-surface">Submitted</span><span id="preview-submitted" class="font-mono text-mono-md">23 Dec 2026</span></div>
+                <div><span class="block text-label-sm font-label text-light-on-surface">Target Publish</span><span id="preview-target" class="font-mono text-mono-md">24 Dec 2026</span></div>
+                <div><span class="block text-label-sm font-label text-light-on-surface">QA Turnaround</span><span id="preview-turnaround" class="font-mono text-mono-md">2.4 hrs</span></div>
+              </div>
+            </div>
           </div>
-          <p id="preview-full-content" class="font-body text-body-md text-light-on-surface whitespace-pre-line text-pretty"></p>
+
+          <div class="p-gutter-md rounded-md bg-light-surface border border-light-outline-variant flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-light-primary uppercase tracking-wider">Ready-to-Post Deliverable Content</span>
+              <button id="preview-copy-caption-btn" type="button" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-sm text-light-on-surface">Copy Caption</button>
+            </div>
+            <p id="preview-full-content" class="font-body text-body-md text-light-on-surface whitespace-pre-line text-pretty"></p>
+          </div>
         </div>
 
         <div id="preview-qa-note-box" hidden class="p-gutter-md rounded-md bg-light-error-container/50 border border-light-error/20 font-body text-body-sm text-light-on-surface">
@@ -536,12 +576,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </div>
 
-      <div id="preview-footer-actions" class="px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low flex items-center justify-end gap-gutter-sm">
-        <button id="preview-revision-btn" type="button" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-lowest transition-colors">Request Revision</button>
-        <button id="preview-approve-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">
-          <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
-          <span>Approve Deliverable</span>
-        </button>
+      <div id="preview-footer-bar" class="px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm">
+        <span id="preview-gate-notice" class="font-body text-body-sm text-light-on-surface-variant"></span>
+        <div id="preview-footer-actions" class="flex items-center gap-gutter-sm ml-auto">
+          <button id="preview-revision-btn" type="button" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-lowest transition-colors">Request Revision</button>
+          <button id="preview-approve-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
+            <span id="preview-approve-btn-label">Approve Deliverable</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -753,7 +796,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             : '<span>Handler: <strong>' + esc(item.handler_decision) + '</strong></span>' +
               '<span>Client: <strong>' + esc(item.client_decision) + '</strong></span>';
 
+          const isWebsiteItem = item.deliverable_type === 'website' || item.deliverable_type === 'website_update' || Boolean(item.website_blueprint);
           const slideCount = Array.isArray(item.carousel_slides) ? item.carousel_slides.length : (Array.isArray(item.media_urls) && item.media_urls.length > 1 ? item.media_urls.length : 0);
+          const webPages = (item.website_blueprint && Array.isArray(item.website_blueprint.pages)) ? item.website_blueprint.pages : [];
+          const cardBodyHtml = isWebsiteItem && webPages.length > 0
+            ? '<div class="flex flex-wrap items-center gap-1.5 mt-1">' +
+                webPages.map((p) => '<span class="px-2 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-[11px] text-light-on-surface">' + esc(p.title) + '</span>').join('') +
+                '<span class="font-body text-xs text-light-primary font-semibold ml-1">Click to browse live website →</span>' +
+              '</div>'
+            : '<p class="font-body text-body-sm text-light-on-surface-variant text-pretty whitespace-pre-line line-clamp-3">' + esc(item.caption) + '</p>';
 
           return (
             '<article data-preview-id="' + esc(item.id) + '" class="approval-card cursor-pointer p-gutter-md rounded-md border border-light-outline-variant bg-light-surface hover:border-light-primary/60 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">' +
@@ -761,17 +812,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 '<div class="relative w-full sm:w-28 h-20 shrink-0">' +
                   '<img src="' + esc(item.media_url || '../assets/boutique-creative.png') + '" alt="' + esc(item.title) + '" class="w-full h-full rounded object-cover border border-light-outline-variant">' +
                   (slideCount > 1 ? '<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-white font-mono text-[10px] font-semibold">' + slideCount + ' Slides</span>' : '') +
+                  (isWebsiteItem ? '<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-light-primary text-white font-mono text-[10px] font-semibold">' + (webPages.length || 1) + ' Pages</span>' : '') +
                 '</div>' +
                 '<div class="flex flex-col gap-1 min-w-0">' +
                   '<div class="flex flex-wrap items-center gap-2">' +
                     '<span class="font-mono text-mono-md text-light-on-surface-variant">' + esc(item.id) + '</span>' +
                     '<span class="px-2 py-0.5 rounded-full bg-light-primary/10 border border-light-primary/20 text-light-primary font-label text-label-sm">' + esc(item.client_name) + '</span>' +
-                    '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">' + esc(item.platform) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">' + esc(isWebsiteItem ? (item.format || 'Website') : item.platform) + '</span>' +
                     (slideCount > 1 ? '<span class="px-2 py-0.5 rounded-full bg-light-primary text-white font-label text-label-sm">Carousel • ' + slideCount + ' Slides</span>' : '') +
                     '<span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badgeCls + '">' + esc(statusLabel) + '</span>' +
                   '</div>' +
                   '<h2 class="font-title text-title-lg text-light-on-surface">' + esc(item.title) + '</h2>' +
-                  '<p class="font-body text-body-sm text-light-on-surface-variant text-pretty whitespace-pre-line">' + esc(item.caption) + '</p>' +
+                  cardBodyHtml +
                   '<div class="flex flex-wrap items-center gap-x-gutter-md gap-y-1 text-body-sm text-light-on-surface-variant mt-0.5 font-mono text-[11px]">' +
                     statusMetaHtml +
                     '<span>Sent: ' + esc(formatDt(item.sent_at)) + '</span>' +
@@ -909,10 +961,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         renderModalSlideState();
       });
 
+      const webVpDesktop = document.getElementById('web-vp-desktop');
+      const webVpMobile = document.getElementById('web-vp-mobile');
+      if (webVpDesktop && webVpMobile) {
+        webVpDesktop.addEventListener('click', function () {
+          document.getElementById('preview-website-iframe').style.width = '100%';
+          webVpDesktop.className = 'px-2.5 py-1.5 bg-light-primary text-white';
+          webVpMobile.className = 'px-2.5 py-1.5 text-light-on-surface-variant hover:text-light-on-surface';
+        });
+        webVpMobile.addEventListener('click', function () {
+          document.getElementById('preview-website-iframe').style.width = '390px';
+          webVpMobile.className = 'px-2.5 py-1.5 bg-light-primary text-white';
+          webVpDesktop.className = 'px-2.5 py-1.5 text-light-on-surface-variant hover:text-light-on-surface';
+        });
+      }
+
       function openPreviewModal(id) {
         const item = items.find(function (x) { return x.id === id; });
         if (!item) return;
         activePreviewId = id;
+
+        const isWebsiteItem = item.deliverable_type === 'website' || item.deliverable_type === 'website_update' || Boolean(item.website_blueprint);
+        const isFullWebsite = item.rule_type === 'website';
 
         document.getElementById('preview-id').textContent = item.id;
         document.getElementById('preview-client').textContent = item.client_name;
@@ -921,25 +991,61 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         statusEl.textContent = labelForOutcome(item);
         statusEl.className = 'px-2.5 py-0.5 rounded-full font-label text-label-sm ' + getBadgeClass(item.final_outcome);
 
-        activePreviewSlides = Array.isArray(item.carousel_slides) && item.carousel_slides.length > 1
-          ? item.carousel_slides
-          : (Array.isArray(item.media_urls) && item.media_urls.length > 1
-              ? item.media_urls.map((u, i) => ({ slide_no: i + 1, headline: 'Slide ' + (i + 1), body: '', image_url: u }))
-              : []);
-        activePreviewSlideIdx = 0;
+        const dialog = document.getElementById('preview-modal-dialog');
+        const webBody = document.getElementById('preview-website-body');
+        const socBody = document.getElementById('preview-social-body');
+        const webIframe = document.getElementById('preview-website-iframe');
 
-        document.getElementById('preview-thumb').src = item.media_url || '../assets/boutique-creative.png';
-        document.getElementById('preview-thumb').alt = item.title;
-        renderModalSlideState();
-        document.getElementById('preview-title').textContent = item.title;
-        document.getElementById('preview-summary').textContent = 'Handler: ' + item.handler_decision + ' • Client: ' + item.client_decision;
-        document.getElementById('preview-creator').textContent = item.rule_type;
-        document.getElementById('preview-submitted').textContent = formatDt(item.sent_at);
-        document.getElementById('preview-target').textContent = formatDt(item.scheduled_for);
-        document.getElementById('preview-turnaround').textContent = 'Round ' + item.round_no + '/' + item.max_rounds;
-        document.getElementById('preview-full-content').textContent = item.caption;
+        if (isWebsiteItem) {
+          dialog.classList.remove('max-w-2xl');
+          dialog.classList.add('max-w-5xl');
+          webBody.hidden = false;
+          socBody.hidden = true;
 
-        const noteText = item.handler_comment || item.client_comment || '';
+          const slug = item.client_slug || String(item.client_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'aarav-textiles';
+          const stagingUrl = '/store/' + encodeURIComponent(slug) + (item.draft_id ? '?draft=' + encodeURIComponent(item.draft_id) : '');
+          const bp = item.website_blueprint || {};
+          const pages = Array.isArray(bp.pages) ? bp.pages : [];
+          const skuCount = Array.isArray(bp.catalogue) ? bp.catalogue.length : 0;
+
+          document.getElementById('web-preview-title').textContent = item.title;
+          document.getElementById('web-preview-meta').textContent =
+            (isFullWebsite ? 'Founder Gate: ' + item.founder_decision + ' • Client Final: ' + item.client_decision : 'Handler: ' + item.handler_decision + ' • Client: ' + item.client_decision) +
+            ' • Round ' + (item.round_no || 1) + '/' + (item.max_rounds || 6) + ' • ' + pages.length + ' Pages • ' + skuCount + ' Live SKUs';
+          document.getElementById('web-preview-pages-strip').innerHTML = pages.map((p) =>
+            '<span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-[11px] text-light-on-surface">' + esc(p.title) + ' (/' + esc(p.slug) + ')</span>'
+          ).join('');
+          document.getElementById('web-preview-url-bar').textContent = window.location.origin + stagingUrl;
+          document.getElementById('web-open-fullscreen-link').href = stagingUrl;
+          webIframe.style.width = '100%';
+          webIframe.src = stagingUrl;
+        } else {
+          dialog.classList.remove('max-w-5xl');
+          dialog.classList.add('max-w-2xl');
+          webBody.hidden = true;
+          socBody.hidden = false;
+          webIframe.src = 'about:blank';
+
+          activePreviewSlides = Array.isArray(item.carousel_slides) && item.carousel_slides.length > 1
+            ? item.carousel_slides
+            : (Array.isArray(item.media_urls) && item.media_urls.length > 1
+                ? item.media_urls.map((u, i) => ({ slide_no: i + 1, headline: 'Slide ' + (i + 1), body: '', image_url: u }))
+                : []);
+          activePreviewSlideIdx = 0;
+
+          document.getElementById('preview-thumb').src = item.media_url || '../assets/boutique-creative.png';
+          document.getElementById('preview-thumb').alt = item.title;
+          renderModalSlideState();
+          document.getElementById('preview-title').textContent = item.title;
+          document.getElementById('preview-summary').textContent = 'Handler: ' + item.handler_decision + ' • Client: ' + item.client_decision;
+          document.getElementById('preview-creator').textContent = item.rule_type;
+          document.getElementById('preview-submitted').textContent = formatDt(item.sent_at);
+          document.getElementById('preview-target').textContent = formatDt(item.scheduled_for);
+          document.getElementById('preview-turnaround').textContent = 'Round ' + item.round_no + '/' + item.max_rounds;
+          document.getElementById('preview-full-content').textContent = item.caption;
+        }
+
+        const noteText = item.founder_comment || item.handler_comment || item.client_comment || '';
         const noteBox = document.getElementById('preview-qa-note-box');
         if (noteText) {
           document.getElementById('preview-qa-note').textContent = noteText;
@@ -948,14 +1054,37 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           noteBox.hidden = true;
         }
 
+        const canApproveNow = isFullWebsite
+          ? (item.final_outcome === 'pending' && item.founder_decision === 'pending' && currentUserRole === 'founder')
+          : ((item.final_outcome === 'pending' && item.handler_decision === 'pending') || item.final_outcome === 'held');
+
         const footerActions = document.getElementById('preview-footer-actions');
-        footerActions.hidden = !((item.final_outcome === 'pending' && item.handler_decision === 'pending') || item.final_outcome === 'held');
+        const gateNotice = document.getElementById('preview-gate-notice');
+        const approveLabelEl = document.getElementById('preview-approve-btn-label');
+
+        footerActions.hidden = !canApproveNow;
+        if (approveLabelEl) {
+          approveLabelEl.textContent = isFullWebsite ? 'Founder Approve → Unlock for Client' : 'Approve Deliverable';
+        }
+        if (gateNotice) {
+          if (isFullWebsite && item.founder_decision === 'pending' && currentUserRole !== 'founder') {
+            gateNotice.textContent = 'Founder Review Gate: Sign in as Founder (founder@bizora.in) to approve this full website before Client review.';
+          } else if (isFullWebsite && item.founder_decision === 'approved' && item.client_decision === 'pending') {
+            gateNotice.textContent = 'Founder approved — unlocked for Client Owner final sign-off.';
+          } else if (item.final_outcome === 'published') {
+            gateNotice.textContent = isWebsiteItem ? 'Published live on the client storefront.' : 'Approved & published.';
+          } else {
+            gateNotice.textContent = isWebsiteItem ? 'Inspect all pages in the live preview above before approving.' : '';
+          }
+        }
 
         document.getElementById('detail-preview-modal').hidden = false;
       }
 
       function closePreviewModal() {
         document.getElementById('detail-preview-modal').hidden = true;
+        const webIframe = document.getElementById('preview-website-iframe');
+        if (webIframe) webIframe.src = 'about:blank';
         activePreviewId = null;
       }
 

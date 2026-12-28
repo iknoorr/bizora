@@ -541,8 +541,11 @@
 
       async function loadStorefront() {
         const slug = getSlugFromUrl();
+        const params = new URLSearchParams(window.location.search);
+        const draftId = params.get("draft");
+        const apiUrl = `/api/store/${encodeURIComponent(slug)}${draftId ? `?draft=${encodeURIComponent(draftId)}` : ""}`;
         try {
-          const res = await fetch(`/api/store/${encodeURIComponent(slug)}`);
+          const res = await fetch(apiUrl);
           const data = await res.json();
           if (!res.ok || !data.ok) {
             document.getElementById("hero-section").hidden = true;
@@ -552,17 +555,20 @@
             return;
           }
           storeData = data.store;
-          document.title = `${storeData.business_name} — Online Store (Bizora)`;
+          document.title = `${storeData.business_name} — ${storeData.is_draft_preview ? "Website Staging Preview" : "Online Store"} (Bizora)`;
           document.getElementById("store-brand-name").textContent = storeData.business_name;
           document.getElementById("store-industry-sub").textContent = `${storeData.industry} • /store/${storeData.slug}`;
           const initials = storeData.business_name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "BZ";
           document.getElementById("store-monogram").textContent = initials;
           document.getElementById("store-plan-pill").textContent = storeData.plan_label || "Bizora Store";
-          document.getElementById("store-published-pill").textContent = storeData.website_published
-            ? "✓ Founder & Client Approved Website"
-            : "Live Storefront Preview";
-          document.getElementById("announcement-bar").textContent =
-            storeData.blueprint?.announcement_banner || storeData.test_mode_notice;
+          document.getElementById("store-published-pill").textContent = storeData.is_draft_preview
+            ? `Staging Preview (Round ${storeData.draft_round_no || 1}/6 — Awaiting Approval)`
+            : storeData.website_published
+              ? "✓ Founder & Client Approved Website"
+              : "Live Storefront Preview";
+          document.getElementById("announcement-bar").textContent = storeData.is_draft_preview
+            ? `Website Staging Preview (Round ${storeData.draft_round_no || 1}/6) — Inspect all pages & live catalogue before approving.`
+            : (storeData.blueprint?.announcement_banner || storeData.test_mode_notice);
           document.getElementById("footer-return-policy").textContent = storeData.return_policy?.summary || "";
 
           renderPageTabs();

@@ -905,6 +905,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 }).join('') +
               '</div>' +
             '</div>';
+        } else if (sd.website_blueprint && Array.isArray(sd.website_blueprint.pages)) {
+          const bp = sd.website_blueprint;
+          const pgIdx = Math.min(Math.max(0, Number(msg._slideIdx || 0)), bp.pages.length - 1);
+          const pg = bp.pages[pgIdx] || bp.pages[0];
+          visualHtml =
+            '<div class="flex flex-col gap-2.5">' +
+              (bp.hero_image_url ? '<img src="' + escapeAssistantHtml(bp.hero_image_url) + '" alt="Website Hero" class="w-full max-h-56 object-cover rounded-lg border border-light-outline-variant">' : '') +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                bp.pages.map(function (p, i) {
+                  return '<button type="button" data-chat-slide-set="' + msgIdx + ':' + i + '" class="px-2.5 py-1 rounded-full font-label text-xs ' +
+                    (i === pgIdx ? 'bg-light-primary text-white' : 'bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface') + '">' +
+                    escapeAssistantHtml(p.title) +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+              '<div class="p-3.5 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-1">' +
+                '<div class="font-mono text-[10px] uppercase text-light-primary">' + escapeAssistantHtml(bp.business_name || '') + ' • /' + escapeAssistantHtml(pg.slug || '') + '</div>' +
+                '<div class="font-headline text-title-md text-light-on-surface">' + escapeAssistantHtml(pg.headline || '') + '</div>' +
+                '<div class="font-title text-body-sm text-light-on-surface-variant">' + escapeAssistantHtml(pg.subheadline || '') + '</div>' +
+                '<p class="font-body text-body-sm text-light-on-surface mt-1 whitespace-pre-line">' + escapeAssistantHtml(pg.body || '') + '</p>' +
+              '</div>' +
+            '</div>';
         } else if (heroImg) {
           visualHtml =
             '<div class="rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low max-w-md">' +

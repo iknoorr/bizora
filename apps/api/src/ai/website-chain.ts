@@ -520,9 +520,7 @@ Return ONLY valid JSON with this exact shape:
       clientId,
       jobId,
       agentName: "page_builder",
-      prompt: `Wide luxury editorial boutique storefront hero banner for "${businessName}" (${String(profile.industry || "artisan craft & textiles")}). ${requestNotes.slice(0, 140)}. Warm ivory, soft beige, terracotta accents, natural daylight, serene minimal aesthetic, no text.`,
-      width: 1024,
-      height: 576
+      prompt: `Wide luxury editorial lifestyle flatlay and interior photography for an Indian ${String(profile.industry || "artisan craft & textiles")} boutique. ${requestNotes.slice(0, 120)}. Tactile natural fabrics, warm ivory plaster walls, terracotta ceramic accents, sunlit minimalist studio composition. STRICTLY NO text, NO letters, NO words, NO signage, NO logos anywhere in the image.`
     });
     if (heroFlux.generated && heroFlux.imageUrl) {
       heroImageUrl = heroFlux.imageUrl;
