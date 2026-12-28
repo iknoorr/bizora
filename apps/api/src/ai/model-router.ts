@@ -107,7 +107,7 @@ async function callGeminiLive(
   const candidates = geminiModelCandidates(modelId);
   const payload: Record<string, unknown> = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.6, maxOutputTokens: 1200 }
+    generationConfig: { temperature: 0.65, maxOutputTokens: 3072 }
   };
   if (systemPrompt) {
     payload.systemInstruction = { parts: [{ text: systemPrompt }] };
@@ -127,7 +127,7 @@ async function callGeminiLive(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(8000)
+        signal: AbortSignal.timeout(18000)
       });
     } catch (err) {
       lastError = `Gemini timeout/network error (${apiModel}): ${err instanceof Error ? err.message : "timeout"}`;

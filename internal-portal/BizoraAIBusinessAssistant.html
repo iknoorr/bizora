@@ -907,24 +907,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             '</div>';
         } else if (sd.website_blueprint && Array.isArray(sd.website_blueprint.pages)) {
           const bp = sd.website_blueprint;
-          const pgIdx = Math.min(Math.max(0, Number(msg._slideIdx || 0)), bp.pages.length - 1);
-          const pg = bp.pages[pgIdx] || bp.pages[0];
+          const slug = bp.client_slug || String(bp.business_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'aarav-textiles';
+          const livePreviewUrl = '/store/' + encodeURIComponent(slug) + (msg.id ? '?chat_msg=' + encodeURIComponent(msg.id) : '');
           visualHtml =
             '<div class="flex flex-col gap-2.5">' +
-              (bp.hero_image_url ? '<img src="' + escapeAssistantHtml(bp.hero_image_url) + '" alt="Website Hero" class="w-full max-h-56 object-cover rounded-lg border border-light-outline-variant">' : '') +
-              '<div class="flex flex-wrap items-center gap-1.5">' +
-                bp.pages.map(function (p, i) {
-                  return '<button type="button" data-chat-slide-set="' + msgIdx + ':' + i + '" class="px-2.5 py-1 rounded-full font-label text-xs ' +
-                    (i === pgIdx ? 'bg-light-primary text-white' : 'bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface') + '">' +
-                    escapeAssistantHtml(p.title) +
-                  '</button>';
-                }).join('') +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="flex flex-wrap items-center gap-1">' +
+                  bp.pages.map(function (p) {
+                    return '<span class="px-2 py-0.5 rounded bg-white border border-light-outline-variant font-mono text-[10px] text-light-on-surface">' + escapeAssistantHtml(p.title) + '</span>';
+                  }).join('') +
+                '</div>' +
+                '<a href="' + livePreviewUrl + '" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1 rounded border border-light-primary text-light-primary hover:bg-light-primary hover:text-white font-label text-xs transition-colors">' +
+                  '<span class="material-symbols-outlined text-sm">open_in_new</span><span>Open Full-Screen Website ↗</span>' +
+                '</a>' +
               '</div>' +
-              '<div class="p-3.5 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-1">' +
-                '<div class="font-mono text-[10px] uppercase text-light-primary">' + escapeAssistantHtml(bp.business_name || '') + ' • /' + escapeAssistantHtml(pg.slug || '') + '</div>' +
-                '<div class="font-headline text-title-md text-light-on-surface">' + escapeAssistantHtml(pg.headline || '') + '</div>' +
-                '<div class="font-title text-body-sm text-light-on-surface-variant">' + escapeAssistantHtml(pg.subheadline || '') + '</div>' +
-                '<p class="font-body text-body-sm text-light-on-surface mt-1 whitespace-pre-line">' + escapeAssistantHtml(pg.body || '') + '</p>' +
+              '<div class="rounded-lg border border-light-outline-variant overflow-hidden bg-white">' +
+                '<div class="px-3 py-1.5 bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-400"></span><span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="w-2 h-2 rounded-full bg-emerald-500"></span></div>' +
+                  '<span class="font-mono text-[10px] text-light-on-surface-variant truncate">' + escapeAssistantHtml(window.location.origin + livePreviewUrl) + '</span>' +
+                  '<span class="font-mono text-[10px] text-light-primary font-semibold">Live Interactive Preview</span>' +
+                '</div>' +
+                '<iframe src="' + livePreviewUrl + '" title="Interactive Website Preview" class="w-full h-[460px] border-0 bg-white"></iframe>' +
               '</div>' +
             '</div>';
         } else if (heroImg) {

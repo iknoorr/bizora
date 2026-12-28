@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { Db } from "mongodb";
+import { ObjectId, type Db } from "mongodb";
 import { COLLECTIONS, PLANS_CONFIG, type PlanTier } from "@bizora/shared";
 import { createNotification } from "./notifications.js";
 
@@ -75,7 +75,7 @@ function getReturnPolicyForTier(planTier: PlanTier) {
   };
 }
 
-export async function getPublicStorefrontPayload(db: Db, rawSlug: string, draftId?: string) {
+export async function getPublicStorefrontPayload(db: Db, rawSlug: string, draftId?: string, chatMsgId?: string) {
   const clientDoc = await resolveClientBySlug(db, rawSlug);
   if (!clientDoc) {
     return { ok: false as const, status: 404, error: `Storefront "${rawSlug}" was not found.` };
@@ -88,7 +88,15 @@ export async function getPublicStorefrontPayload(db: Db, rawSlug: string, draftI
   const planTier = (String(clientDoc.plan_tier || "base") as PlanTier);
   const planCfg = PLANS_CONFIG[planTier] || PLANS_CONFIG.base;
 
-  const [products, activeContext, stagedDraftDoc] = await Promise.all([
+  let chatMsgQuery: Record<string, unknown> | null = null;
+  if (chatMsgId && chatMsgId.trim()) {
+    const raw = chatMsgId.trim();
+    chatMsgQuery = ObjectId.isValid(raw)
+      ? { _id: new ObjectId(raw), client_id: clientId }
+      : { _id: raw as never, client_id: clientId };
+  }
+
+  const [products, activeContext, stagedDraftDoc, chatMsgDoc] = await Promise.all([
     db
       .collection(COLLECTIONS.products)
       .find({ client_id: clientId, active: { $ne: false } })
@@ -100,13 +108,18 @@ export async function getPublicStorefrontPayload(db: Db, rawSlug: string, draftI
       .findOne({ client_id: clientId, is_active: true }, { sort: { version_no: -1 } }),
     draftId && draftId.trim()
       ? db.collection(COLLECTIONS.drafts).findOne({ _id: draftId.trim() as never, client_id: clientId })
+      : Promise.resolve(null),
+    chatMsgQuery
+      ? db.collection(COLLECTIONS.agentMessages).findOne(chatMsgQuery)
       : Promise.resolve(null)
   ]);
 
   const publishedWebsite = (clientDoc.published_website as Record<string, unknown> | undefined) || null;
+  const chatStaged = (chatMsgDoc?.staged_draft as Record<string, unknown> | undefined) || null;
+  const chatBlueprint = (chatStaged?.website_blueprint as Record<string, unknown> | undefined) || null;
   const draftBlueprint = (stagedDraftDoc?.website_blueprint as Record<string, unknown> | undefined) || null;
-  const savedBlueprint = draftBlueprint || (publishedWebsite?.blueprint as Record<string, unknown> | undefined) || null;
-  const isDraftPreview = Boolean(draftBlueprint);
+  const savedBlueprint = chatBlueprint || draftBlueprint || (publishedWebsite?.blueprint as Record<string, unknown> | undefined) || null;
+  const isDraftPreview = Boolean(chatBlueprint || draftBlueprint);
 
   const fallbackBlueprint = {
     business_name: businessName,

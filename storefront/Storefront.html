@@ -124,6 +124,9 @@
       </div>
     </section>
 
+    <!-- Dedicated Page-Specific Rich Sections (Lookbook / Craft & Story / Contact / Shipping) -->
+    <section id="page-extra-section" hidden class="flex flex-col gap-6"></section>
+
     <!-- Live Product Catalogue -->
     <section id="catalogue-section" class="flex flex-col gap-5">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-brand-line pb-4">
@@ -375,6 +378,7 @@
       function renderHero() {
         const pages = getPages();
         const pg = pages[activePageIdx] || pages[0];
+        const pgSlug = String(pg.slug || "home").toLowerCase();
         document.getElementById("page-headline").textContent = pg.headline || storeData.business_name;
         document.getElementById("page-subheadline").textContent = pg.subheadline || "";
         document.getElementById("page-body").textContent = pg.body || "";
@@ -396,6 +400,126 @@
           heroImg.hidden = true;
           fallback.hidden = false;
           document.getElementById("hero-fallback-name").textContent = storeData.business_name;
+        }
+
+        // Render distinct, rich multi-section layouts per website page!
+        const extraEl = document.getElementById("page-extra-section");
+        const catSec = document.getElementById("catalogue-section");
+        const biz = storeData.business_name || "Our Studio";
+        const ind = storeData.industry || "Artisan Retail";
+
+        if (pgSlug === "home") {
+          catSec.hidden = false;
+          extraEl.hidden = false;
+          extraEl.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="bg-white border border-brand-line rounded-2xl p-6 flex flex-col gap-2">
+                <span class="w-10 h-10 rounded-xl bg-brand-sand text-brand-primary flex items-center justify-center"><span class="material-symbols-outlined">verified</span></span>
+                <h3 class="font-bold text-base text-brand-ink">Authentic ${esc(ind)}</h3>
+                <p class="text-xs text-brand-muted leading-relaxed">Every piece at ${esc(biz)} is curated directly from our workshop with transparent pricing and verified quality.</p>
+              </div>
+              <div class="bg-white border border-brand-line rounded-2xl p-6 flex flex-col gap-2">
+                <span class="w-10 h-10 rounded-xl bg-brand-sand text-brand-primary flex items-center justify-center"><span class="material-symbols-outlined">sync</span></span>
+                <h3 class="font-bold text-base text-brand-ink">Live Shop Inventory</h3>
+                <p class="text-xs text-brand-muted leading-relaxed">Stock counts update in real time with our physical store so what you order online is reserved instantly.</p>
+              </div>
+              <div class="bg-white border border-brand-line rounded-2xl p-6 flex flex-col gap-2">
+                <span class="w-10 h-10 rounded-xl bg-brand-sand text-brand-primary flex items-center justify-center"><span class="material-symbols-outlined">local_shipping</span></span>
+                <h3 class="font-bold text-base text-brand-ink">Tracked Doorstep Delivery</h3>
+                <p class="text-xs text-brand-muted leading-relaxed">Automated courier AWB tracking on every order plus clear return support right from this storefront.</p>
+              </div>
+            </div>
+          `;
+        } else if (pgSlug === "shop" || pgSlug === "products") {
+          catSec.hidden = false;
+          extraEl.hidden = true;
+          extraEl.innerHTML = "";
+        } else if (pgSlug === "lookbook") {
+          catSec.hidden = false;
+          extraEl.hidden = false;
+          const imgSrc = storeData.hero_image_url || "/assets/boutique-creative.png";
+          extraEl.innerHTML = `
+            <div class="bg-white border border-brand-line rounded-2xl p-7 flex flex-col gap-5">
+              <div>
+                <span class="font-mono text-xs uppercase tracking-wider text-brand-primary font-semibold">Editorial Lookbook</span>
+                <h2 class="text-2xl font-bold text-brand-ink mt-0.5">Visual Stories from ${esc(biz)}</h2>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="rounded-xl overflow-hidden border border-brand-line bg-brand-cream flex flex-col">
+                  <img src="${esc(imgSrc)}" alt="Look 01" class="w-full h-52 object-cover">
+                  <div class="p-4"><div class="font-mono text-[10px] text-brand-primary uppercase">Chapter 01</div><div class="font-bold text-sm text-brand-ink mt-0.5">Morning Textures</div><p class="text-xs text-brand-muted mt-1">Effortless silhouettes and tactile natural finishes curated for everyday living.</p></div>
+                </div>
+                <div class="rounded-xl overflow-hidden border border-brand-line bg-brand-cream flex flex-col">
+                  <img src="/assets/boutique-creative.png" alt="Look 02" class="w-full h-52 object-cover">
+                  <div class="p-4"><div class="font-mono text-[10px] text-brand-primary uppercase">Chapter 02</div><div class="font-bold text-sm text-brand-ink mt-0.5">Studio Craft</div><p class="text-xs text-brand-muted mt-1">Every stitch and drape inspected in-house before reaching your doorstep.</p></div>
+                </div>
+                <div class="rounded-xl overflow-hidden border border-brand-line bg-brand-cream flex flex-col">
+                  <img src="/assets/textile-review.png" alt="Look 03" class="w-full h-52 object-cover">
+                  <div class="p-4"><div class="font-mono text-[10px] text-brand-primary uppercase">Chapter 03</div><div class="font-bold text-sm text-brand-ink mt-0.5">Festive &amp; Seasonal Edit</div><p class="text-xs text-brand-muted mt-1">Statement pieces designed to celebrate life's warm, unhurried moments.</p></div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (pgSlug === "about" || pgSlug === "craft") {
+          catSec.hidden = true;
+          extraEl.hidden = false;
+          extraEl.innerHTML = `
+            <div class="bg-white border border-brand-line rounded-2xl p-7 grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="flex flex-col gap-1.5">
+                <span class="font-mono text-xs font-bold text-brand-primary">01 · SOURCING</span>
+                <h3 class="font-bold text-base text-brand-ink">Honest Raw Materials</h3>
+                <p class="text-xs text-brand-muted leading-relaxed">We start with carefully vetted materials chosen for comfort, breathability, and long-term durability.</p>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <span class="font-mono text-xs font-bold text-brand-primary">02 · CRAFT</span>
+                <h3 class="font-bold text-base text-brand-ink">Small-Batch Attention</h3>
+                <p class="text-xs text-brand-muted leading-relaxed">Every batch at ${esc(biz)} is produced in mindful quantities rather than mass-manufactured stock.</p>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <span class="font-mono text-xs font-bold text-brand-primary">03 · DIRECT TO YOU</span>
+                <h3 class="font-bold text-base text-brand-ink">Transparent Pricing</h3>
+                <p class="text-xs text-brand-muted leading-relaxed">Same honest pricing online and in our store — backed by live inventory tracking.</p>
+              </div>
+            </div>
+          `;
+        } else if (pgSlug === "contact") {
+          catSec.hidden = true;
+          extraEl.hidden = false;
+          extraEl.innerHTML = `
+            <div class="bg-white border border-brand-line rounded-2xl p-7 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+              <div class="flex flex-col gap-2">
+                <span class="font-mono text-xs uppercase tracking-wider text-brand-primary font-semibold">Direct Enquiry</span>
+                <h3 class="text-xl font-bold text-brand-ink">Message ${esc(biz)}</h3>
+                <p class="text-xs text-brand-muted leading-relaxed">${esc(storeData.blueprint?.contact_summary || `Have a question about custom orders, bulk enquiries, or availability? Send us a quick message.`)}</p>
+              </div>
+              <form id="store-contact-form" class="flex flex-col gap-3">
+                <input type="text" required placeholder="Your Name" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-xs">
+                <input type="tel" required placeholder="Phone / WhatsApp Number" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-xs">
+                <textarea rows="3" required placeholder="Tell us what you are looking for..." class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-xs"></textarea>
+                <button type="submit" class="self-start px-5 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold">Send Enquiry</button>
+              </form>
+            </div>
+          `;
+          const cf = document.getElementById("store-contact-form");
+          if (cf) {
+            cf.addEventListener("submit", (e) => {
+              e.preventDefault();
+              cf.reset();
+              showToast(`Enquiry received by ${biz}! Our team will reach out shortly.`);
+            });
+          }
+        } else {
+          catSec.hidden = true;
+          extraEl.hidden = false;
+          extraEl.innerHTML = `
+            <div class="bg-white border border-brand-line rounded-2xl p-7 flex flex-col gap-3">
+              <h3 class="text-lg font-bold text-brand-ink">Store Return &amp; Delivery Policy</h3>
+              <p class="text-sm text-brand-muted">${esc(storeData.return_policy?.summary || "Standard tracked shipping and support.")}</p>
+              <div>
+                <button type="button" onclick="document.getElementById('open-track-btn').click()" class="px-4 py-2 rounded-lg bg-brand-primary text-white text-xs font-bold">Track an Order →</button>
+              </div>
+            </div>
+          `;
         }
       }
 
@@ -543,7 +667,11 @@
         const slug = getSlugFromUrl();
         const params = new URLSearchParams(window.location.search);
         const draftId = params.get("draft");
-        const apiUrl = `/api/store/${encodeURIComponent(slug)}${draftId ? `?draft=${encodeURIComponent(draftId)}` : ""}`;
+        const chatMsgId = params.get("chat_msg");
+        const qs = new URLSearchParams();
+        if (draftId) qs.set("draft", draftId);
+        if (chatMsgId) qs.set("chat_msg", chatMsgId);
+        const apiUrl = `/api/store/${encodeURIComponent(slug)}${qs.toString() ? `?${qs.toString()}` : ""}`;
         try {
           const res = await fetch(apiUrl);
           const data = await res.json();

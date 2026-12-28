@@ -48,13 +48,13 @@ function resolveClientScope(user: SessionUser, requested?: string): string | nul
 }
 
 export async function registerStorefrontRoutes(app: FastifyInstance): Promise<void> {
-  // 1. Public Storefront data for Screen #19 (/store/:slug?draft=drf_...)
+  // 1. Public Storefront data for Screen #19 (/store/:slug?draft=drf_... or ?chat_msg=...)
   app.get("/api/store/:slug", async (req, reply) => {
     const db = getDb();
     if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
     const { slug } = req.params as { slug: string };
-    const q = (req.query || {}) as { draft?: string };
-    const result = await getPublicStorefrontPayload(db, slug, q.draft);
+    const q = (req.query || {}) as { draft?: string; chat_msg?: string };
+    const result = await getPublicStorefrontPayload(db, slug, q.draft, q.chat_msg);
     if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
     return result;
   });

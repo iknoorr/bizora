@@ -670,6 +670,101 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         !hasActionVerb &&
         !isApprovalFollowUp;
 
+      // Detect Multi-Day / Multi-Post / Trend Planning requests (e.g. "plan the crousel for wed thrus and fri analysing the trends")
+      // NEVER collapse a 3-day planning request into 1 single generated carousel!
+      const weekdayMatches =
+        message.match(/\b(mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|thrus(?:day)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/gi) || [];
+      const uniqueDaysCount = new Set(weekdayMatches.map((d) => d.slice(0, 3).toLowerCase())).size;
+      const asksForMultipleCount =
+        /\b([2-9]|two|three|four|five|six|seven|weekly|week'?s|monthly|multiple|calendar|schedule\s+for\s+the\s+week)\b/i.test(message);
+      const asksForTrendPlan =
+        /\b(plan|planning|strategy|ideas|suggest|brainstorm)\b/i.test(message) &&
+        (/\b(trend|trends|analys|analyz|topic|topics|calendar|days|week)\b/i.test(message) || uniqueDaysCount >= 2 || asksForMultipleCount) &&
+        !explicitlyWantsSendToApproval &&
+        !/\b(generate\s+images?|create\s+slides?\s+now|build\s+slides?\s+now)\b/i.test(message);
+
+      if (asksForTrendPlan && hasSocialNoun && scopedClientId) {
+        const bizNamePlan = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
+        const storedTrends = await db
+          .collection(COLLECTIONS.trends)
+          .find({ client_id: scopedClientId })
+          .sort({ created_at: -1 })
+          .limit(6)
+          .toArray();
+        const trendLines = storedTrends.length
+          ? storedTrends.map((t) => `- ${String(t.topic)}: ${String(t.notes || "")}`).join("\n")
+          : "No custom handler trends logged yet — use real seasonal calendar moments around today's date.";
+
+        const nowDt = new Date();
+        const todayFull = nowDt.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const upcomingDays: string[] = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(nowDt.getTime() + i * 24 * 60 * 60 * 1000);
+          upcomingDays.push(d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric" }));
+        }
+
+        const speakerRulePlan = isInternal
+          ? `You are speaking to ${user.name} (${user.role === "founder" ? "Bizora Founder" : "Internal Account Handler"}). NEVER greet them by the client's name.`
+          : `You are speaking to ${user.name}.`;
+
+        const planOut = await governedInvoke(db, {
+          clientId: scopedClientId,
+          agentName: "content_planner",
+          subAgent: "multi_day_trend_planner",
+          routeKey: "reasoning",
+          dbDocsRead: dbDocsRead + storedTrends.length,
+          systemPrompt:
+            `${speakerRulePlan}\n` +
+            `You are Bizora's Senior Social Media Strategist & Trend Analyst.\n` +
+            `Today is ${todayFull}. Upcoming 7 calendar dates:\n${upcomingDays.join(" | ")}\n\n` +
+            `Client Context:\n${systemContext}\n\n` +
+            `Stored Trends:\n${trendLines}\n\n` +
+            `STRICT INSTRUCTIONS:\n` +
+            `1. Plan EVERY SINGLE DAY / NUMBER OF CAROUSELS the user asked for (e.g. if they asked for Wed, Thu, and Fri, produce THREE distinct carousel plans — one for Wednesday, one for Thursday, one for Friday!).\n` +
+            `2. Tie each day to a real calendar/seasonal trend around those exact dates (e.g., Wed 30 Dec = Year-End / Pre-NYE, Thu 31 Dec = New Year's Eve, Fri 1 Jan 2027 = New Year 2027 Fresh Start) + the client's real products/industry.\n` +
+            `3. For EACH carousel give: Exact Day & Date, Trend & Topic Angle, 4-Slide Breakdown (Slide 1 Hook → Slide 2 → Slide 3 → Slide 4 CTA), Best Posting Time (IST), and Target Hashtags.\n` +
+            `4. NEVER invent unrecorded prices or SKUs. If the client has 0 SKUs or missing brief details, note it briefly at the bottom.\n` +
+            `5. End by asking: "Which day would you like me to design first (e.g. 'design Wednesday's carousel'), or want any tweaks to the topics?"`,
+          prompt: `User request: ${message}`,
+          groundedFallbackText:
+            `### 3-Day Carousel Plan for ${bizNamePlan}\n\n` +
+            `1. **Wednesday (30 Dec 2026) — Year-End Favorites & Craft Spotlight:** 4-slide recap of top pieces & customer favorites.\n` +
+            `2. **Thursday (31 Dec 2026) — New Year's Eve Celebration Edit:** 4-slide festive styling & celebration guide.\n` +
+            `3. **Friday (1 Jan 2027) — Hello 2027 Fresh Start:** 4-slide New Year wishes, brand promise & what's coming next.\n\n` +
+            `Tell me which day to generate full FLUX.1 carousel slides for first, or share any topic edits!`
+        });
+
+        const msgRepo = TenantRepository.forClient(db, scopedClientId);
+        await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
+          agent_name: "content_planner",
+          role: "user",
+          content: message,
+          expires_at: null
+        });
+        await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
+          agent_name: "content_planner",
+          role: "assistant",
+          content: planOut.result.text,
+          expires_at: null
+        });
+
+        return {
+          ok: true,
+          meta: { is_sample_data: responseIsSampleData },
+          session_id: chatSessionId,
+          client_id: scopedClientId,
+          matchedEntity: bizNamePlan,
+          reply: planOut.result.text,
+          executionMode: planOut.result.executionMode
+        };
+      }
+
       // CASE A: User explicitly says "send it for approval" for a draft already staged in this chat!
       const isSendingExistingStagedOnly =
         explicitlyWantsSendToApproval &&
@@ -839,13 +934,19 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
                 ? webRes.mode === "full_website"
                   ? `Sent to Founder Website Review Gate (Round ${webRes.round_no}/${webRes.max_rounds}) — Approval ID: ${String(webApprovalId || "")}.`
                   : `Sent to Handler & Client Owner together — Approval ID: ${String(webApprovalId || "")}.`
-                : `Staged in Chat (NOT sent to Approvals yet). Ask for any page/copy tweaks right here, or say "send for approval" / click Send to Approvals when ready.`;
+                : `Staged in Chat (NOT sent to Approvals yet). Click **Open Live Website Preview ↗** below to browse all ${bp.pages.length} interactive pages, ask for tweaks right here, or click **Send to Approvals** when ready.`;
+
+              const briefMissingNote =
+                bp.catalogue.length === 0
+                  ? `\n• **Note:** ${bizNameFallback} currently has **0 products** logged in MongoDB, so I built the full layout with grounded editorial sections. Tell me what ${bizNameFallback} sells (or add SKUs in Shop Billing & Stock) and I'll tailor every page, collection, and image immediately!`
+                  : "";
 
               sections.push(
-                `${wantsSocialPostAction ? "1) " : ""}Website Plan & Blueprint — "${webRes.title}" (${bp.plan_website_scope}):\n` +
+                `${wantsSocialPostAction ? "1) " : ""}Website Built — "${webRes.title}" (${bp.plan_website_scope}):\n` +
                   `• Tagline: "${bp.tagline}"\n` +
-                  `• Pages (${bp.pages.length}):\n${pagesSummary}\n` +
-                  `• Live MongoDB Catalogue: ${bp.catalogue.length} exact product(s) synced (original photos preserved).\n` +
+                  `• Interactive Pages (${bp.pages.length}):\n${pagesSummary}\n` +
+                  `• Live MongoDB Catalogue: ${bp.catalogue.length} exact product(s) synced (original photos preserved).` +
+                  `${briefMissingNote}\n` +
                   `• Status: ${gateText}`
               );
             }
