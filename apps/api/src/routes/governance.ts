@@ -663,9 +663,14 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         !isPureQuestion &&
         ((hasActionVerb && hasSocialNoun) || (isApprovalFollowUp && (hasSocialNoun || historyMentionsSocial)));
 
-      // Combine current message with recent thread topic when handling a follow-up ("move ahead" / "send for approval")
+      // Only blend recent thread history on genuine short follow-ups ("move ahead", "send for approval")
+      // — never mix an earlier client's question when the user names a new client or gives a full topic!
+      const clientFirstWord = matchedClientDoc
+        ? String(matchedClientDoc.display_name || "").toLowerCase().trim().split(/\s+/)[0] || ""
+        : "";
+      const mentionsClientExplicitly = Boolean(clientFirstWord && lowerMsg.includes(clientFirstWord));
       const effectiveTopic =
-        isApprovalFollowUp || message.length < 48
+        isApprovalFollowUp && !mentionsClientExplicitly
           ? `${recentUserHistory ? recentUserHistory.slice(-260) + " — " : ""}${message}`.trim()
           : message;
 
