@@ -136,3 +136,138 @@ export async function generateFluxImage(
     error: errorMsg
   };
 }
+
+function escapeXml(str: string): string {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function wrapTextLines(text: string, maxCharsPerLine: number, maxLines: number): string[] {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = "";
+
+  for (const w of words) {
+    const candidate = current ? `${current} ${w}` : w;
+    if (candidate.length <= maxCharsPerLine) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = w.length > maxCharsPerLine ? w.slice(0, maxCharsPerLine - 1) + "…" : w;
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+  if (current && lines.length < maxLines) lines.push(current);
+  // If words were truncated, append ellipsis cleanly on last line
+  const joinedLen = lines.join(" ").length;
+  if (joinedLen < words.join(" ").length - 3 && lines.length > 0) {
+    const last = lines[lines.length - 1];
+    lines[lines.length - 1] = last.length >= maxCharsPerLine - 1 ? last.slice(0, maxCharsPerLine - 2) + "…" : last + "…";
+  }
+  return lines;
+}
+
+/**
+ * Composites crisp, editorial Instagram Carousel typography directly ONTO a 1080x1080 slide image.
+ * Embeds the FLUX.1 JPEG inline so it renders cleanly in every <img> tag across all browsers and
+ * serverless deployments without garbled AI spelling or native canvas binaries.
+ */
+export function composeCarouselSlideImage(params: {
+  backgroundDataUrl: string;
+  brandName: string;
+  slideNo: number;
+  totalSlides: number;
+  headline: string;
+  body: string;
+}): string {
+  const { backgroundDataUrl, brandName, slideNo, totalSlides, headline, body } = params;
+  // Only compose when we have an inline data URI photo (external relative paths won't load inside <img> SVG sandbox)
+  if (!backgroundDataUrl || !backgroundDataUrl.startsWith("data:image/")) {
+    return backgroundDataUrl;
+  }
+
+  const brandClean = brandName.trim().toUpperCase().slice(0, 28) || "BIZORA";
+  const slideCounter = `${String(slideNo).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")}`;
+  const headlineLines = wrapTextLines(headline, 24, 2);
+  const bodyLines = wrapTextLines(body, 42, 3);
+  const isLastSlide = slideNo >= totalSlides;
+
+  // Dynamic Y layout anchored cleanly above bottom margin
+  const ctaY = 985;
+  const bodyLineHeight = 40;
+  const bodyBlockHeight = bodyLines.length * bodyLineHeight;
+  const bodyStartY = 920 - bodyBlockHeight;
+  const headlineLineHeight = 64;
+  const headlineStartY = bodyStartY - 26 - (headlineLines.length - 1) * headlineLineHeight;
+  const accentBarY = headlineStartY - 62;
+
+  const headlineSvg = headlineLines
+    .map(
+      (line, idx) =>
+        `<text x="72" y="${headlineStartY + idx * headlineLineHeight}" fill="#FAF7F2" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="-0.8">${escapeXml(line)}</text>`
+    )
+    .join("");
+
+  const bodySvg = bodyLines
+    .map(
+      (line, idx) =>
+        `<text x="72" y="${bodyStartY + idx * bodyLineHeight}" fill="#F0E7DC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="500">${escapeXml(line)}</text>`
+    )
+    .join("");
+
+  const brandPillWidth = Math.min(440, Math.max(180, brandClean.length * 14 + 54));
+  const dotsSvg = Array.from({ length: totalSlides })
+    .map((_, idx) => {
+      const cx = 78 + idx * 24;
+      const active = idx + 1 === slideNo;
+      return `<circle cx="${cx}" cy="${ctaY - 10}" r="${active ? 7 : 5}" fill="${active ? "#FAF7F2" : "rgba(250,247,242,0.42)"}"/>`;
+    })
+    .join("");
+
+  const ctaSvg = isLastSlide
+    ? `<rect x="752" y="${ctaY - 40}" width="256" height="54" rx="27" fill="#963D1D"/><text x="880" y="${ctaY - 5}" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="1.2">DM TO ORDER</text>`
+    : `<rect x="816" y="${ctaY - 38}" width="192" height="50" rx="25" fill="rgba(250,247,242,0.18)" stroke="rgba(250,247,242,0.55)" stroke-width="1.5"/><text x="912" y="${ctaY - 5}" text-anchor="middle" fill="#FAF7F2" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="1.5">SWIPE →</text>`;
+
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">` +
+    `<defs>` +
+    `<linearGradient id="topScrim" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#1E1814" stop-opacity="0.52"/>` +
+    `<stop offset="28%" stop-color="#1E1814" stop-opacity="0"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="botScrim" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="32%" stop-color="#1A1410" stop-opacity="0"/>` +
+    `<stop offset="62%" stop-color="#1A1410" stop-opacity="0.62"/>` +
+    `<stop offset="100%" stop-color="#1A1410" stop-opacity="0.92"/>` +
+    `</linearGradient>` +
+    `</defs>` +
+    `<image href="${backgroundDataUrl}" x="0" y="0" width="1080" height="1080" preserveAspectRatio="xMidYMid slice"/>` +
+    `<rect x="0" y="0" width="1080" height="1080" fill="url(#topScrim)"/>` +
+    `<rect x="0" y="0" width="1080" height="1080" fill="url(#botScrim)"/>` +
+    `<rect x="64" y="56" width="${brandPillWidth}" height="52" rx="26" fill="rgba(26,20,16,0.68)" stroke="rgba(250,247,242,0.28)" stroke-width="1.5"/>` +
+    `<text x="${64 + brandPillWidth / 2}" y="89" text-anchor="middle" fill="#FAF7F2" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" letter-spacing="2.2">${escapeXml(brandClean)}</text>` +
+    `<rect x="884" y="56" width="132" height="52" rx="26" fill="rgba(150,61,29,0.92)"/>` +
+    `<text x="950" y="89" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700">${escapeXml(slideCounter)}</text>` +
+    `<rect x="72" y="${accentBarY}" width="72" height="6" rx="3" fill="#E68A5C"/>` +
+    `${headlineSvg}` +
+    `${bodySvg}` +
+    `${dotsSvg}` +
+    `${ctaSvg}` +
+    `</svg>`;
+
+  // Minimal percent-encoding preserves the embedded base64 JPEG intact with almost zero size overhead
+  const encodedSvg = svg
+    .replace(/%/g, "%25")
+    .replace(/#/g, "%23")
+    .replace(/</g, "%3C")
+    .replace(/>/g, "%3E")
+    .replace(/"/g, "%22")
+    .replace(/\n/g, "");
+
+  return `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
+}

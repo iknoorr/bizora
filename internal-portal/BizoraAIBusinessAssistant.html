@@ -873,11 +873,77 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }).join('');
       }
 
+      function buildStagedDraftCardHtml(msg, msgIdx) {
+        const sd = msg.stagedDraft;
+        if (!sd) return '';
+        const slides = Array.isArray(sd.carousel_slides) && sd.carousel_slides.length > 0 ? sd.carousel_slides : null;
+        const slideIdx = Math.min(Math.max(0, Number(msg._slideIdx || 0)), slides ? slides.length - 1 : 0);
+        const curSlide = slides ? slides[slideIdx] : null;
+        const heroImg = curSlide ? curSlide.image_url : (sd.media_url || '');
+        const status = msg.stagedDraftStatus || 'staging';
+        const isDispatched = status === 'dispatched';
+        const isSuperseded = status === 'superseded';
+
+        let visualHtml = '';
+        if (slides && curSlide) {
+          visualHtml =
+            '<div class="flex flex-col gap-2">' +
+              '<div class="relative rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low max-w-md">' +
+                '<img src="' + escapeAssistantHtml(curSlide.image_url) + '" alt="Slide ' + curSlide.slide_no + '" class="w-full aspect-square object-cover">' +
+                '<div class="absolute inset-x-0 bottom-2 px-2 flex items-center justify-between pointer-events-none">' +
+                  '<button type="button" data-chat-slide-prev="' + msgIdx + '" class="pointer-events-auto px-2.5 py-1 rounded bg-black/65 hover:bg-black/85 text-white font-label text-xs">← Prev</button>' +
+                  '<span class="px-2 py-0.5 rounded bg-black/65 text-white font-mono text-[11px]">Slide ' + (slideIdx + 1) + ' / ' + slides.length + '</span>' +
+                  '<button type="button" data-chat-slide-next="' + msgIdx + '" class="pointer-events-auto px-2.5 py-1 rounded bg-black/65 hover:bg-black/85 text-white font-label text-xs">Next →</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid grid-cols-4 gap-2 max-w-md">' +
+                slides.map(function (sl, i) {
+                  return '<button type="button" data-chat-slide-set="' + msgIdx + ':' + i + '" class="rounded overflow-hidden border-2 ' +
+                    (i === slideIdx ? 'border-light-primary' : 'border-light-outline-variant opacity-75 hover:opacity-100') + '">' +
+                    '<img src="' + escapeAssistantHtml(sl.image_url) + '" alt="Slide ' + (i + 1) + '" class="w-full aspect-square object-cover">' +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>';
+        } else if (heroImg) {
+          visualHtml =
+            '<div class="rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low max-w-md">' +
+              '<img src="' + escapeAssistantHtml(heroImg) + '" alt="' + escapeAssistantHtml(sd.title || 'Draft') + '" class="w-full max-h-72 object-cover">' +
+            '</div>';
+        }
+
+        const actionHtml = isDispatched
+          ? '<a href="InternalApprovals.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-success-container text-on-success-container font-label text-label-sm">✓ Sent to Approvals (' + escapeAssistantHtml(msg.stagedApprovalId || 'Open') + ') →</a>'
+          : isSuperseded
+            ? '<span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">Updated in newer version below</span>'
+            : '<button type="button" data-dispatch-staged="' + msgIdx + '" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary hover:bg-light-primary-container text-white font-label text-label-sm transition-colors">' +
+                '<span class="material-symbols-outlined text-sm">send</span><span>Send to Approvals</span>' +
+              '</button>';
+
+        const pillHtml = isDispatched
+          ? '<span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-[11px]">Sent to Approvals</span>'
+          : isSuperseded
+            ? '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-label text-[11px]">Older Draft</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]">Draft in Chat • Not in Approvals yet</span>';
+
+        return (
+          '<div class="mt-3 p-3.5 rounded-lg border border-light-outline-variant bg-light-surface flex flex-col gap-3">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded-full bg-light-primary text-white font-label text-[11px]">' + escapeAssistantHtml(sd.format || sd.platform || 'Draft') + '</span>' +
+                pillHtml +
+              '</div>' +
+              actionHtml +
+            '</div>' +
+            visualHtml +
+          '</div>'
+        );
+      }
+
       function renderMessages() {
-        const client = CLIENTS[activeClientId];
         const msgs = conversationsByClient[activeClientId] || [];
 
-        chatMessagesEl.innerHTML = msgs.map(function (m) {
+        chatMessagesEl.innerHTML = msgs.map(function (m, idx) {
           if (m.role === 'user') {
             return (
               '<div class="flex justify-end">' +
@@ -893,12 +959,78 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 '<div class="w-8 h-8 rounded bg-light-surface-container-low text-light-primary flex items-center justify-center shrink-0">' +
                   '<span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>' +
                 '</div>' +
-                '<div class="flex-1 min-w-0">' + m.html + '</div>' +
+                '<div class="flex-1 min-w-0">' + m.html + buildStagedDraftCardHtml(m, idx) + '</div>' +
               '</div>' +
             '</article>'
           );
         }).join('');
       }
+
+      chatMessagesEl.addEventListener('click', async function (e) {
+        const prevBtn = e.target.closest('[data-chat-slide-prev]');
+        if (prevBtn) {
+          const idx = Number(prevBtn.getAttribute('data-chat-slide-prev'));
+          const m = (conversationsByClient[activeClientId] || [])[idx];
+          const len = m?.stagedDraft?.carousel_slides?.length || 0;
+          if (m && len > 1) {
+            m._slideIdx = ((Number(m._slideIdx || 0) - 1) + len) % len;
+            renderMessages();
+          }
+          return;
+        }
+        const nextBtn = e.target.closest('[data-chat-slide-next]');
+        if (nextBtn) {
+          const idx = Number(nextBtn.getAttribute('data-chat-slide-next'));
+          const m = (conversationsByClient[activeClientId] || [])[idx];
+          const len = m?.stagedDraft?.carousel_slides?.length || 0;
+          if (m && len > 1) {
+            m._slideIdx = (Number(m._slideIdx || 0) + 1) % len;
+            renderMessages();
+          }
+          return;
+        }
+        const setBtn = e.target.closest('[data-chat-slide-set]');
+        if (setBtn) {
+          const parts = setBtn.getAttribute('data-chat-slide-set').split(':');
+          const m = (conversationsByClient[activeClientId] || [])[Number(parts[0])];
+          if (m) {
+            m._slideIdx = Number(parts[1]) || 0;
+            renderMessages();
+          }
+          return;
+        }
+        const dispBtn = e.target.closest('[data-dispatch-staged]');
+        if (dispBtn) {
+          const idx = Number(dispBtn.getAttribute('data-dispatch-staged'));
+          const m = (conversationsByClient[activeClientId] || [])[idx];
+          const sid = activeSessionByClient[activeClientId];
+          if (!m || !sid) return;
+          dispBtn.disabled = true;
+          dispBtn.textContent = 'Sending...';
+          try {
+            const res = await fetch('/api/ai/staged/dispatch', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ session_id: sid, message_id: m.id || undefined })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              showChatToast(data.error || 'Could not send to Approvals.');
+              dispBtn.disabled = false;
+              dispBtn.textContent = 'Send to Approvals';
+              return;
+            }
+            m.stagedDraftStatus = 'dispatched';
+            m.stagedApprovalId = data.approval_id;
+            renderMessages();
+            loadPersistedHistoryForClient(activeClientId);
+            showChatToast('✓ Sent to Approvals (' + data.approval_id + ')!');
+          } catch (_) {
+            showChatToast('Network error dispatching draft.');
+            dispBtn.disabled = false;
+          }
+        }
+      });
 
       function updateClientHeader() {
         const client = CLIENTS[activeClientId];
@@ -1006,9 +1138,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           data.sessions.forEach(function (sess) {
             const mappedMsgs = (sess.messages || []).map(function (m) {
               if (m.role === 'user') {
-                return { role: 'user', text: escapeAssistantHtml(m.content), rawText: m.content };
+                return { id: m.id, role: 'user', text: escapeAssistantHtml(m.content), rawText: m.content };
               }
-              return { role: 'assistant', rawText: m.content, html: renderAssistantMarkdown(m.content) };
+              return {
+                id: m.id,
+                role: 'assistant',
+                rawText: m.content,
+                html: renderAssistantMarkdown(m.content),
+                stagedDraft: m.staged_draft || null,
+                stagedDraftStatus: m.staged_draft_status || null,
+                stagedApprovalId: m.staged_approval_id || null,
+                _slideIdx: 0
+              };
             });
             archivedThreadsByClient[clientId][sess.session_id] = mappedMsgs;
 
@@ -1101,8 +1242,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           if (res.status === 401 || res.status === 403) {
             pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">Please sign in via <a href="InternalTeamLogin.html" class="text-light-primary underline">Internal Team Login</a> to query live client records.</p>';
           } else if (res.ok && data.ok) {
+            pendingMsg.id = data.message_id || null;
             pendingMsg.rawText = String(data.reply || '');
             pendingMsg.html = renderAssistantMarkdown(data.reply);
+            if (data.stagedDraft) {
+              // Mark any earlier staging cards in this open chat as superseded
+              convo.forEach(function (prev) {
+                if (prev !== pendingMsg && prev.stagedDraftStatus === 'staging') {
+                  prev.stagedDraftStatus = 'superseded';
+                }
+              });
+              pendingMsg.stagedDraft = data.stagedDraft;
+              pendingMsg.stagedDraftStatus = data.stagedDraftStatus || 'staging';
+              pendingMsg.stagedApprovalId = data.approvalId || null;
+              pendingMsg._slideIdx = 0;
+            }
+            if (data.dispatchedMessageId && data.approvalId) {
+              convo.forEach(function (prev) {
+                if (prev.stagedDraftStatus === 'staging') {
+                  prev.stagedDraftStatus = 'dispatched';
+                  prev.stagedApprovalId = data.approvalId;
+                }
+              });
+            }
             if (data.session_id) {
               const targetCid = data.client_id && CLIENTS[data.client_id] ? data.client_id : activeClientId;
               if (targetCid !== activeClientId) {

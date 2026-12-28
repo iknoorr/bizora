@@ -16,6 +16,7 @@ import {
   type SocialChannel
 } from "../ai/social-chain.js";
 import { listNotificationsForRole } from "../services/notifications.js";
+import { createDraftAndApproval, type CarouselSlide, type DeliverableType } from "../services/approval-engine.js";
 
 type AuthedReq = FastifyRequest & { sessionUser?: SessionUser };
 
@@ -631,9 +632,24 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
       }
 
       // PRD §11 Universal Orchestrator Routing (works identically for ALL clients, typos & follow-ups!):
+      // Drafts stay staged IN CHAT until the user explicitly asks to send to Approvals (prevents approval spam on every tweak!).
+      const existingStagedMsg = await db.collection(COLLECTIONS.agentMessages).findOne(
+        {
+          session_id: chatSessionId,
+          staged_draft: { $ne: null },
+          staged_draft_status: "staging"
+        },
+        { sort: { created_at: -1 } }
+      );
+      const existingStagedDraft = (existingStagedMsg?.staged_draft as Record<string, unknown> | undefined) || null;
+
       const CAROUSEL_FUZZY = /\bc[a-z]{0,2}r[a-z]{0,2}[ou][a-z]{0,2}s[ae]l[s]?\b/i;
+      const explicitlyWantsSendToApproval =
+        /\b(send|submit|push|move|dispatch|put|add)\b.{0,35}\b(approval|approvals|queue|review)\b|\b(looks\s+good.*send|send\s+(it|this|that)\s+now|dispatch\s+(it|this|that)|approve\s+and\s+send)\b/i.test(
+          message
+        );
       const hasActionVerb =
-        /\b(build|create|write|draft|generate|design|make|making|launch|update|refresh|edit|plan|planning|prepare|send|schedule|dispatch|publish|post|revamp|redesign|develop|setup|set\s+up|craft|run|do|submit)\b/i.test(
+        /\b(build|create|write|draft|generate|design|make|making|launch|update|refresh|edit|plan|planning|prepare|send|schedule|dispatch|publish|post|revamp|redesign|develop|setup|set\s+up|craft|run|do|submit|change|tweak|modify|rewrite|replace)\b/i.test(
           message
         );
       const hasWebsiteNoun =
@@ -642,43 +658,135 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         );
       const hasSocialNoun =
         CAROUSEL_FUZZY.test(message) ||
-        /\b(instagram|insta|facebook|whatsapp|youtube|linkedin|pinterest|reel|reels|story|stories|social\s*post|post|caption|creative)\b/i.test(
+        /\b(instagram|insta|facebook|whatsapp|youtube|linkedin|pinterest|reel|reels|story|stories|social\s*post|post|caption|creative|slide|slides|headline)\b/i.test(
           message
         );
       const isApprovalFollowUp =
-        /\b(approve\s+your\s+direction|move\s+ahead|go\s+ahead|yes\s+proceed|send\s+(it|this|that|in)?\s*(for|to|in)?\s*approval|submit\s*(it|this|that)?\s*(for|to)?\s*approval|generate\s+it|do\s+it)\b/i.test(
-          message
-        );
-      const historyMentionsWebsite =
-        /\b(website|web\s*site|storefront|landing\s*page)\b/i.test(recentUserHistory);
-      const historyMentionsSocial =
-        CAROUSEL_FUZZY.test(recentAllHistory) ||
-        /\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|reel|post|caption)\b/i.test(recentAllHistory);
+        explicitlyWantsSendToApproval ||
+        /\b(approve\s+your\s+direction|move\s+ahead|go\s+ahead|yes\s+proceed|generate\s+it|do\s+it)\b/i.test(message);
 
       const isPureQuestion =
         /^\s*(what|how\s+many|show|list|tell\s+me|check|status|report|who|why|when)\b/i.test(message) &&
         !hasActionVerb &&
         !isApprovalFollowUp;
 
+      // CASE A: User explicitly says "send it for approval" for a draft already staged in this chat!
+      const isSendingExistingStagedOnly =
+        explicitlyWantsSendToApproval &&
+        Boolean(existingStagedDraft) &&
+        !/\b(build|create|generate|design|make|new)\b/i.test(message);
+
+      if (isSendingExistingStagedOnly && existingStagedDraft && existingStagedMsg) {
+        const targetCid = String(existingStagedDraft.client_id || scopedClientId || "cli_aarav_textiles");
+        const created = await createDraftAndApproval(db, {
+          clientId: targetCid,
+          deliverableType: (String(existingStagedDraft.deliverable_type || "social_post") as DeliverableType),
+          platform: String(existingStagedDraft.platform || "Instagram"),
+          format: String(existingStagedDraft.format || "Instagram Post"),
+          title: String(existingStagedDraft.title || "Draft Deliverable"),
+          caption: String(existingStagedDraft.content || existingStagedDraft.caption || ""),
+          mediaUrl: typeof existingStagedDraft.media_url === "string" ? existingStagedDraft.media_url : undefined,
+          mediaUrls: Array.isArray(existingStagedDraft.media_urls)
+            ? (existingStagedDraft.media_urls as string[])
+            : undefined,
+          carouselSlides: Array.isArray(existingStagedDraft.carousel_slides)
+            ? (existingStagedDraft.carousel_slides as CarouselSlide[])
+            : null,
+          websiteBlueprint: (existingStagedDraft.website_blueprint as Record<string, unknown> | null) || null,
+          scheduledFor: typeof existingStagedDraft.scheduled_for === "string" ? existingStagedDraft.scheduled_for : undefined,
+          roundNo: typeof existingStagedDraft.round_no === "number" ? existingStagedDraft.round_no : undefined,
+          createdBy: `chat:${user.sub}`
+        });
+
+        const aprId = String(created.approval._id);
+        await db.collection(COLLECTIONS.agentMessages).updateOne(
+          { _id: existingStagedMsg._id },
+          { $set: { staged_draft_status: "dispatched", staged_approval_id: aprId } }
+        );
+
+        const confirmReply =
+          `✓ Sent **"${String(existingStagedDraft.title || "your draft")}"** to the Approvals queue (Approval ID: \`${aprId}\`).\n\n` +
+          `Open **Internal Approvals** (or **Client Approvals**) to review, edit, or approve it.`;
+
+        const msgRepo = TenantRepository.forClient(db, targetCid);
+        await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
+          agent_name: "orchestrator",
+          role: "user",
+          content: message,
+          expires_at: null
+        });
+        await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
+          agent_name: "orchestrator",
+          role: "assistant",
+          content: confirmReply,
+          expires_at: null
+        });
+
+        return {
+          ok: true,
+          meta: { is_sample_data: responseIsSampleData },
+          session_id: chatSessionId,
+          client_id: targetCid,
+          matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : targetCid,
+          reply: confirmReply,
+          approvalId: aprId,
+          dispatchedMessageId: String(existingStagedMsg._id)
+        };
+      }
+
+      // CASE B: User wants to tweak/edit the currently staged draft in this chat (stays in chat, ZERO new approvals!)
+      const wantsRefineStagedDraft =
+        Boolean(existingStagedDraft) &&
+        !isPureQuestion &&
+        !explicitlyWantsSendToApproval &&
+        /\b(change|edit|tweak|modify|update|make|replace|rewrite|shorter|longer|add|remove|slide\s*\d|headline|caption|tone|text|instead|different|festive|colors?|background)\b/i.test(
+          message
+        );
+
+      const historyMentionsWebsite =
+        /\b(website|web\s*site|storefront|landing\s*page)\b/i.test(recentUserHistory);
+      const historyMentionsSocial =
+        CAROUSEL_FUZZY.test(recentAllHistory) ||
+        /\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|reel|post|caption)\b/i.test(recentAllHistory);
+
+      const stagedIsWebsite =
+        existingStagedDraft?.deliverable_type === "website" || existingStagedDraft?.deliverable_type === "website_update";
+      const stagedIsSocial = Boolean(existingStagedDraft) && !stagedIsWebsite;
+
       const wantsWebsiteAction =
         Boolean(scopedClientId) &&
         !isPureQuestion &&
-        ((hasActionVerb && hasWebsiteNoun) || (isApprovalFollowUp && historyMentionsWebsite && !hasSocialNoun));
+        ((hasActionVerb && hasWebsiteNoun) ||
+          (wantsRefineStagedDraft && stagedIsWebsite && !hasSocialNoun) ||
+          (isApprovalFollowUp && historyMentionsWebsite && !hasSocialNoun));
       const wantsSocialPostAction =
         Boolean(scopedClientId) &&
         !isPureQuestion &&
-        ((hasActionVerb && hasSocialNoun) || (isApprovalFollowUp && (hasSocialNoun || historyMentionsSocial)));
+        ((hasActionVerb && hasSocialNoun) ||
+          (wantsRefineStagedDraft && stagedIsSocial && !hasWebsiteNoun) ||
+          (isApprovalFollowUp && (hasSocialNoun || historyMentionsSocial)));
 
-      // Only blend recent thread history on genuine short follow-ups ("move ahead", "send for approval")
-      // — never mix an earlier client's question when the user names a new client or gives a full topic!
+      // Blend topic context when refining a staged draft or confirming a direction — never bleed unrelated clients!
       const clientFirstWord = matchedClientDoc
         ? String(matchedClientDoc.display_name || "").toLowerCase().trim().split(/\s+/)[0] || ""
         : "";
       const mentionsClientExplicitly = Boolean(clientFirstWord && lowerMsg.includes(clientFirstWord));
       const effectiveTopic =
-        isApprovalFollowUp && !mentionsClientExplicitly
-          ? `${recentUserHistory ? recentUserHistory.slice(-260) + " — " : ""}${message}`.trim()
-          : message;
+        wantsRefineStagedDraft && existingStagedDraft
+          ? String(existingStagedDraft.title || message)
+          : isApprovalFollowUp && !mentionsClientExplicitly
+            ? `${recentUserHistory ? recentUserHistory.slice(-260) + " — " : ""}${message}`.trim()
+            : message;
+      const revisionNotes =
+        wantsRefineStagedDraft && existingStagedDraft
+          ? `Apply this requested change to the previous draft: ${message}`
+          : undefined;
 
       if ((wantsWebsiteAction || wantsSocialPostAction) && scopedClientId) {
         try {
@@ -686,6 +794,8 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           let anyLiveGemini = false;
           let webApprovalId: unknown = null;
           let socialApprovalId: unknown = null;
+          let latestStagedDraft: Record<string, unknown> | null = null;
+          const shouldAutoDispatchNow = explicitlyWantsSendToApproval;
           const bizNameFallback = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
 
           if (wantsWebsiteAction) {
@@ -695,10 +805,10 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             const webRes = await runWebsiteAgentChain(db, {
               clientId: scopedClientId,
               mode: isUpdate ? "website_update" : "full_website",
-              requestNotes: effectiveTopic,
+              requestNotes: revisionNotes ? `${effectiveTopic}. ${revisionNotes}` : effectiveTopic,
               actorUserId: user.sub,
               actorRole: user.role,
-              autoDispatch: true
+              autoDispatch: shouldAutoDispatchNow
             });
 
             if (!webRes.ok) {
@@ -710,26 +820,44 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
               const pagesSummary = bp.pages
                 .map((p, idx) => `${idx + 1}. ${p.title} (/${p.slug}) — "${p.headline}"`)
                 .join("\n");
-              const gateText =
-                webRes.mode === "full_website"
-                  ? `Sent to Founder Website Review Gate (Round ${webRes.round_no}/${webRes.max_rounds}) — Approval ID: ${String(webApprovalId || "")}. Once Founder approves, it automatically unlocks for Client Owner final approval.`
-                  : `Sent to Handler & Client Owner together (${webRes.updates_used_this_month}/${webRes.updates_limit_per_month} monthly updates) — Approval ID: ${String(webApprovalId || "")}.`;
+
+              if (!shouldAutoDispatchNow) {
+                latestStagedDraft = {
+                  client_id: scopedClientId,
+                  deliverable_type: webRes.mode === "full_website" ? "website" : "website_update",
+                  platform: "Website",
+                  format: webRes.mode === "full_website" ? `${bp.pages.length}-Page Website` : "Website Update",
+                  title: webRes.title,
+                  content: webRes.summary_caption,
+                  media_url: bp.hero_image_url || null,
+                  round_no: webRes.round_no,
+                  website_blueprint: bp
+                };
+              }
+
+              const gateText = shouldAutoDispatchNow
+                ? webRes.mode === "full_website"
+                  ? `Sent to Founder Website Review Gate (Round ${webRes.round_no}/${webRes.max_rounds}) — Approval ID: ${String(webApprovalId || "")}.`
+                  : `Sent to Handler & Client Owner together — Approval ID: ${String(webApprovalId || "")}.`
+                : `Staged in Chat (NOT sent to Approvals yet). Ask for any page/copy tweaks right here, or say "send for approval" / click Send to Approvals when ready.`;
 
               sections.push(
-                `1) Website Plan & Blueprint Built — "${webRes.title}" (${bp.plan_website_scope}):\n` +
+                `${wantsSocialPostAction ? "1) " : ""}Website Plan & Blueprint — "${webRes.title}" (${bp.plan_website_scope}):\n` +
                   `• Tagline: "${bp.tagline}"\n` +
                   `• Pages (${bp.pages.length}):\n${pagesSummary}\n` +
                   `• Live MongoDB Catalogue: ${bp.catalogue.length} exact product(s) synced (original photos preserved).\n` +
-                  `• Approval Status: ${gateText}`
+                  `• Status: ${gateText}`
               );
             }
           }
 
           if (wantsSocialPostAction) {
-            const combinedForPlatform = `${message} ${recentUserHistory}`;
+            const combinedForPlatform = `${message} ${existingStagedDraft?.platform || ""} ${existingStagedDraft?.format || ""} ${recentUserHistory}`;
             const platformMatch = combinedForPlatform.match(/\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest)\b/i);
             const platform: SocialChannel = normalizeSocialChannel(platformMatch?.[1] || "instagram") || "instagram";
-            const isCarousel = CAROUSEL_FUZZY.test(combinedForPlatform);
+            const isCarousel =
+              CAROUSEL_FUZZY.test(combinedForPlatform) ||
+              Boolean(existingStagedDraft && Array.isArray(existingStagedDraft.carousel_slides));
 
             const enq = await enqueueSocialJob(db, {
               clientId: scopedClientId,
@@ -738,7 +866,8 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
               platform,
               format: isCarousel ? `${channelDisplayName(platform)} Carousel` : undefined,
               topic: effectiveTopic,
-              autoDispatch: true
+              notes: revisionNotes,
+              autoDispatch: shouldAutoDispatchNow
             });
 
             if (!enq.ok) {
@@ -756,25 +885,54 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
                 const draftObj = (socRes.draft as Record<string, unknown> | null) || {};
                 const captionText = String(draftObj.content || "");
                 const slidesArr = Array.isArray(draftObj.carousel_slides)
-                  ? (draftObj.carousel_slides as Array<{ slide_no: number; headline: string; body: string }>)
+                  ? (draftObj.carousel_slides as Array<{ slide_no: number; headline: string; body: string; image_url: string }>)
                   : [];
+
+                if (!shouldAutoDispatchNow) {
+                  latestStagedDraft = {
+                    client_id: scopedClientId,
+                    deliverable_type: "social_post",
+                    platform: String(draftObj.platform || channelDisplayName(platform)),
+                    format: String(draftObj.format || (isCarousel ? `${channelDisplayName(platform)} Carousel (4 Slides)` : `${channelDisplayName(platform)} Post`)),
+                    title: String(draftObj.title || effectiveTopic),
+                    content: captionText,
+                    media_url: String(draftObj.media_url || (Array.isArray(draftObj.media_urls) ? draftObj.media_urls[0] : "") || ""),
+                    media_urls: Array.isArray(draftObj.media_urls) ? draftObj.media_urls : (draftObj.media_url ? [draftObj.media_url] : []),
+                    carousel_slides: slidesArr.length > 0 ? slidesArr : null,
+                    scheduled_for: draftObj.scheduled_for || null
+                  };
+                }
+
+                const headerStatus = shouldAutoDispatchNow
+                  ? `Sent to Approvals — Approval ID: ${String(socialApprovalId || "")}`
+                  : `Draft Preview in Chat — NOT sent to Approvals yet`;
                 const slidesMarkdown =
                   slidesArr.length > 1
-                    ? `\n\n**${slidesArr.length} Visual Carousel Slides Generated (Cloudflare FLUX.1):**\n` +
+                    ? `\n\n**${slidesArr.length} Designed Carousel Slides (Text Overlaid Directly on FLUX.1 Visuals):**\n` +
                       slidesArr.map((s) => `- **Slide ${s.slide_no} — ${s.headline}:** ${s.body}`).join("\n") +
-                      "\n\n**Post Caption & Hashtags:**\n"
+                      "\n\n**Ready-to-Post Caption & Hashtags:**\n"
                     : "\n\n";
                 sections.push(
-                  `${wantsWebsiteAction ? "2) " : ""}Ready-to-Post ${channelDisplayName(platform)} ${isCarousel ? `Carousel (${slidesArr.length || 4} Slides)` : "Post"} for ${bizNameFallback} (Approval ID: ${String(socialApprovalId || "")}):` +
+                  `${wantsWebsiteAction ? "2) " : ""}${channelDisplayName(platform)} ${isCarousel ? `Carousel (${slidesArr.length || 4} Slides)` : "Post"} for ${bizNameFallback} (${headerStatus}):` +
                     `${slidesMarkdown}${captionText}`
                 );
               }
             }
           }
 
-          const replyText =
-            sections.join("\n\n---\n\n") +
-            `\n\nOpen Internal Approvals to preview, edit, or approve these deliverables.`;
+          const footerNote = shouldAutoDispatchNow
+            ? `\n\nOpen **Internal Approvals** to review, edit, or approve these deliverables.`
+            : `\n\n**Next Step:** Review the preview card below — tell me any edits you want right here in chat (e.g. *"change slide 2 headline"* or *"make caption shorter"*), or say **"send for approval"** / click **Send to Approvals** when you're ready!`;
+
+          const replyText = sections.join("\n\n---\n\n") + footerNote;
+
+          // Supersede any older staging draft in this same session so only the latest refined draft is active
+          if (latestStagedDraft && existingStagedMsg) {
+            await db.collection(COLLECTIONS.agentMessages).updateOne(
+              { _id: existingStagedMsg._id },
+              { $set: { staged_draft_status: "superseded" } }
+            );
+          }
 
           const msgRepo = TenantRepository.forClient(db, scopedClientId);
           await msgRepo.insertOne(COLLECTIONS.agentMessages, {
@@ -786,13 +944,16 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             content: message,
             expires_at: null
           });
-          await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          const insertedAsst = await msgRepo.insertOne(COLLECTIONS.agentMessages, {
             session_id: chatSessionId,
             user_id: user.sub,
             user_role: user.role,
             agent_name: "orchestrator",
             role: "assistant",
             content: replyText,
+            staged_draft: latestStagedDraft,
+            staged_draft_status: latestStagedDraft ? "staging" : null,
+            staged_approval_id: (webApprovalId || socialApprovalId || null) as string | null,
             expires_at: null
           });
 
@@ -800,9 +961,12 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             ok: true,
             meta: { is_sample_data: responseIsSampleData },
             session_id: chatSessionId,
+            message_id: String(insertedAsst.insertedId),
             client_id: scopedClientId,
             matchedEntity: bizNameFallback,
             reply: replyText,
+            stagedDraft: latestStagedDraft,
+            stagedDraftStatus: latestStagedDraft ? "staging" : null,
             executionMode: anyLiveGemini ? "gemini_live" : "prototype_stub",
             approvalId: webApprovalId || socialApprovalId
           };
@@ -920,7 +1084,15 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           client_id: string;
           title: string;
           updated_at: string;
-          messages: Array<{ role: "user" | "assistant"; content: string; created_at: string }>;
+          messages: Array<{
+            id: string;
+            role: "user" | "assistant";
+            content: string;
+            created_at: string;
+            staged_draft?: Record<string, unknown> | null;
+            staged_draft_status?: string | null;
+            staged_approval_id?: string | null;
+          }>;
         }
       >();
 
@@ -946,7 +1118,15 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           entry.title = content.trim().length > 44 ? content.trim().slice(0, 44) + "…" : content.trim();
         }
         entry.updated_at = createdAt;
-        entry.messages.push({ role, content, created_at: createdAt });
+        entry.messages.push({
+          id: String(d._id),
+          role,
+          content,
+          created_at: createdAt,
+          staged_draft: (d.staged_draft as Record<string, unknown> | null) || null,
+          staged_draft_status: typeof d.staged_draft_status === "string" ? d.staged_draft_status : null,
+          staged_approval_id: typeof d.staged_approval_id === "string" ? d.staged_approval_id : null
+        });
       }
 
       const sessions = Array.from(bySession.values())
@@ -955,6 +1135,65 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         .slice(0, 30);
 
       return { ok: true, sessions };
+    }
+  );
+
+  // 5c. Dispatch a staged chat draft into Approvals ONLY when the user explicitly clicks "Send to Approvals"
+  app.post(
+    "/api/ai/staged/dispatch",
+    { preHandler: requireAuth(["founder", "handler", "client_owner"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const body = (req.body || {}) as { session_id?: string; message_id?: string };
+      const sessionId = String(body.session_id || "").trim();
+      if (!sessionId) return reply.status(400).send({ ok: false, error: "Missing session_id." });
+
+      const query: Record<string, unknown> = {
+        session_id: sessionId,
+        staged_draft: { $ne: null },
+        staged_draft_status: "staging"
+      };
+      if (user.role !== "founder" && user.role !== "handler") {
+        query.client_id = user.clientId;
+      }
+
+      const msgDoc = await db.collection(COLLECTIONS.agentMessages).findOne(query, { sort: { created_at: -1 } });
+      if (!msgDoc || !msgDoc.staged_draft) {
+        return reply.status(404).send({ ok: false, error: "No pending staged draft found in this chat (it may already have been sent)." });
+      }
+
+      const sd = msgDoc.staged_draft as Record<string, unknown>;
+      const targetCid = String(sd.client_id || msgDoc.client_id || user.clientId || "cli_aarav_textiles");
+      const created = await createDraftAndApproval(db, {
+        clientId: targetCid,
+        deliverableType: (String(sd.deliverable_type || "social_post") as DeliverableType),
+        platform: String(sd.platform || "Instagram"),
+        format: String(sd.format || "Instagram Post"),
+        title: String(sd.title || "Draft Deliverable"),
+        caption: String(sd.content || sd.caption || ""),
+        mediaUrl: typeof sd.media_url === "string" ? sd.media_url : undefined,
+        mediaUrls: Array.isArray(sd.media_urls) ? (sd.media_urls as string[]) : undefined,
+        carouselSlides: Array.isArray(sd.carousel_slides) ? (sd.carousel_slides as CarouselSlide[]) : null,
+        websiteBlueprint: (sd.website_blueprint as Record<string, unknown> | null) || null,
+        scheduledFor: typeof sd.scheduled_for === "string" ? sd.scheduled_for : undefined,
+        roundNo: typeof sd.round_no === "number" ? sd.round_no : undefined,
+        createdBy: `chat:${user.sub}`
+      });
+
+      const aprId = String(created.approval._id);
+      await db.collection(COLLECTIONS.agentMessages).updateOne(
+        { _id: msgDoc._id },
+        { $set: { staged_draft_status: "dispatched", staged_approval_id: aprId } }
+      );
+
+      return {
+        ok: true,
+        approval_id: aprId,
+        draft_id: String(created.draft._id),
+        client_id: targetCid
+      };
     }
   );
 

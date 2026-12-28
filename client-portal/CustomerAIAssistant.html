@@ -721,7 +721,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       thread.innerHTML = '';
       conv.messages.forEach(m => {
         if (m.role === 'user') appendUserBubble(m.text, m.time);
-        else appendAIBubble(m.topic || null, m.text || m.customText || '', m.time);
+        else appendAIBubble(m.topic || null, m.text || m.customText || '', m.time, {
+          stagedDraft: m.stagedDraft || null,
+          stagedDraftStatus: m.stagedDraftStatus || null,
+          stagedApprovalId: m.stagedApprovalId || null,
+          sessionId: conv.id
+        });
       });
       renderHistoryList();
       scrollChatToBottom();
@@ -746,6 +751,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             messages: (s.messages || []).map((m) => ({
               role: m.role === 'user' ? 'user' : 'ai',
               text: m.content,
+              stagedDraft: m.staged_draft || null,
+              stagedDraftStatus: m.staged_draft_status || null,
+              stagedApprovalId: m.staged_approval_id || null,
               time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
             }))
           };
@@ -1152,10 +1160,71 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       thread.appendChild(div);
     }
 
-    function appendAIBubble(topic, customText, time) {
+    function buildClientStagedHtml(stagedDraft, stagedStatus, stagedApprovalId, convId) {
+      if (!stagedDraft) return '';
+      const slides = Array.isArray(stagedDraft.carousel_slides) && stagedDraft.carousel_slides.length > 0 ? stagedDraft.carousel_slides : null;
+      const heroImg = slides ? slides[0].image_url : (stagedDraft.media_url || '');
+      const cardId = 'cli-staged-' + Math.random().toString(36).slice(2, 9);
+      const isDispatched = stagedStatus === 'dispatched';
+      const isSuperseded = stagedStatus === 'superseded';
+
+      const thumbsHtml = slides
+        ? `<div class="grid grid-cols-4 gap-1.5 max-w-sm mt-2">${slides.map((sl, idx) =>
+            `<button type="button" onclick="const im=document.getElementById('${cardId}-img');if(im)im.src=this.dataset.src;" data-src="${escapeHtml(sl.image_url)}" class="rounded overflow-hidden border border-light-outline-variant hover:border-light-primary"><img src="${escapeHtml(sl.image_url)}" alt="Slide ${idx + 1}" class="w-full aspect-square object-cover"></button>`
+          ).join('')}</div>`
+        : '';
+
+      const actionBtn = isDispatched
+        ? `<a href="Approvals.html" class="px-3 py-1.5 rounded bg-success-container text-on-success-container font-label text-label-sm">✓ Sent to Approvals (${escapeHtml(stagedApprovalId || 'Open')}) →</a>`
+        : isSuperseded
+          ? `<span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">Updated below</span>`
+          : `<button type="button" onclick="dispatchClientStagedDraft(this, '${escapeHtml(convId || '')}')" class="px-3.5 py-1.5 rounded bg-light-primary hover:bg-light-primary-container text-white font-label text-label-sm">✓ Send to Approvals</button>`;
+
+      return `
+        <div class="mt-2 p-3 rounded-lg border border-light-outline-variant bg-light-surface flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]">${isDispatched ? 'Sent to Approvals' : 'Draft in Chat • Not in Approvals yet'}</span>
+            ${actionBtn}
+          </div>
+          ${heroImg ? `<img id="${cardId}-img" src="${escapeHtml(heroImg)}" alt="Draft Slide" class="w-full max-w-sm aspect-square object-cover rounded-lg border border-light-outline-variant">` : ''}
+          ${thumbsHtml}
+        </div>
+      `;
+    }
+
+    async function dispatchClientStagedDraft(btn, sid) {
+      const targetSid = sid || activeConversationId;
+      if (!targetSid) return;
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/ai/staged/dispatch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: targetSid })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'Could not send to Approvals.');
+          btn.disabled = false;
+          btn.textContent = '✓ Send to Approvals';
+          return;
+        }
+        btn.outerHTML = `<a href="Approvals.html" class="px-3 py-1.5 rounded bg-success-container text-on-success-container font-label text-label-sm">✓ Sent to Approvals (${escapeHtml(data.approval_id)}) →</a>`;
+        showToast('Sent to Approvals (' + data.approval_id + ')!');
+      } catch (_) {
+        showToast('Network error sending draft.');
+        btn.disabled = false;
+      }
+    }
+
+    function appendAIBubble(topic, customText, time, stagedMeta) {
       const thread = document.getElementById('dynamic-chat-thread');
       const div = document.createElement('div');
       div.className = 'flex items-start gap-gutter-md';
+      const stagedHtml = stagedMeta && stagedMeta.stagedDraft
+        ? buildClientStagedHtml(stagedMeta.stagedDraft, stagedMeta.stagedDraftStatus, stagedMeta.stagedApprovalId, stagedMeta.sessionId)
+        : '';
       div.innerHTML = `
         <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center shrink-0 shadow-sm">
           <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
@@ -1166,6 +1235,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="font-body text-body-sm text-light-on-surface-variant">${time || getCurrentTime()}</span>
           </div>
           ${customText ? renderClientMarkdown(customText) : buildResponseHTML(topic)}
+          ${stagedHtml}
         </div>
       `;
       thread.appendChild(div);
@@ -1194,6 +1264,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       let replyText = '';
       let returnedSessionId = activeConversationId;
+      let returnedStagedDraft = null;
+      let returnedStagedStatus = null;
+      let returnedApprovalId = null;
       try {
         const res = await fetch('/api/ai/chat', {
           method: 'POST',
@@ -1212,6 +1285,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         } else if (res.ok && data.ok) {
           replyText = data.reply;
           if (data.session_id) returnedSessionId = data.session_id;
+          returnedStagedDraft = data.stagedDraft || null;
+          returnedStagedStatus = data.stagedDraftStatus || null;
+          returnedApprovalId = data.approvalId || null;
         } else {
           replyText = data.error || 'Unable to query live business data right now.';
         }
@@ -1221,25 +1297,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       typing.hidden = true;
       const replyTime = getCurrentTime();
-      appendAIBubble(null, replyText, replyTime);
+      const targetSid = activeConversationId || returnedSessionId || ('sess_' + Date.now());
+      appendAIBubble(null, replyText, replyTime, {
+        stagedDraft: returnedStagedDraft,
+        stagedDraftStatus: returnedStagedStatus,
+        stagedApprovalId: returnedApprovalId,
+        sessionId: targetSid
+      });
       scrollChatToBottom();
 
       if (!activeConversationId) {
-        activeConversationId = returnedSessionId || ('sess_' + Date.now());
+        activeConversationId = targetSid;
         conversations.unshift({
           id: activeConversationId,
           title: clean.length > 36 ? clean.slice(0, 36) + '...' : clean,
           date: 'Today',
           messages: [
             { role: 'user', text: clean, time },
-            { role: 'ai', text: replyText, time: replyTime }
+            { role: 'ai', text: replyText, time: replyTime, stagedDraft: returnedStagedDraft, stagedDraftStatus: returnedStagedStatus, stagedApprovalId: returnedApprovalId }
           ]
         });
       } else {
         const conv = conversations.find(c => c.id === activeConversationId);
         if (conv) {
           conv.messages.push({ role: 'user', text: clean, time });
-          conv.messages.push({ role: 'ai', text: replyText, time: replyTime });
+          conv.messages.push({ role: 'ai', text: replyText, time: replyTime, stagedDraft: returnedStagedDraft, stagedDraftStatus: returnedStagedStatus, stagedApprovalId: returnedApprovalId });
         }
       }
       renderHistoryList();

@@ -7,7 +7,7 @@ import type { RouteKey } from "./model-router.js";
 import { searchScopedRag } from "./context-generator.js";
 import { createDraftAndApproval, type CarouselSlide } from "../services/approval-engine.js";
 import { createNotification } from "../services/notifications.js";
-import { generateFluxImage } from "./image-maker.js";
+import { composeCarouselSlideImage, generateFluxImage } from "./image-maker.js";
 
 export type SocialChannel = "instagram" | "facebook" | "whatsapp" | "youtube" | "linkedin" | "pinterest";
 
@@ -679,34 +679,50 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
     let finalCarouselSlides: CarouselSlide[] | null = null;
 
     if (isCarousel && parsedCarouselPlan.length > 0) {
+      const totalSlides = parsedCarouselPlan.length;
       const generatedSlides = await Promise.all(
         parsedCarouselPlan.map(async (slide, idx) => {
-          // Preserve real uploaded SKU photo on Slide 3 if available (PRD §8)
+          // Preserve real uploaded SKU photo on Slide 3 if available (PRD §8), otherwise generate distinct FLUX.1 backdrop
+          let rawPhoto = fallbackAsset;
+          let usageId = "";
+          let generated = false;
+
           if (idx === 2 && uploadedProductPhoto) {
-            return {
-              slide_no: slide.slide_no,
-              headline: slide.headline,
-              body: slide.body,
-              image_url: uploadedProductPhoto,
-              visual_prompt: slide.visual_prompt
-            };
+            rawPhoto = uploadedProductPhoto;
+          } else {
+            const slidePrompt =
+              `${slide.visual_prompt}. Warm minimal editorial commercial photography for Indian boutique "${bizName}", clean upper composition leaving breathing room at bottom for typography, soft natural lighting, cohesive cream and terracotta aesthetic, zero text or watermarks.`;
+            const fluxRes = await generateFluxImage(db, {
+              clientId,
+              jobId,
+              agentName: platform,
+              prompt: slidePrompt
+            });
+            if (fluxRes.generated && fluxRes.imageUrl) {
+              rawPhoto = fluxRes.imageUrl;
+              usageId = fluxRes.usageId || "";
+              generated = true;
+            }
           }
-          const slidePrompt =
-            `${slide.visual_prompt}. Warm minimal editorial commercial photography for Indian boutique "${bizName}", soft natural lighting, cohesive cream and terracotta aesthetic, zero text or watermarks.`;
-          const fluxRes = await generateFluxImage(db, {
-            clientId,
-            jobId,
-            agentName: platform,
-            prompt: slidePrompt
+
+          // Composite crisp Instagram Carousel typography (Brand badge, Slide 01/04, Headline, Copy & Swipe CTA) ONTO the image!
+          const designedSlideImage = composeCarouselSlideImage({
+            backgroundDataUrl: rawPhoto,
+            brandName: bizName,
+            slideNo: slide.slide_no,
+            totalSlides,
+            headline: slide.headline,
+            body: slide.body
           });
+
           return {
             slide_no: slide.slide_no,
             headline: slide.headline,
             body: slide.body,
-            image_url: fluxRes.generated && fluxRes.imageUrl ? fluxRes.imageUrl : fallbackAsset,
+            image_url: designedSlideImage,
             visual_prompt: slide.visual_prompt,
-            _usageId: fluxRes.usageId || "",
-            _generated: fluxRes.generated
+            _usageId: usageId,
+            _generated: generated
           };
         })
       );
@@ -720,13 +736,13 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
       }));
       finalMediaUrls = finalCarouselSlides.map((s) => s.image_url);
       finalMediaUrl = finalMediaUrls[0] || fallbackAsset;
-      const genCount = generatedSlides.filter((s) => "_generated" in s && s._generated).length;
+      const genCount = generatedSlides.filter((s) => s._generated).length;
       trace.push({
         agent: "image_maker",
         routeKey: "image_gen",
-        model: "flux-1-schnell",
-        summary: `Generated ${genCount}/${finalCarouselSlides.length} distinct FLUX.1 carousel slide visuals in parallel.`,
-        usageId: String((generatedSlides[0] as { _usageId?: string })?._usageId || "")
+        model: "flux-1-schnell + editorial-text-overlay",
+        summary: `Generated ${genCount}/${finalCarouselSlides.length} designed FLUX.1 carousel slides with typography overlaid directly on every slide.`,
+        usageId: String(generatedSlides.find((s) => s._usageId)?._usageId || "")
       });
     } else if (!uploadedProductPhoto) {
       const fluxPrompt =
