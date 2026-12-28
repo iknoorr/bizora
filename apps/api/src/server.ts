@@ -14,6 +14,7 @@ import { registerBillingRoutes } from "./routes/billing.js";
 import { registerSampleDataRoutes } from "./routes/sample-data.js";
 import { registerApprovalRoutes } from "./routes/approvals.js";
 import { registerWhatsAppRoutes } from "./routes/whatsapp.js";
+import { registerEmailRoutes } from "./routes/email.js";
 import { registerSocialChainRoutes } from "./routes/social-chain.js";
 import { registerConnectorRoutes } from "./routes/connectors.js";
 import { processDailySocialTimers } from "./services/approval-engine.js";
@@ -74,6 +75,7 @@ export async function buildServer(options?: { serverless?: boolean }): Promise<F
         mongodb: config.status.mongodbConfigured ? "configured" : "pending_env",
         jwt: config.status.jwtConfigured ? "configured" : "pending_env",
         gemini: config.status.geminiConfigured ? "configured" : "pending_env",
+        email: config.status.emailConfigured ? "configured" : "pending_env",
         cloudflareWorkersAi: config.status.cloudflareConfigured ? "configured" : "pending_env"
       }
     };
@@ -149,6 +151,7 @@ export async function buildServer(options?: { serverless?: boolean }): Promise<F
   await registerSampleDataRoutes(app);
   await registerApprovalRoutes(app);
   await registerWhatsAppRoutes(app);
+  await registerEmailRoutes(app);
   await registerSocialChainRoutes(app);
   await registerConnectorRoutes(app);
 

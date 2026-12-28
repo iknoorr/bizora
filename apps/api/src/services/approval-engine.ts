@@ -3,6 +3,7 @@ import type { Db } from "mongodb";
 import { COLLECTIONS, type Role } from "@bizora/shared";
 import { createNotification } from "./notifications.js";
 import { sendWhatsAppApprovalMessage } from "./whatsapp-approvals.js";
+import { sendApprovalEmail } from "./email-approvals.js";
 
 export type DeliverableType =
   | "social_post"
@@ -183,6 +184,16 @@ export async function createDraftAndApproval(db: Db, input: CreateDraftApprovalI
         title: `Approval Needed: ${input.title}`,
         body: `${input.platform} (${input.format})\n"${input.caption.slice(0, 220)}"\n\nReply APPROVE to publish or REJECT <your feedback> to request changes.`,
         dedupeKey: `wa_sent_client:${approvalId}`
+      }),
+      sendApprovalEmail(db, {
+        clientId: input.clientId,
+        approvalId,
+        recipientRole: "client_owner",
+        messageType: "approval_request",
+        platform: input.platform,
+        title: `Approval Needed: ${input.title}`,
+        body: `${input.platform} • ${input.format}\n\n${input.caption}\n\nClick "Approve & Publish" or "Request Changes" below.`,
+        dedupeKey: `eml_sent_client:${approvalId}`
       })
     ]);
   } else if (ruleType === "website") {
@@ -297,6 +308,16 @@ async function finalizeAsPublished(
       title: `Published: ${String(draft?.title || "Deliverable")}`,
       body: `Your ${String(draft?.platform || "social")} post is now approved and published.`,
       dedupeKey: `wa_pub:${approvalId}`
+    }),
+    sendApprovalEmail(db, {
+      clientId,
+      approvalId,
+      recipientRole: "client_owner",
+      messageType: "published_notice",
+      platform: String(draft?.platform || "Social"),
+      title: `Published: ${String(draft?.title || "Deliverable")}`,
+      body: `Great news! Your ${String(draft?.platform || "social")} post "${String(draft?.title || "Deliverable")}" is now approved and marked Published.`,
+      dedupeKey: `eml_pub:${approvalId}`
     })
   ]);
 }
@@ -377,6 +398,17 @@ async function finalizeAsStopped(
         ? `We have stopped publishing and saved your feedback: "${comment}".`
         : `Publishing was stopped as requested. Our team will revise the draft.`,
       dedupeKey: `wa_stop:${approvalId}`
+    }),
+    sendApprovalEmail(db, {
+      clientId,
+      approvalId,
+      recipientRole: "client_owner",
+      messageType: "stopped_notice",
+      title: `Post Stopped — Revisions Requested`,
+      body: comment
+        ? `We have stopped publishing and saved your feedback for our team: "${comment}".`
+        : `Publishing was stopped as requested. Our team will revise the draft and resend it for your approval.`,
+      dedupeKey: `eml_stop:${approvalId}`
     })
   ]);
 }
@@ -559,6 +591,15 @@ export async function recordApprovalDecision(
           title: `Handler Reminder (30m Window)`,
           body: `Client approved post ${params.approvalId}. Approve or stop within 30 minutes before auto-publish.`,
           dedupeKey: `wa_rem_handler:${params.approvalId}`
+        }),
+        sendApprovalEmail(db, {
+          clientId: String(updated.client_id),
+          approvalId: params.approvalId,
+          recipientRole: "handler",
+          messageType: "handler_reminder_30m",
+          title: `Handler Reminder (30-Min Auto-Publish Window)`,
+          body: `The Client Owner approved post ${params.approvalId}. Please approve or request changes within 30 minutes before it auto-publishes.`,
+          dedupeKey: `eml_rem_handler:${params.approvalId}`
         })
       ]);
       await db.collection(COLLECTIONS.events).insertOne({
@@ -681,6 +722,17 @@ export async function processDailySocialTimers(
               ? `Your Bizora Handler has approved this post. Reply APPROVE or REJECT <reason> within 1 hour (otherwise it will publish automatically).`
               : `Reminder: Please reply APPROVE or REJECT <reason> within 1 hour (otherwise this post will be held).`,
             dedupeKey: `wa_rem_client:${id}`
+          }),
+          sendApprovalEmail(db, {
+            clientId,
+            approvalId: id,
+            recipientRole: "client_owner",
+            messageType: "reminder_3h",
+            title: `3-Hour Reminder: Post Awaiting Your Approval`,
+            body: handlerYes
+              ? `Your Bizora Handler has approved this post. Click Approve or Request Changes within 1 hour (otherwise it will publish automatically).`
+              : `Reminder: Please click Approve or Request Changes within 1 hour (otherwise this post will be held for manual review).`,
+            dedupeKey: `eml_rem_client:${id}`
           })
         ]);
         await db.collection(COLLECTIONS.events).insertOne({

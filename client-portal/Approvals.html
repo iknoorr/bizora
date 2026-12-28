@@ -351,26 +351,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
-      <!-- Feature 4.1b: WhatsApp Approval Delivery & Quick-Reply Preview -->
-      <section aria-label="WhatsApp Approval Alerts" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+      <!-- Feature 4.1b: Email Approval Delivery & 1-Click Action Preview -->
+      <section aria-label="Email Approval Alerts" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
           <div class="flex flex-col gap-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="material-symbols-outlined text-success text-title-lg" aria-hidden="true">chat</span>
-              <h3 class="font-headline text-title-lg text-light-on-surface">WhatsApp Approval Alerts</h3>
-              <span id="wa-mode-pill" class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">WhatsApp Test Mode</span>
+              <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">mail</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface">Email Approval Alerts</h3>
+              <span id="email-mode-pill" class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Email Outbox (Test Mode)</span>
             </div>
-            <p class="font-body text-body-sm text-light-on-surface-variant">Every approval request and 3-hour reminder is automatically sent to your WhatsApp number. You can reply directly from here or on WhatsApp.</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Every approval request, 3-hour reminder, and publish update is emailed to your address below with 1-click Approve &amp; Request Changes buttons.</p>
           </div>
 
-          <form id="wa-number-form" class="flex flex-wrap items-center gap-2 shrink-0">
-            <input id="wa-number-input" type="tel" placeholder="+91 98765 43210" aria-label="Your WhatsApp number" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-body-sm w-48 focus:border-light-primary focus:ring-0">
-            <button type="submit" class="px-3.5 py-2 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md transition-colors">Save WhatsApp</button>
+          <form id="approval-email-form" class="flex flex-wrap items-center gap-2 shrink-0">
+            <input id="approval-email-input" type="email" placeholder="yourname@gmail.com" aria-label="Your approval email address" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-mono text-body-sm w-56 focus:border-light-primary focus:ring-0">
+            <button type="submit" class="px-3.5 py-2 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md transition-colors">Save Email</button>
+            <button id="send-test-email-btn" type="button" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low text-light-on-surface font-label text-label-md transition-colors">Send Test</button>
           </form>
         </div>
 
-        <div id="wa-messages-list" class="flex flex-col gap-2.5">
-          <div class="p-4 rounded bg-light-surface border border-light-outline-variant text-body-sm text-light-on-surface-variant">Loading WhatsApp approval messages...</div>
+        <div id="email-messages-list" class="flex flex-col gap-2.5">
+          <div class="p-4 rounded bg-light-surface border border-light-outline-variant text-body-sm text-light-on-surface-variant">Loading email approval alerts...</div>
         </div>
       </section>
 
@@ -696,7 +697,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               : 'Changes requested — publishing stopped and feedback saved.'
           );
           await loadLiveApprovals();
-          await loadWhatsAppMessages();
+          await loadEmailMessages();
         } catch (_) {
           showToast('Network error submitting approval.');
         }
@@ -766,47 +767,59 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (id) submitDecision(id, 'rejected', note);
       });
 
-      async function loadWhatsAppMessages() {
-        const listEl = document.getElementById('wa-messages-list');
+      async function loadEmailMessages() {
+        const listEl = document.getElementById('email-messages-list');
         if (!listEl) return;
         try {
-          const res = await fetch('/api/whatsapp/messages');
+          const res = await fetch('/api/email/messages');
           if (!res.ok) return;
           const data = await res.json();
           if (!data.ok) return;
 
-          const pill = document.getElementById('wa-mode-pill');
+          const pill = document.getElementById('email-mode-pill');
           if (pill) {
-            pill.textContent = data.deliveryMode === 'meta_cloud_api' ? 'WhatsApp Live (Meta Cloud API)' : 'WhatsApp Test Mode';
+            pill.textContent =
+              data.deliveryMode === 'gmail_smtp'
+                ? 'Email Live (Gmail SMTP)'
+                : data.deliveryMode === 'resend_api'
+                  ? 'Email Live (Resend)'
+                  : 'Email Outbox (Test Mode)';
           }
-          const numInput = document.getElementById('wa-number-input');
-          if (numInput && data.whatsappNumber && !numInput.value) {
-            numInput.value = data.whatsappNumber;
+          const emailInput = document.getElementById('approval-email-input');
+          if (emailInput && data.approvalEmail && !emailInput.value) {
+            emailInput.value = data.approvalEmail;
           }
 
           const msgs = data.messages || [];
           if (!msgs.length) {
-            listEl.innerHTML = '<div class="p-4 rounded bg-light-surface border border-light-outline-variant text-body-sm text-light-on-surface-variant">No WhatsApp approval alerts sent yet. When a new post is dispatched for your approval, the WhatsApp alert will appear here automatically.</div>';
+            listEl.innerHTML = '<div class="p-4 rounded bg-light-surface border border-light-outline-variant text-body-sm text-light-on-surface-variant">No email approval alerts sent yet. When a new post is dispatched for your approval, the email alert (with 1-click Approve &amp; Request Changes buttons) will appear here automatically.</div>';
             return;
           }
 
           listEl.innerHTML = msgs.slice(0, 12).map(function (m) {
             const isInbound = m.direction === 'inbound';
             const linked = socialContentItems.find((x) => x.id === m.approval_id);
-            const canReply = !isInbound && m.approval_id && linked && linked.final_outcome === 'pending' && linked.client_decision === 'pending';
+            const canAct = !isInbound && m.approval_id && linked && linked.final_outcome === 'pending' && linked.client_decision === 'pending';
 
-            const actions = canReply
+            const actions = canAct
               ? '<div class="flex flex-wrap items-center gap-2 mt-2">' +
-                  '<button type="button" data-wa-reply="APPROVE" data-wa-apr="' + esc(m.approval_id) + '" class="wa-reply-btn px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container">Reply APPROVE</button>' +
-                  '<button type="button" data-wa-reply="REJECT" data-wa-apr="' + esc(m.approval_id) + '" class="wa-reply-btn px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low">Reply REJECT</button>' +
+                  '<button type="button" data-email-decision="approved" data-email-apr="' + esc(m.approval_id) + '" class="email-act-btn px-3 py-1.5 rounded bg-success text-white font-label text-label-sm hover:opacity-90">✓ Approve via Email</button>' +
+                  '<button type="button" data-email-decision="rejected" data-email-apr="' + esc(m.approval_id) + '" class="email-act-btn px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low">✕ Request Changes</button>' +
                 '</div>'
               : '';
+
+            const modeBadge = m.delivery_mode === 'gmail_smtp'
+              ? '<span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container text-[10px] font-semibold">Sent via Gmail</span>'
+              : m.delivery_mode === 'resend_api'
+                ? '<span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container text-[10px] font-semibold">Sent via Resend</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant text-[10px] font-semibold">Outbox Preview</span>';
 
             return (
               '<div class="p-3.5 rounded-md border ' + (isInbound ? 'border-light-primary/30 bg-light-surface-container-low ml-6' : 'border-light-outline-variant bg-light-surface mr-6') + '">' +
                 '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
-                  '<span class="font-label text-label-sm ' + (isInbound ? 'text-light-primary' : 'text-on-success-container') + '">' +
-                    (isInbound ? 'You (WhatsApp Reply)' : 'Bizora WhatsApp → ' + esc(m.to_phone || 'Client')) +
+                  '<span class="font-label text-label-sm ' + (isInbound ? 'text-light-primary' : 'text-on-success-container') + ' flex items-center gap-2">' +
+                    '<span>' + (isInbound ? 'You (Email Action)' : 'Bizora Email → ' + esc(m.to_email || 'Client')) + '</span>' +
+                    (!isInbound ? modeBadge : '') +
                   '</span>' +
                   '<span class="font-mono text-[11px] text-light-on-surface-variant">' + esc(formatDt(m.created_at)) + '</span>' +
                 '</div>' +
@@ -819,59 +832,93 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         } catch (_) {}
       }
 
-      const waNumForm = document.getElementById('wa-number-form');
-      if (waNumForm) {
-        waNumForm.addEventListener('submit', async function (e) {
+      const emailForm = document.getElementById('approval-email-form');
+      if (emailForm) {
+        emailForm.addEventListener('submit', async function (e) {
           e.preventDefault();
-          const num = document.getElementById('wa-number-input').value.trim();
-          if (!num) return;
-          const res = await fetch('/api/whatsapp/number', {
+          const addr = document.getElementById('approval-email-input').value.trim();
+          if (!addr) return;
+          const res = await fetch('/api/email/address', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ whatsapp_number: num })
+            body: JSON.stringify({ approval_email: addr })
           });
           const data = await res.json();
           if (!res.ok || !data.ok) {
-            showToast(data.error || 'Could not save WhatsApp number.');
+            showToast(data.error || 'Could not save email address.');
             return;
           }
-          document.getElementById('wa-number-input').value = data.whatsapp_number;
-          showToast('Saved WhatsApp number: ' + data.whatsapp_number);
-          await loadWhatsAppMessages();
+          document.getElementById('approval-email-input').value = data.approval_email;
+          showToast('Saved approval email: ' + data.approval_email);
+          await loadEmailMessages();
         });
       }
 
-      const waListEl = document.getElementById('wa-messages-list');
-      if (waListEl) {
-        waListEl.addEventListener('click', async function (e) {
-          const btn = e.target.closest('.wa-reply-btn');
+      const testEmailBtn = document.getElementById('send-test-email-btn');
+      if (testEmailBtn) {
+        testEmailBtn.addEventListener('click', async function () {
+          const addr = document.getElementById('approval-email-input').value.trim();
+          testEmailBtn.disabled = true;
+          try {
+            if (addr) {
+              await fetch('/api/email/address', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ approval_email: addr })
+              });
+            }
+            const res = await fetch('/api/email/test-send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(addr ? { to_email: addr } : {})
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              showToast(data.error || 'Could not send test email.');
+            } else if (data.deliveryMode === 'gmail_smtp' || data.deliveryMode === 'resend_api') {
+              showToast('✓ Live test email sent to ' + data.toEmail + '! Check your inbox.');
+            } else if (data.providerError) {
+              showToast('Email logged in Outbox (SMTP error: ' + data.providerError + ')');
+            } else {
+              showToast('✓ Test email logged in Outbox for ' + data.toEmail + ' (add Gmail App Password to send live).');
+            }
+            await loadEmailMessages();
+          } finally {
+            testEmailBtn.disabled = false;
+          }
+        });
+      }
+
+      const emailListEl = document.getElementById('email-messages-list');
+      if (emailListEl) {
+        emailListEl.addEventListener('click', async function (e) {
+          const btn = e.target.closest('.email-act-btn');
           if (!btn) return;
-          const aprId = btn.getAttribute('data-wa-apr');
-          const mode = btn.getAttribute('data-wa-reply');
-          let replyText = 'APPROVE';
-          if (mode === 'REJECT') {
-            const reason = window.prompt('Enter your WhatsApp change feedback:', 'Please adjust caption and tone');
+          const aprId = btn.getAttribute('data-email-apr');
+          const decision = btn.getAttribute('data-email-decision');
+          let comment = '';
+          if (decision === 'rejected') {
+            const reason = window.prompt('Enter your change feedback:', 'Please adjust caption and tone');
             if (reason === null) return;
-            replyText = 'REJECT ' + (reason.trim() || 'Please revise');
+            comment = reason.trim() || 'Please revise';
           }
-          const res = await fetch('/api/whatsapp/simulate-reply', {
+          const res = await fetch('/api/email/action-reply', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ approval_id: aprId, reply_text: replyText })
+            body: JSON.stringify({ approval_id: aprId, decision: decision, comment: comment || undefined })
           });
           const data = await res.json();
           if (!res.ok || !data.ok) {
-            showToast(data.error || 'Could not send WhatsApp reply.');
+            showToast(data.error || 'Could not process email action.');
             return;
           }
-          showToast('WhatsApp reply "' + replyText + '" processed!');
+          showToast(decision === 'approved' ? '✓ Approved via Email!' : '✕ Stopped & feedback saved!');
           await loadLiveApprovals();
-          await loadWhatsAppMessages();
-          await loadWhatsAppMessages();
+          await loadEmailMessages();
         });
       }
 
-      loadLiveApprovals().then(loadWhatsAppMessages);
+      loadLiveApprovals().then(loadEmailMessages);
     })();
   </script>
 

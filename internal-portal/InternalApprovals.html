@@ -425,17 +425,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
-      <!-- Feature 4.1b: Internal WhatsApp Dispatch & Reminder Log -->
-      <section aria-label="WhatsApp Delivery Log" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+      <!-- Feature 4.1b: Internal Email Approval Dispatch & Reminder Log -->
+      <section aria-label="Email Delivery Log" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
           <div class="flex items-center gap-2">
-            <span class="material-symbols-outlined text-success text-title-lg" aria-hidden="true">chat</span>
-            <h2 class="font-headline text-title-lg text-light-on-surface">WhatsApp Approval Dispatch Log</h2>
+            <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">mail</span>
+            <h2 class="font-headline text-title-lg text-light-on-surface">Email Approval Dispatch Log</h2>
           </div>
-          <span id="int-wa-mode-pill" class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">WhatsApp Test Mode</span>
+          <span id="int-email-mode-pill" class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Email Outbox (Test Mode)</span>
         </div>
-        <div id="int-wa-log" class="flex flex-col gap-2 text-body-sm">
-          <div class="text-light-on-surface-variant">Loading WhatsApp dispatch log...</div>
+        <div id="int-email-log" class="flex flex-col gap-2 text-body-sm">
+          <div class="text-light-on-surface-variant">Loading email dispatch log...</div>
         </div>
       </section>
 
@@ -745,30 +745,37 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               renderList();
             }
           }
-          await loadInternalWhatsAppLog();
+          await loadInternalEmailLog();
         } catch (_) {}
       }
 
-      async function loadInternalWhatsAppLog() {
-        const logEl = document.getElementById('int-wa-log');
+      async function loadInternalEmailLog() {
+        const logEl = document.getElementById('int-email-log');
         if (!logEl) return;
         try {
-          const res = await fetch('/api/whatsapp/messages');
+          const res = await fetch('/api/email/messages');
           if (!res.ok) return;
           const data = await res.json();
           if (!data.ok) return;
-          const pill = document.getElementById('int-wa-mode-pill');
-          if (pill) pill.textContent = data.deliveryMode === 'meta_cloud_api' ? 'WhatsApp Live (Meta Cloud API)' : 'WhatsApp Test Mode';
+          const pill = document.getElementById('int-email-mode-pill');
+          if (pill) {
+            pill.textContent =
+              data.deliveryMode === 'gmail_smtp'
+                ? 'Email Live (Gmail SMTP)'
+                : data.deliveryMode === 'resend_api'
+                  ? 'Email Live (Resend)'
+                  : 'Email Outbox (Test Mode)';
+          }
           const msgs = data.messages || [];
           if (!msgs.length) {
-            logEl.innerHTML = '<div class="text-light-on-surface-variant">No WhatsApp alerts dispatched yet. Send a post for approval above to trigger an automatic WhatsApp notification.</div>';
+            logEl.innerHTML = '<div class="text-light-on-surface-variant">No email alerts dispatched yet. Send a post for approval above to trigger an automatic approval email.</div>';
             return;
           }
           logEl.innerHTML = msgs.slice(0, 8).map((m) => `
             <div class="p-3 rounded border border-light-outline-variant bg-light-surface flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="font-title text-body-md text-light-on-surface">${esc(m.title)}</div>
-                <div class="font-body text-label-sm text-light-on-surface-variant">${esc(m.business_name || m.client_id)} • ${esc(m.direction === 'inbound' ? 'Client Reply' : 'Sent to ' + (m.to_phone || 'Client'))} • ${esc(m.message_type || '')}</div>
+                <div class="font-body text-label-sm text-light-on-surface-variant">${esc(m.business_name || m.client_id)} • ${esc(m.direction === 'inbound' ? 'Client Email Action' : 'Sent to ' + (m.to_email || 'Client'))} • ${esc(m.delivery_mode === 'gmail_smtp' ? 'Gmail Live' : m.delivery_mode === 'resend_api' ? 'Resend Live' : 'Test Outbox')}</div>
               </div>
               <span class="font-mono text-[11px] text-light-on-surface-variant shrink-0">${esc(formatDt(m.created_at))}</span>
             </div>
@@ -1061,7 +1068,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     traceBox.innerHTML = '';
                     document.getElementById('draft-title').value = '';
                     document.getElementById('draft-caption').value = '';
-                    showToast('✓ Added "' + currentTitle + '" to Dual-Approval Queue & sent WhatsApp alert!');
+                    showToast('✓ Added "' + currentTitle + '" to Dual-Approval Queue & sent Email alert!');
                     await loadClientsAndApprovals();
                   } catch (_) {
                     showToast('Network error adding post.');
