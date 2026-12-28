@@ -43,6 +43,7 @@ export interface CreateDraftApprovalInput {
   jobId?: string | null;
   roundNo?: number;
   quotedPriceInr?: number | null;
+  websiteBlueprint?: Record<string, unknown> | null;
   sentAt?: Date;
 }
 
@@ -109,6 +110,7 @@ export async function createDraftAndApproval(db: Db, input: CreateDraftApprovalI
     format: input.format,
     title: input.title,
     content: input.caption,
+    website_blueprint: input.websiteBlueprint ?? null,
     media_urls: input.mediaUrl ? [input.mediaUrl] : [],
     scheduled_for: input.scheduledFor || sentAt.toISOString(),
     round_no: roundNo,
@@ -197,14 +199,26 @@ export async function createDraftAndApproval(db: Db, input: CreateDraftApprovalI
       })
     ]);
   } else if (ruleType === "website") {
-    await createNotification(db, {
-      clientId: input.clientId,
-      recipientRole: "founder",
-      severity: "info",
-      title: `Founder Website Review Needed: ${input.title}`,
-      body: `Full website build requires Founder sign-off before Client approval.`,
-      dedupeKey: `apr_sent_founder:${approvalId}`
-    });
+    await Promise.all([
+      createNotification(db, {
+        clientId: input.clientId,
+        recipientRole: "founder",
+        severity: "info",
+        title: `Founder Website Review Needed: ${input.title}`,
+        body: `Full website build (Round ${roundNo}/${maxRounds}) requires Founder sign-off before Client approval.`,
+        dedupeKey: `apr_sent_founder:${approvalId}`
+      }),
+      sendApprovalEmail(db, {
+        clientId: input.clientId,
+        approvalId,
+        recipientRole: "founder",
+        messageType: "approval_request",
+        platform: "Website",
+        title: `Founder Website Review Needed: ${input.title}`,
+        body: `A full website build (Round ${roundNo}/${maxRounds}) is ready for Founder review before it goes to the Client Owner.\n\n${input.caption.slice(0, 400)}`,
+        dedupeKey: `eml_sent_founder:${approvalId}`
+      })
+    ]);
   } else if (ruleType === "seo_or_blog" || ruleType === "review_reply") {
     await createNotification(db, {
       clientId: input.clientId,
@@ -271,6 +285,27 @@ async function finalizeAsPublished(
     },
     { returnDocument: "after" }
   );
+
+  // Stage 6.1: When a Website or Website Update publishes, persist active website snapshot on client doc
+  const dType = String(draft?.deliverable_type || approval.deliverable_type || "");
+  if ((dType === "website" || dType === "website_update") && draft?.website_blueprint) {
+    await db.collection(COLLECTIONS.clients).updateOne(
+      { _id: clientId as never },
+      {
+        $set: {
+          published_website: {
+            draft_id: draftId,
+            approval_id: approvalId,
+            title: String(draft.title || "Storefront"),
+            published_at: now.toISOString(),
+            round_no: Number(draft.round_no || 1),
+            blueprint: draft.website_blueprint
+          },
+          updated_at: now
+        }
+      }
+    );
+  }
 
   // PRD §12: Schedule 7-day TTL purge on verbose job execution logs (keep compact approval record permanently!)
   const logExpiry = new Date(now.getTime() + SEVEN_DAYS_MS);
@@ -499,6 +534,13 @@ export async function recordApprovalDecision(
   const role = params.actorRole;
 
   // Enforce PRD role gates per rule_type
+  if (ruleType === "website" && role === "handler") {
+    return {
+      ok: false as const,
+      status: 403,
+      error: "Full website builds require Founder review — Handlers cannot approve full websites."
+    };
+  }
   if (ruleType === "website" && role === "client_owner" && approval.founder_decision !== "approved") {
     return {
       ok: false as const,
@@ -621,6 +663,32 @@ export async function recordApprovalDecision(
   } else if (ruleType === "website") {
     if (updated.founder_decision === "approved" && updated.client_decision === "approved") {
       await finalizeAsPublished(db, updated, "founder_and_client_approved", now);
+    } else if (role === "founder" && updated.founder_decision === "approved" && updated.client_decision === "pending") {
+      // Founder passed the Website Review Gate -> notify Client Owner via in-app + Email for final whole-site approval!
+      const websiteDraft = await db
+        .collection(COLLECTIONS.drafts)
+        .findOne({ _id: String(updated.draft_id) as never });
+      const siteTitle = String(websiteDraft?.title || "Your New Website");
+      await Promise.all([
+        createNotification(db, {
+          clientId: String(updated.client_id),
+          recipientRole: "client_owner",
+          severity: "info",
+          title: `Website Ready for Your Final Approval: ${siteTitle}`,
+          body: `Bizora's Founder has reviewed and approved your website build. Open Approvals to preview all pages and give your final approval.`,
+          dedupeKey: `apr_web_client:${params.approvalId}`
+        }),
+        sendApprovalEmail(db, {
+          clientId: String(updated.client_id),
+          approvalId: params.approvalId,
+          recipientRole: "client_owner",
+          messageType: "approval_request",
+          platform: "Website",
+          title: `Website Ready for Your Final Approval: ${siteTitle}`,
+          body: `Bizora's Founder has completed quality review of "${siteTitle}". Please review the live preview and click Approve & Publish or Request Changes.`,
+          dedupeKey: `eml_web_client:${params.approvalId}`
+        })
+      ]);
     }
   }
 

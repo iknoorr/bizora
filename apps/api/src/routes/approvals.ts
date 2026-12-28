@@ -33,6 +33,8 @@ const CreateDraftSchema = z.object({
   caption: z.string().trim().min(3).max(4000),
   media_url: z.string().trim().max(500).optional(),
   scheduled_for: z.string().optional(),
+  round_no: z.number().int().min(1).max(6).optional(),
+  website_blueprint: z.record(z.unknown()).optional(),
   sent_at: z.string().optional()
 });
 
@@ -133,6 +135,8 @@ export async function registerApprovalRoutes(app: FastifyInstance): Promise<void
           client_comment: a.client_comment || null,
           founder_decision: String(a.founder_decision || "pending"),
           founder_decided_at: a.founder_decided_at || null,
+          founder_comment: a.founder_comment || null,
+          website_blueprint: d?.website_blueprint || null,
           sent_at: a.sent_at || a.created_at,
           client_reminded_at: a.client_reminded_at || null,
           handler_reminded_at: a.handler_reminded_at || null,
@@ -191,6 +195,8 @@ export async function registerApprovalRoutes(app: FastifyInstance): Promise<void
         caption: parsed.data.caption,
         mediaUrl: parsed.data.media_url,
         scheduledFor: parsed.data.scheduled_for,
+        roundNo: parsed.data.round_no,
+        websiteBlueprint: parsed.data.website_blueprint,
         createdBy: user.sub,
         sentAt: isNaN(sentAt.getTime()) ? new Date() : sentAt
       });

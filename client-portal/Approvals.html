@@ -334,6 +334,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <select id="format-filter" aria-label="Filter by platform" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-sm focus:border-light-primary focus:ring-0">
             <option value="all">All Platforms</option>
+            <option value="Website">Website</option>
             <option value="Instagram">Instagram</option>
             <option value="Facebook">Facebook</option>
             <option value="WhatsApp">WhatsApp</option>
@@ -498,6 +499,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (item.final_outcome === 'published') return 'Published';
         if (item.final_outcome === 'held') return 'Held (Awaiting Handler)';
         if (item.final_outcome === 'stopped') return 'Changes Requested';
+        if (item.rule_type === 'website') {
+          if (item.founder_decision !== 'approved') return 'In Founder Review (Locked)';
+          return 'Founder Approved — Ready for Your Approval';
+        }
         if (item.client_decision === 'approved' && item.handler_decision === 'pending') return 'Approved by You (Awaiting Handler)';
         return 'Pending Review';
       }
@@ -555,12 +560,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         container.innerHTML = filtered.map(function (item) {
           const statusLabel = labelForOutcome(item);
           const badgeCls = getBadgeClass(item.final_outcome, item.client_decision);
-          const canDecide = item.final_outcome === 'pending' && item.client_decision === 'pending';
-          const noteText = item.client_comment || item.handler_comment || '';
+          const isFullWebsite = item.rule_type === 'website';
+          const lockedByFounder = isFullWebsite && item.founder_decision !== 'approved';
+          const canDecide = item.final_outcome === 'pending' && item.client_decision === 'pending' && !lockedByFounder;
+          const noteText = item.client_comment || item.founder_comment || item.handler_comment || '';
+          const approveLabel = isFullWebsite ? 'Approve Whole Site' : 'Approve';
 
           const previewBtn = '<button type="button" data-action="preview" data-id="' + esc(item.id) + '" class="apr-action-btn inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors">' +
             '<span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>' +
-            '<span>Preview</span>' +
+            '<span>' + (item.website_blueprint ? 'Preview Website' : 'Preview') + '</span>' +
           '</button>';
 
           const actionsHtml = canDecide
@@ -569,13 +577,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 '<button type="button" data-action="changes" data-id="' + esc(item.id) + '" class="apr-action-btn px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors">Request Changes</button>' +
                 '<button type="button" data-action="approve" data-id="' + esc(item.id) + '" class="apr-action-btn inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">' +
                   '<span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>' +
-                  '<span>Approve</span>' +
+                  '<span>' + approveLabel + '</span>' +
                 '</button>' +
               '</div>'
             : '<div class="flex flex-wrap items-center gap-2 shrink-0">' +
                 previewBtn +
                 '<span class="px-3 py-1.5 rounded-full font-label text-label-sm ' + badgeCls + '">' + esc(statusLabel) + '</span>' +
               '</div>';
+
+          const gateMeta = isFullWebsite
+            ? 'Founder: ' + esc(item.founder_decision) + ' • You: ' + esc(item.client_decision) + ' • Round ' + esc(item.round_no || 1) + '/' + esc(item.max_rounds || 6)
+            : 'Handler: ' + esc(item.handler_decision) + ' • You: ' + esc(item.client_decision);
 
           return (
             '<article class="p-gutter-md rounded-md border border-light-outline-variant bg-light-surface flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">' +
@@ -588,7 +600,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">' + esc(item.platform) + '</span>' +
                     '<span class="px-2 py-0.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant font-label text-label-sm">' + esc(item.format) + '</span>' +
                     '<span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badgeCls + '">' + esc(statusLabel) + '</span>' +
-                    '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-mono text-[11px]">Handler: ' + esc(item.handler_decision) + ' • You: ' + esc(item.client_decision) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-mono text-[11px]">' + gateMeta + '</span>' +
                   '</div>' +
                   '<h3 class="font-title text-title-lg text-light-on-surface">' + esc(item.title) + '</h3>' +
                   '<p class="font-body text-body-sm text-light-on-surface-variant text-pretty line-clamp-2">' + esc(item.caption) + '</p>' +
@@ -642,9 +654,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         document.getElementById('preview-title').textContent = item.title;
         document.getElementById('preview-schedule').textContent = 'Sent: ' + formatDt(item.sent_at);
-        document.getElementById('preview-caption').textContent = item.caption;
 
-        const noteText = item.client_comment || item.handler_comment || '';
+        const capEl = document.getElementById('preview-caption');
+        if (item.website_blueprint && Array.isArray(item.website_blueprint.pages)) {
+          const bp = item.website_blueprint;
+          capEl.innerHTML =
+            '<div class="flex flex-col gap-2">' +
+              '<div class="text-xs font-semibold text-light-primary">' + esc(bp.plan_website_scope || 'Website') + ' • ' + bp.pages.length + ' Pages • ' + (bp.catalogue ? bp.catalogue.length : 0) + ' Live SKUs</div>' +
+              bp.pages.map((p) =>
+                '<div class="p-2.5 rounded bg-light-surface border border-light-outline-variant">' +
+                  '<div class="font-mono text-[10px] uppercase text-light-primary">' + esc(p.title) + ' (/' + esc(p.slug) + ')</div>' +
+                  '<div class="font-title text-body-md text-light-on-surface">' + esc(p.headline) + '</div>' +
+                  '<div class="font-body text-body-sm text-light-on-surface-variant mt-0.5">' + esc(p.body) + '</div>' +
+                '</div>'
+              ).join('') +
+            '</div>';
+        } else {
+          capEl.textContent = item.caption;
+        }
+
+        const noteText = item.client_comment || item.founder_comment || item.handler_comment || '';
         const noteBox = document.getElementById('preview-note-box');
         if (noteText) {
           document.getElementById('preview-note-text').textContent = noteText;
@@ -653,8 +682,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           noteBox.hidden = true;
         }
 
+        const lockedByFounder = item.rule_type === 'website' && item.founder_decision !== 'approved';
         const actionsEl = document.getElementById('preview-modal-actions');
-        actionsEl.hidden = !(item.final_outcome === 'pending' && item.client_decision === 'pending');
+        actionsEl.hidden = !(item.final_outcome === 'pending' && item.client_decision === 'pending' && !lockedByFounder);
 
         document.getElementById('preview-modal').hidden = false;
       }

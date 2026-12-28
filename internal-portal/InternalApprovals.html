@@ -386,12 +386,48 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div id="ai-chain-trace" hidden class="p-gutter-md rounded-md bg-light-surface border border-light-primary/40 flex flex-col gap-3"></div>
       </section>
 
+      <!-- Stage 6.1: Website AI Builder & Updates (Founder Website Review Gate -> Client Final Approval) -->
+      <section id="website-builder-section" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">web</span>
+              <h2 class="font-headline text-title-lg text-light-on-surface">Website AI Builder &amp; Updates</h2>
+              <span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-label text-label-sm">Founder Review Gate</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Runs Website Manager, Copy, Catalogue (exact MongoDB prices &amp; original photos), Page Builder / Updates, Feedback &amp; QA. Full websites require Founder sign-off before Client approval (up to 6 rounds).</p>
+          </div>
+        </div>
+        <form id="website-ai-form" class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
+          <label class="md:col-span-3 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Client</span>
+            <select id="web-client-id" required class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-body-sm"></select>
+          </label>
+          <label class="md:col-span-3 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Website Task</span>
+            <select id="web-mode" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-body-sm">
+              <option value="full_website">Build Full Website (Founder Gate → Client)</option>
+              <option value="website_update">Website Update (Handler + Client)</option>
+            </select>
+          </label>
+          <label class="md:col-span-4 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Theme / Update Direction</span>
+            <input id="web-notes" type="text" placeholder="e.g., Heritage festive handloom storefront with lookbook" class="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-body-sm">
+          </label>
+          <div class="md:col-span-2">
+            <button id="run-ai-website-btn" type="submit" class="w-full px-3 py-2.5 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-sm transition-colors">Run Website Agents</button>
+          </div>
+        </form>
+        <div id="ai-website-preview" hidden class="p-gutter-md rounded-md bg-light-surface border border-light-primary/40 flex flex-col gap-3"></div>
+      </section>
+
       <!-- Filters & Internal Approval Queue -->
       <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
         <!-- 1. Service-Wise Approval Category Tabs -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
           <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Service Category Filter">
             <button type="button" data-category="all" class="cat-tab-btn px-3.5 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md transition-colors">All Approvals</button>
+            <button type="button" data-category="Website" class="cat-tab-btn px-3.5 py-2 rounded-md bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Website</button>
             <button type="button" data-category="Content" class="cat-tab-btn px-3.5 py-2 rounded-md bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Content</button>
             <button type="button" data-category="Product Cataloguing" class="cat-tab-btn px-3.5 py-2 rounded-md bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Product Cataloguing</button>
             
@@ -570,6 +606,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       let items = [];
+      let currentUserRole = 'handler';
       let statusFilter = 'all';
       let clientFilter = 'all';
       let categoryFilter = 'all';
@@ -588,8 +625,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       function getCategoryForDeliverable(type) {
+        if (type === 'website' || type === 'website_update') return 'Website';
         if (type === 'social_post' || type === 'logo' || type === 'brand_kit' || type === 'blog') return 'Content';
-        if (type === 'website' || type === 'website_update') return 'Product Cataloguing';
         return 'Content';
       }
 
@@ -603,6 +640,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (item.final_outcome === 'published') return 'Published';
         if (item.final_outcome === 'held') return 'Held (Silent)';
         if (item.final_outcome === 'stopped') return 'Stopped';
+        if (item.rule_type === 'website') {
+          if (item.founder_decision === 'pending') return 'Awaiting Founder Review';
+          if (item.founder_decision === 'approved' && item.client_decision === 'pending') return 'Founder Approved (Awaiting Client)';
+        }
         if (item.handler_decision === 'approved') return 'Handler Approved (Awaiting Client)';
         return 'Pending Internal QA';
       }
@@ -667,10 +708,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
 
         container.innerHTML = filtered.map(function (item) {
-          const canDecide = (item.final_outcome === 'pending' && item.handler_decision === 'pending') || item.final_outcome === 'held';
+          const isFullWebsite = item.rule_type === 'website';
+          const canDecide = isFullWebsite
+            ? (item.final_outcome === 'pending' && item.founder_decision === 'pending' && currentUserRole === 'founder')
+            : ((item.final_outcome === 'pending' && item.handler_decision === 'pending') || item.final_outcome === 'held');
           const statusLabel = labelForOutcome(item);
           const badgeCls = getBadgeClass(item.final_outcome);
-          const noteText = item.handler_comment || item.client_comment || '';
+          const noteText = item.founder_comment || item.handler_comment || item.client_comment || '';
+          const approveBtnLabel = isFullWebsite ? 'Founder Approve → Client' : 'Approve';
 
           const actionsHtml = canDecide
             ? '<div class="flex flex-wrap items-center gap-2 shrink-0">' +
@@ -678,13 +723,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 '<button type="button" data-action="revision" data-id="' + esc(item.id) + '" class="int-action-btn px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors">Request Revision</button>' +
                 '<button type="button" data-action="approve" data-id="' + esc(item.id) + '" class="int-action-btn inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">' +
                   '<span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>' +
-                  '<span>Approve</span>' +
+                  '<span>' + approveBtnLabel + '</span>' +
                 '</button>' +
               '</div>'
             : '<div class="flex items-center gap-2 shrink-0">' +
                 (item.final_outcome !== 'published' ? '<button type="button" data-action="edit" data-id="' + esc(item.id) + '" class="int-action-btn inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors"><span class="material-symbols-outlined text-sm" aria-hidden="true">edit</span><span>Edit</span></button>' : '') +
                 '<span class="px-3 py-1 rounded-full font-label text-label-sm ' + badgeCls + '">' + esc(statusLabel) + '</span>' +
               '</div>';
+
+          const statusMetaHtml = isFullWebsite
+            ? '<span>Founder Gate: <strong>' + esc(item.founder_decision) + '</strong></span>' +
+              '<span>Client Final: <strong>' + esc(item.client_decision) + '</strong></span>' +
+              '<span>Round: <strong>' + esc(item.round_no || 1) + '/' + esc(item.max_rounds || 6) + '</strong></span>'
+            : '<span>Handler: <strong>' + esc(item.handler_decision) + '</strong></span>' +
+              '<span>Client: <strong>' + esc(item.client_decision) + '</strong></span>';
 
           return (
             '<article data-preview-id="' + esc(item.id) + '" class="approval-card cursor-pointer p-gutter-md rounded-md border border-light-outline-variant bg-light-surface hover:border-light-primary/60 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">' +
@@ -698,10 +750,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     '<span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badgeCls + '">' + esc(statusLabel) + '</span>' +
                   '</div>' +
                   '<h2 class="font-title text-title-lg text-light-on-surface">' + esc(item.title) + '</h2>' +
-                  '<p class="font-body text-body-sm text-light-on-surface-variant text-pretty">' + esc(item.caption) + '</p>' +
+                  '<p class="font-body text-body-sm text-light-on-surface-variant text-pretty whitespace-pre-line">' + esc(item.caption) + '</p>' +
                   '<div class="flex flex-wrap items-center gap-x-gutter-md gap-y-1 text-body-sm text-light-on-surface-variant mt-0.5 font-mono text-[11px]">' +
-                    '<span>Handler: <strong>' + esc(item.handler_decision) + '</strong></span>' +
-                    '<span>Client: <strong>' + esc(item.client_decision) + '</strong></span>' +
+                    statusMetaHtml +
                     '<span>Sent: ' + esc(formatDt(item.sent_at)) + '</span>' +
                     (item.resolution_case ? '<span class="text-light-primary">Case: ' + esc(item.resolution_case.replace(/_/g, ' ')) + '</span>' : '') +
                   '</div>' +
@@ -734,12 +785,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               filterSel.innerHTML = '<option value="all">All Clients</option>' +
                 cData.clients.map((c) => '<option value="' + esc(c.clientId) + '">' + esc(c.displayName) + ' (' + esc(c.ownerName) + ')</option>').join('');
               filterSel.value = prevFilter || 'all';
-              formSel.innerHTML = cData.clients.map((c) => '<option value="' + esc(c.clientId) + '">' + esc(c.displayName) + '</option>').join('');
+              const clientOpts = cData.clients.map((c) => '<option value="' + esc(c.clientId) + '">' + esc(c.displayName) + '</option>').join('');
+              formSel.innerHTML = clientOpts;
+              const webSel = document.getElementById('web-client-id');
+              if (webSel) {
+                const prevWeb = webSel.value;
+                webSel.innerHTML = clientOpts;
+                if (prevWeb) webSel.value = prevWeb;
+              }
             }
           }
           if (aprRes.ok) {
             const aData = await aprRes.json();
             if (aData.ok) {
+              currentUserRole = aData.role || 'handler';
               items = aData.items || [];
               updateWorkspaceHeaderAndKpis();
               renderList();
@@ -1191,6 +1250,155 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         closeModal();
         if (id) submitDecision(id, 'rejected', note);
       });
+
+      // Stage 6.1: Website AI Builder & Interactive Blueprint Preview
+      const webForm = document.getElementById('website-ai-form');
+      if (webForm) {
+        webForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const btn = document.getElementById('run-ai-website-btn');
+          const previewEl = document.getElementById('ai-website-preview');
+          const clientId = document.getElementById('web-client-id').value;
+          const mode = document.getElementById('web-mode').value;
+          const requestNotes = document.getElementById('web-notes').value.trim();
+
+          btn.disabled = true;
+          previewEl.hidden = false;
+          previewEl.innerHTML = '<div class="font-body text-body-sm text-light-on-surface-variant">Running Website Manager → Catalogue (Exact MongoDB) → Copy → Page Builder → Feedback → QA...</div>';
+
+          try {
+            const res = await fetch('/api/agents/website/run', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ client_id: clientId, mode: mode, request_notes: requestNotes, auto_dispatch: false })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              previewEl.innerHTML = '<div class="text-light-error font-label text-label-md">' + esc(data.error || 'Website AI Agents failed.') + '</div>';
+              return;
+            }
+
+            const bp = data.blueprint;
+            let activePageIdx = 0;
+
+            function renderWebsitePreviewCard() {
+              const pg = bp.pages[activePageIdx] || bp.pages[0];
+              const execBadge = data.execution_mode === 'gemini_live' ? 'Live Gemini AI' : 'Grounded Template';
+              const dispatchBtnLabel = mode === 'full_website' ? 'OK & Send to Founder Review' : 'OK & Send to Client Approval';
+              const tabsHtml = bp.pages.map((p, idx) =>
+                '<button type="button" data-web-pg="' + idx + '" class="web-pg-tab px-2.5 py-1 rounded-full font-label text-label-sm ' +
+                (idx === activePageIdx ? 'bg-light-primary text-white' : 'bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface') +
+                '">' + esc(p.title) + '</button>'
+              ).join('');
+
+              const catalogueHtml = (bp.catalogue || []).length > 0
+                ? '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">' +
+                    bp.catalogue.slice(0, 3).map((item) =>
+                      '<div class="p-2.5 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-1">' +
+                        '<div class="font-mono text-[10px] text-light-primary">' + esc(item.sku) + ' • Original Photo</div>' +
+                        '<div class="font-title text-label-md text-light-on-surface truncate">' + esc(item.title) + '</div>' +
+                        '<div class="font-mono text-label-sm text-light-on-surface-variant">₹' + Number(item.price_inr).toLocaleString('en-IN') + ' • ' + (item.in_stock ? item.stock_available + ' in stock' : 'Out of stock') + '</div>' +
+                      '</div>'
+                    ).join('') +
+                  '</div>'
+                : '<div class="text-body-sm text-light-on-surface-variant italic mt-1">0 SKUs in MongoDB yet (no fake products invented).</div>';
+
+              const traceHtml = (data.trace || []).map((t) =>
+                '<div><strong>' + t.step + '. ' + esc(t.agent) + '</strong> [' + esc(t.model) + '] → ' + esc(t.summary) + '</div>'
+              ).join('');
+
+              previewEl.innerHTML =
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="flex flex-wrap items-center gap-2">' +
+                    '<span class="px-2.5 py-0.5 rounded-full bg-light-primary text-white font-label text-label-sm">' + esc(bp.plan_website_scope) + '</span>' +
+                    '<span class="font-title text-title-md text-light-on-surface">' + esc(data.title) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Draft Preview • Round ' + esc(data.round_no) + '/' + esc(data.max_rounds) + '</span>' +
+                  '</div>' +
+                  '<div class="flex flex-wrap items-center gap-2">' +
+                    '<button type="button" id="web-dispatch-btn" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-light-primary hover:bg-light-primary-container text-white font-label text-label-sm"><span class="material-symbols-outlined text-sm">check</span><span>' + dispatchBtnLabel + '</span></button>' +
+                    '<button type="button" id="web-discard-btn" class="px-3 py-1.5 rounded border border-light-outline-variant bg-white text-light-on-surface-variant hover:text-light-error font-label text-label-sm">Discard</button>' +
+                  '</div>' +
+                '</div>' +
+                (bp.announcement_banner ? '<div class="px-3 py-1.5 rounded bg-light-primary/10 border border-light-primary/20 text-light-primary text-xs font-semibold">Banner: ' + esc(bp.announcement_banner) + '</div>' : '') +
+                '<div class="flex flex-wrap items-center gap-1.5">' + tabsHtml + '</div>' +
+                '<div class="p-4 rounded-md bg-white border border-light-outline-variant flex flex-col gap-2">' +
+                  '<div class="font-mono text-[11px] uppercase tracking-wider text-light-primary">' + esc(bp.business_name) + ' • /' + esc(pg.slug) + '</div>' +
+                  '<h3 class="font-headline text-headline-sm text-light-on-surface">' + esc(pg.headline) + '</h3>' +
+                  '<p class="font-title text-body-md text-light-on-surface-variant">' + esc(pg.subheadline) + '</p>' +
+                  '<p class="font-body text-body-sm text-light-on-surface whitespace-pre-line">' + esc(pg.body) + '</p>' +
+                  '<div class="flex flex-wrap gap-1.5 mt-1">' +
+                    (pg.highlights || []).map((h) => '<span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface text-xs font-medium">✓ ' + esc(h) + '</span>').join('') +
+                  '</div>' +
+                  '<div class="pt-2 mt-1 border-t border-light-outline-variant">' +
+                    '<div class="font-label text-label-sm text-light-on-surface-variant">Live MongoDB Catalogue Sync (' + (bp.catalogue || []).length + ' exact SKU(s))</div>' +
+                    catalogueHtml +
+                  '</div>' +
+                '</div>' +
+                '<details class="text-[11px] font-mono text-light-on-surface-variant">' +
+                  '<summary class="cursor-pointer font-semibold text-light-primary hover:underline">View 6-Agent Website Pipeline &amp; QA Check (' + bp.pages.length + ' Pages • ' + execBadge + ')</summary>' +
+                  '<div class="mt-2 p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">' + traceHtml + '</div>' +
+                '</details>';
+
+              previewEl.querySelectorAll('.web-pg-tab').forEach(function (tabBtn) {
+                tabBtn.addEventListener('click', function () {
+                  activePageIdx = Number(tabBtn.getAttribute('data-web-pg')) || 0;
+                  renderWebsitePreviewCard();
+                });
+              });
+
+              document.getElementById('web-discard-btn').addEventListener('click', function () {
+                previewEl.hidden = true;
+                previewEl.innerHTML = '';
+                showToast('Website preview discarded.');
+              });
+
+              document.getElementById('web-dispatch-btn').addEventListener('click', async function () {
+                const dBtn = document.getElementById('web-dispatch-btn');
+                dBtn.disabled = true;
+                try {
+                  const addRes = await fetch('/api/approvals/drafts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      client_id: clientId,
+                      deliverable_type: mode === 'full_website' ? 'website' : 'website_update',
+                      platform: 'Website',
+                      format: mode === 'full_website' ? bp.pages.length + '-Page Website' : 'Website Update',
+                      title: data.title,
+                      caption: data.summary_caption,
+                      round_no: data.round_no,
+                      website_blueprint: bp
+                    })
+                  });
+                  const addData = await addRes.json();
+                  if (!addRes.ok || !addData.ok) {
+                    showToast(addData.error || 'Could not dispatch website to approvals.');
+                    dBtn.disabled = false;
+                    return;
+                  }
+                  previewEl.hidden = true;
+                  document.getElementById('web-notes').value = '';
+                  showToast(
+                    mode === 'full_website'
+                      ? '✓ Full website sent to Founder Website Review Gate (Round ' + data.round_no + '/6)!'
+                      : '✓ Website update sent to Handler & Client Owner!'
+                  );
+                  await loadClientsAndApprovals();
+                } catch (_) {
+                  showToast('Network error dispatching website.');
+                  dBtn.disabled = false;
+                }
+              });
+            }
+
+            renderWebsitePreviewCard();
+          } catch (_) {
+            previewEl.innerHTML = '<div class="text-light-error">Network error running Website AI Agents.</div>';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
 
       loadClientsAndApprovals();
     })();

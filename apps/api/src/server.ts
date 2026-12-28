@@ -16,6 +16,7 @@ import { registerApprovalRoutes } from "./routes/approvals.js";
 import { registerWhatsAppRoutes } from "./routes/whatsapp.js";
 import { registerEmailRoutes } from "./routes/email.js";
 import { registerSocialChainRoutes } from "./routes/social-chain.js";
+import { registerWebsiteChainRoutes } from "./routes/website-chain.js";
 import { registerConnectorRoutes } from "./routes/connectors.js";
 import { processDailySocialTimers } from "./services/approval-engine.js";
 
@@ -153,6 +154,7 @@ export async function buildServer(options?: { serverless?: boolean }): Promise<F
   await registerWhatsAppRoutes(app);
   await registerEmailRoutes(app);
   await registerSocialChainRoutes(app);
+  await registerWebsiteChainRoutes(app);
   await registerConnectorRoutes(app);
 
   // PRD §7: Background 5-minute timer poll for Daily Social 3h/4h/30m approval timeouts (local daemon mode)
