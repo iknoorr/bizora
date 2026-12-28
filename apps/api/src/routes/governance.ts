@@ -663,7 +663,10 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             if (!enq.ok) {
               sections.push(`Social Agents: ${enq.error}`);
             } else {
-              const socRes = await processNextQueuedSocialJob(db, { clientId: scopedClientId });
+              const socRes = await processNextQueuedSocialJob(db, {
+                clientId: scopedClientId,
+                jobId: String(enq.job._id)
+              });
               if (!socRes.ok || !("draft" in socRes)) {
                 sections.push(`Social Agents: ${!socRes.ok ? socRes.error : "Social post job queued."}`);
               } else {

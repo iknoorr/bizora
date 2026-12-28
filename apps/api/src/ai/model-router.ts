@@ -94,10 +94,7 @@ const resolvedGeminiModelCache = new Map<string, string>();
 
 function geminiModelCandidates(modelId: string): string[] {
   const cached = resolvedGeminiModelCache.get(modelId);
-  const isLite = /lite/i.test(modelId);
-  const defaults = isLite
-    ? ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.8-flash"]
-    : ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+  const defaults = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-lite-latest"];
   const list = cached ? [cached, ...defaults] : defaults;
   return Array.from(new Set(list));
 }
@@ -130,7 +127,7 @@ async function callGeminiLive(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(8000)
       });
     } catch (err) {
       lastError = `Gemini timeout/network error (${apiModel}): ${err instanceof Error ? err.message : "timeout"}`;

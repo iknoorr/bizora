@@ -301,7 +301,7 @@ export async function enqueueSocialJob(db: Db, input: EnqueueSocialJobInput) {
  * Pop the single highest-priority queued job ("High first, then first come": priority_weight DESC, created_at ASC)
  * and execute the full Social Agent Chain.
  */
-export async function processNextQueuedSocialJob(db: Db, options?: { clientId?: string }) {
+export async function processNextQueuedSocialJob(db: Db, options?: { clientId?: string; jobId?: string }) {
   const now = new Date();
   const filter: Record<string, unknown> = {
     domain: "social",
@@ -309,6 +309,7 @@ export async function processNextQueuedSocialJob(db: Db, options?: { clientId?: 
     next_run_at: { $lte: now }
   };
   if (options?.clientId) filter.client_id = options.clientId;
+  if (options?.jobId) filter._id = options.jobId as never;
 
   const nextJob = await db.collection(COLLECTIONS.jobs).findOneAndUpdate(
     filter,
