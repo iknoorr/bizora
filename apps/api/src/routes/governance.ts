@@ -44,7 +44,17 @@ const AiChatSchema = z.object({
   message: z.string().min(1).max(2000),
   client_id: z.string().optional(),
   agent_name: z.string().max(60).default("greeting"),
-  route_key: RouteKeySchema.default("reasoning")
+  route_key: RouteKeySchema.default("reasoning"),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().max(4000)
+      })
+    )
+    .max(12)
+    .optional()
+    .default([])
 });
 
 export async function registerGovernanceRoutes(app: FastifyInstance): Promise<void> {
@@ -274,6 +284,16 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
       const isInternal = user.role === "founder" || user.role === "handler";
       const message = parsed.data.message.trim();
       const lowerMsg = message.toLowerCase();
+      const chatHistory = parsed.data.history || [];
+      const recentUserHistory = chatHistory
+        .filter((h) => h.role === "user")
+        .slice(-4)
+        .map((h) => h.content)
+        .join(" ");
+      const recentAllHistory = chatHistory
+        .slice(-6)
+        .map((h) => `${h.role === "user" ? user.name : "Assistant"}: ${h.content.slice(0, 500)}`)
+        .join("\n");
       const asOf = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
       let scopedClientId: string | undefined;
@@ -351,6 +371,23 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
                   | undefined) || null;
               break;
             }
+          }
+        }
+
+        // 2.5 Sticky conversation client memory: if user didn't name a client in this follow-up message,
+        // check the recent messages in the SAME chat thread before falling back to dropdown default!
+        if (!matchedClientDoc && chatHistory.length > 0) {
+          const histReversed = [...chatHistory].reverse().slice(0, 4);
+          for (const h of histReversed) {
+            const hLower = h.content.toLowerCase();
+            for (const c of allClients) {
+              const biz = String(c.display_name || "");
+              if (matchesPhraseFuzzy(hLower, biz)) {
+                matchedClientDoc = c as Record<string, unknown>;
+                break;
+              }
+            }
+            if (matchedClientDoc) break;
           }
         }
 
@@ -587,10 +624,10 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         systemContext = groundedSummary;
       }
 
-      // PRD §11 Universal Orchestrator Routing (works identically for ALL clients & natural phrasing!):
-      // Matches ANY creation/dispatch phrasing in ANY word order for Website Builds/Updates and Social Posts/Carousels/Reels.
+      // PRD §11 Universal Orchestrator Routing (works identically for ALL clients, typos & follow-ups!):
+      const CAROUSEL_FUZZY = /\bc[a-z]{0,2}r[a-z]{0,2}[ou][a-z]{0,2}s[ae]l[s]?\b/i;
       const hasActionVerb =
-        /\b(build|create|write|draft|generate|design|make|making|launch|update|refresh|edit|plan|planning|prepare|send|schedule|dispatch|publish|post|revamp|redesign|develop|setup|set\s+up|craft|run|do)\b/i.test(
+        /\b(build|create|write|draft|generate|design|make|making|launch|update|refresh|edit|plan|planning|prepare|send|schedule|dispatch|publish|post|revamp|redesign|develop|setup|set\s+up|craft|run|do|submit)\b/i.test(
           message
         );
       const hasWebsiteNoun =
@@ -598,15 +635,39 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           message
         );
       const hasSocialNoun =
-        /\b(instagram|insta|facebook|whatsapp|youtube|linkedin|pinterest|carousel|craousel|carousal|reel|reels|story|stories|social\s*post|post|caption|creative)\b/i.test(
+        CAROUSEL_FUZZY.test(message) ||
+        /\b(instagram|insta|facebook|whatsapp|youtube|linkedin|pinterest|reel|reels|story|stories|social\s*post|post|caption|creative)\b/i.test(
           message
         );
+      const isApprovalFollowUp =
+        /\b(approve\s+your\s+direction|move\s+ahead|go\s+ahead|yes\s+proceed|send\s+(it|this|that|in)?\s*(for|to|in)?\s*approval|submit\s*(it|this|that)?\s*(for|to)?\s*approval|generate\s+it|do\s+it)\b/i.test(
+          message
+        );
+      const historyMentionsWebsite =
+        /\b(website|web\s*site|storefront|landing\s*page)\b/i.test(recentUserHistory);
+      const historyMentionsSocial =
+        CAROUSEL_FUZZY.test(recentAllHistory) ||
+        /\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|reel|post|caption)\b/i.test(recentAllHistory);
+
       const isPureQuestion =
         /^\s*(what|how\s+many|show|list|tell\s+me|check|status|report|who|why|when)\b/i.test(message) &&
-        !/\b(build|create|write|draft|generate|design|make|plan|prepare|send|dispatch|schedule|update)\b/i.test(message);
+        !hasActionVerb &&
+        !isApprovalFollowUp;
 
-      const wantsWebsiteAction = Boolean(scopedClientId) && !isPureQuestion && hasActionVerb && hasWebsiteNoun;
-      const wantsSocialPostAction = Boolean(scopedClientId) && !isPureQuestion && hasActionVerb && hasSocialNoun;
+      const wantsWebsiteAction =
+        Boolean(scopedClientId) &&
+        !isPureQuestion &&
+        ((hasActionVerb && hasWebsiteNoun) || (isApprovalFollowUp && historyMentionsWebsite && !hasSocialNoun));
+      const wantsSocialPostAction =
+        Boolean(scopedClientId) &&
+        !isPureQuestion &&
+        ((hasActionVerb && hasSocialNoun) || (isApprovalFollowUp && (hasSocialNoun || historyMentionsSocial)));
+
+      // Combine current message with recent thread topic when handling a follow-up ("move ahead" / "send for approval")
+      const effectiveTopic =
+        isApprovalFollowUp || message.length < 48
+          ? `${recentUserHistory ? recentUserHistory.slice(-260) + " — " : ""}${message}`.trim()
+          : message;
 
       if ((wantsWebsiteAction || wantsSocialPostAction) && scopedClientId) {
         try {
@@ -623,7 +684,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             const webRes = await runWebsiteAgentChain(db, {
               clientId: scopedClientId,
               mode: isUpdate ? "website_update" : "full_website",
-              requestNotes: message,
+              requestNotes: effectiveTopic,
               actorUserId: user.sub,
               actorRole: user.role,
               autoDispatch: true
@@ -654,9 +715,10 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           }
 
           if (wantsSocialPostAction) {
-            const platformMatch = message.match(/\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest)\b/i);
+            const combinedForPlatform = `${message} ${recentUserHistory}`;
+            const platformMatch = combinedForPlatform.match(/\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest)\b/i);
             const platform: SocialChannel = normalizeSocialChannel(platformMatch?.[1] || "instagram") || "instagram";
-            const isCarousel = /carousel|craousel|carousal/i.test(message);
+            const isCarousel = CAROUSEL_FUZZY.test(combinedForPlatform);
 
             const enq = await enqueueSocialJob(db, {
               clientId: scopedClientId,
@@ -664,7 +726,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
               requestedBy: user.sub,
               platform,
               format: isCarousel ? `${channelDisplayName(platform)} Carousel` : undefined,
-              topic: message,
+              topic: effectiveTopic,
               autoDispatch: true
             });
 
@@ -726,6 +788,14 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         }
       }
 
+      const speakerIdentityRule = isInternal
+        ? `CRITICAL IDENTITY RULE: You are speaking to ${user.name} (${user.role === "founder" ? "Bizora Founder" : "Internal Bizora Account Handler"}). NEVER greet or address them by any client owner's name (such as Aarav, Taran, or Priya). Always refer to the client business and its owner in the third person (e.g. "for Aarav Textiles", "for Gloria").`
+        : `You are speaking directly to ${user.name} (${user.role === "client_owner" ? "Client Owner" : "Store Staff"}).`;
+
+      const promptWithHistory = recentAllHistory
+        ? `Recent conversation in this chat thread:\n${recentAllHistory}\n\nLatest message from ${user.name}: ${message}`
+        : message;
+
       try {
         const out = await governedInvoke(db, {
           clientId: scopedClientId,
@@ -733,8 +803,8 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           routeKey: parsed.data.route_key as RouteKey,
           dbDocsRead,
           systemPrompt:
-            `You are Bizora AI Business Assistant. Use ONLY the live MongoDB numbers below for sales, orders, inventory, and costs — NEVER invent unrecorded metrics or fake prices. You CAN brainstorm marketing strategies, content ideas, and operational recommendations grounded in these real client facts.\n\n${systemContext}`,
-          prompt: message,
+            `${speakerIdentityRule}\n\nYou are Bizora AI Business Assistant. Use ONLY the live MongoDB numbers below for sales, orders, inventory, and costs — NEVER invent unrecorded metrics or fake prices. Continue the conversation naturally using the thread history. Keep formatting clean and concise.\n\n${systemContext}`,
+          prompt: promptWithHistory,
           groundedFallbackText: groundedSummary
         });
 

@@ -1061,6 +1061,50 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function renderClientMarkdown(rawText) {
+      const escaped = escapeHtml(rawText);
+      const lines = escaped.split(/\r?\n/);
+      const out = [];
+      let inUl = false;
+      let inOl = false;
+      function closeLists() {
+        if (inUl) { out.push('</ul>'); inUl = false; }
+        if (inOl) { out.push('</ol>'); inOl = false; }
+      }
+      function inlineFmt(s) {
+        return s
+          .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-light-on-surface">$1</strong>')
+          .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em class="italic">$2</em>')
+          .replace(/`([^`\n]+?)`/g, '<code class="px-1.5 py-0.5 rounded bg-light-surface-container-low font-mono text-xs text-light-primary">$1</code>')
+          .replace(/\b(apr_[a-z0-9]+)\b/gi, '<a href="Approvals.html" class="inline-flex items-center px-1.5 py-0.5 rounded bg-light-surface-container-low font-mono text-xs text-light-primary underline">$1</a>');
+      }
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) { closeLists(); continue; }
+        if (/^-{2,}$/.test(line)) { closeLists(); out.push('<hr class="my-2 border-light-outline-variant">'); continue; }
+        const h3 = line.match(/^#{1,4}\s+(.+)$/);
+        if (h3) { closeLists(); out.push('<h4 class="font-headline text-title-md text-light-on-surface mt-2.5 mb-1">' + inlineFmt(h3[1]) + '</h4>'); continue; }
+        const ul = line.match(/^(?:\*|-|•)\s+(.+)$/);
+        if (ul) {
+          if (inOl) { out.push('</ol>'); inOl = false; }
+          if (!inUl) { out.push('<ul class="list-disc pl-5 my-1 space-y-1 font-body text-body-md text-light-on-surface">'); inUl = true; }
+          out.push('<li>' + inlineFmt(ul[1]) + '</li>');
+          continue;
+        }
+        const ol = line.match(/^\d+[.)]\s+(.+)$/);
+        if (ol) {
+          if (inUl) { out.push('</ul>'); inUl = false; }
+          if (!inOl) { out.push('<ol class="list-decimal pl-5 my-1 space-y-1 font-body text-body-md text-light-on-surface">'); inOl = true; }
+          out.push('<li>' + inlineFmt(ol[1]) + '</li>');
+          continue;
+        }
+        closeLists();
+        out.push('<p class="font-body text-body-md text-light-on-surface leading-relaxed my-1">' + inlineFmt(line) + '</p>');
+      }
+      closeLists();
+      return '<div class="flex flex-col gap-0.5">' + out.join('') + '</div>';
+    }
+
     function getCurrentTime() {
       const now = new Date();
       return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1093,7 +1137,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="font-label text-label-md text-light-primary">Bizora AI Business Assistant</span>
             <span class="font-body text-body-sm text-light-on-surface-variant">${time || getCurrentTime()}</span>
           </div>
-          ${customText ? `<p class="font-body text-body-md text-light-on-surface leading-relaxed whitespace-pre-line">${escapeHtml(customText)}</p>` : buildResponseHTML(topic)}
+          ${customText ? renderClientMarkdown(customText) : buildResponseHTML(topic)}
         </div>
       `;
       thread.appendChild(div);
@@ -1115,6 +1159,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       typing.hidden = false;
       scrollChatToBottom();
 
+      const activeConv = conversations.find(c => c.id === activeConversationId);
+      const historyPayload = activeConv
+        ? activeConv.messages.slice(-8).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.text || m.customText || '') }))
+        : [];
+
       let replyText = '';
       try {
         const res = await fetch('/api/ai/chat', {
@@ -1123,7 +1172,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           body: JSON.stringify({
             message: clean,
             agent_name: 'inventory',
-            route_key: 'reasoning'
+            route_key: 'reasoning',
+            history: historyPayload
           })
         });
         const data = await res.json();

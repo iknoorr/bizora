@@ -833,9 +833,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               '<span class="font-label text-label-sm text-light-on-surface-variant px-2">' + group.group + '</span>' +
               matching.map(function (item) {
                 return (
-                  '<button type="button" data-history-query="' + item.query.replace(/"/g, '&quot;') + '" class="history-item-btn w-full text-left px-2.5 py-2 rounded hover:bg-light-surface-container-low transition-colors flex flex-col gap-0.5">' +
-                    '<span class="font-body text-body-md text-light-on-surface leading-snug">' + item.title + '</span>' +
-                    '<span class="font-body text-body-sm text-light-on-surface-variant">' + item.time + '</span>' +
+                  '<button type="button" data-thread-id="' + (item.threadId || '') + '" data-history-query="' + (item.query || '').replace(/"/g, '&quot;') + '" class="history-item-btn w-full text-left px-2.5 py-2 rounded hover:bg-light-surface-container-low transition-colors flex flex-col gap-0.5">' +
+                    '<span class="font-body text-body-md text-light-on-surface leading-snug">' + escapeAssistantHtml(item.title) + '</span>' +
+                    '<span class="font-body text-body-sm text-light-on-surface-variant">' + escapeAssistantHtml(item.time) + '</span>' +
                   '</button>'
                 );
               }).join('') +
@@ -922,20 +922,120 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           .replace(/>/g, '&gt;');
       }
 
+      // Clean XSS-safe Markdown renderer (turns ###, ####, **bold**, *italic*, bullets, numbered lists & dividers into crisp HTML)
+      function renderAssistantMarkdown(rawText) {
+        const escaped = escapeAssistantHtml(rawText);
+        const lines = escaped.split(/\r?\n/);
+        const out = [];
+        let inUl = false;
+        let inOl = false;
+
+        function closeLists() {
+          if (inUl) { out.push('</ul>'); inUl = false; }
+          if (inOl) { out.push('</ol>'); inOl = false; }
+        }
+
+        function inlineFormat(s) {
+          return s
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-light-on-surface">$1</strong>')
+            .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em class="italic">$2</em>')
+            .replace(/`([^`\n]+?)`/g, '<code class="px-1.5 py-0.5 rounded bg-light-surface-container-low font-mono text-xs text-light-primary">$1</code>')
+            .replace(/\b(apr_[a-z0-9]+)\b/gi, '<a href="InternalApprovals.html" class="inline-flex items-center px-1.5 py-0.5 rounded bg-light-surface-container-low font-mono text-xs text-light-primary underline hover:bg-light-surface-container">$1</a>');
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) {
+            closeLists();
+            continue;
+          }
+          if (/^-{2,}$|^_{3,}$/.test(line)) {
+            closeLists();
+            out.push('<hr class="my-3 border-light-outline-variant">');
+            continue;
+          }
+          const h4 = line.match(/^####\s+(.+)$/);
+          if (h4) {
+            closeLists();
+            out.push('<h4 class="font-title text-title-md text-light-primary mt-3 mb-1">' + inlineFormat(h4[1]) + '</h4>');
+            continue;
+          }
+          const h3 = line.match(/^#{1,3}\s+(.+)$/);
+          if (h3) {
+            closeLists();
+            out.push('<h3 class="font-headline text-title-lg text-light-on-surface mt-3 mb-1">' + inlineFormat(h3[1]) + '</h3>');
+            continue;
+          }
+          const ul = line.match(/^(?:\*|-|•)\s+(.+)$/);
+          if (ul) {
+            if (inOl) { out.push('</ol>'); inOl = false; }
+            if (!inUl) { out.push('<ul class="list-disc pl-5 my-1.5 space-y-1 font-body text-body-md text-light-on-surface">'); inUl = true; }
+            out.push('<li>' + inlineFormat(ul[1]) + '</li>');
+            continue;
+          }
+          const ol = line.match(/^\d+[.)]\s+(.+)$/);
+          if (ol) {
+            if (inUl) { out.push('</ul>'); inUl = false; }
+            if (!inOl) { out.push('<ol class="list-decimal pl-5 my-1.5 space-y-1 font-body text-body-md text-light-on-surface">'); inOl = true; }
+            out.push('<li>' + inlineFormat(ol[1]) + '</li>');
+            continue;
+          }
+          closeLists();
+          out.push('<p class="font-body text-body-md text-light-on-surface leading-relaxed my-1.5">' + inlineFormat(line) + '</p>');
+        }
+        closeLists();
+        return '<div class="flex flex-col gap-0.5">' + out.join('') + '</div>';
+      }
+
+      const archivedThreadsByClient = {};
+      function showChatToast(msg) {
+        let el = document.getElementById('bizora-chat-toast');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'bizora-chat-toast';
+          el.className = 'fixed bottom-20 right-6 z-50 px-4 py-2.5 rounded-md bg-light-on-surface text-light-surface font-label text-label-md shadow-lg transition-opacity';
+          document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.hidden = false;
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.hidden = true; }, 2600);
+      }
+
+      function scrollChatArea(toBottom) {
+        const scroller = chatMessagesEl && chatMessagesEl.closest('.overflow-y-auto');
+        if (!scroller) return;
+        scroller.scrollTop = toBottom ? scroller.scrollHeight : 0;
+      }
+
       async function sendUserQuery(text) {
         const trimmed = (text || '').trim();
         if (!trimmed) return;
+        if (!activeClientId) {
+          const keys = Object.keys(CLIENTS);
+          if (keys.length) activeClientId = keys[0];
+        }
         const client = CLIENTS[activeClientId];
+        if (!conversationsByClient[activeClientId]) conversationsByClient[activeClientId] = [];
         const convo = conversationsByClient[activeClientId];
-        convo.push({ role: 'user', text: trimmed });
+
+        // Build recent plain-text conversation history BEFORE pushing the current turn
+        const historyPayload = convo
+          .filter(function (m) { return m.rawText && m.rawText.trim(); })
+          .slice(-8)
+          .map(function (m) { return { role: m.role, content: m.rawText }; });
+
+        convo.push({ role: 'user', text: escapeAssistantHtml(trimmed), rawText: trimmed });
         const pendingMsg = {
           role: 'assistant',
-          html: '<p class="font-body text-body-md text-light-on-surface-variant">Checking live Bizora records…</p>'
+          rawText: '',
+          html: '<p class="font-body text-body-md text-light-on-surface-variant">Working on your request…</p>'
         };
         convo.push(pendingMsg);
-        attachedBar.hidden = true;
+        if (attachedBar) attachedBar.hidden = true;
         chatInput.value = '';
         renderMessages();
+        scrollChatArea(true);
 
         try {
           const res = await fetch('/api/ai/chat', {
@@ -943,29 +1043,59 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               message: trimmed,
-              client_id: client ? client.name : undefined,
+              client_id: client ? client.id : undefined,
               agent_name: 'founder_orchestrator',
-              route_key: 'founder_reasoning'
+              route_key: 'founder_reasoning',
+              history: historyPayload
             })
           });
           const data = await res.json();
           if (res.status === 401 || res.status === 403) {
             pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">Please sign in via <a href="InternalTeamLogin.html" class="text-light-primary underline">Internal Team Login</a> to query live client records.</p>';
           } else if (res.ok && data.ok) {
-            pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface whitespace-pre-line">' + escapeAssistantHtml(data.reply) + '</p>';
+            pendingMsg.rawText = String(data.reply || '');
+            pendingMsg.html = renderAssistantMarkdown(data.reply);
           } else {
             pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">' + escapeAssistantHtml(data.error || 'Could not query live records.') + '</p>';
           }
         } catch (_) {
-          pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">Could not reach the Bizora backend on port 4000.</p>';
+          pendingMsg.html = '<p class="font-body text-body-md text-light-on-surface">Could not reach the Bizora backend.</p>';
         }
         renderMessages();
+        scrollChatArea(true);
       }
 
       function startNewChat() {
+        if (!activeClientId) {
+          const keys = Object.keys(CLIENTS);
+          if (keys.length) activeClientId = keys[0];
+        }
+        const current = conversationsByClient[activeClientId] || [];
+        if (current.length > 0 && CLIENTS[activeClientId]) {
+          const firstUser = current.find(function (m) { return m.role === 'user'; });
+          const title = firstUser && firstUser.rawText
+            ? (firstUser.rawText.length > 38 ? firstUser.rawText.slice(0, 38) + '…' : firstUser.rawText)
+            : 'Saved conversation';
+          const threadId = 'thr_' + Date.now();
+          if (!archivedThreadsByClient[activeClientId]) archivedThreadsByClient[activeClientId] = {};
+          archivedThreadsByClient[activeClientId][threadId] = current.slice();
+          const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+          let todayGrp = CLIENTS[activeClientId].history.find(function (g) { return g.group === 'Today'; });
+          if (!todayGrp) {
+            todayGrp = { group: 'Today', items: [] };
+            CLIENTS[activeClientId].history.unshift(todayGrp);
+          }
+          todayGrp.items.unshift({ title: title, time: timeLabel, query: '', threadId: threadId });
+        }
         conversationsByClient[activeClientId] = [];
+        if (fileInput) fileInput.value = '';
+        if (attachedBar) attachedBar.hidden = true;
+        chatInput.value = '';
+        renderHistory();
         renderMessages();
+        scrollChatArea(false);
         chatInput.focus();
+        showChatToast('Started a fresh chat.');
       }
 
       // --- EVENT LISTENERS ---
@@ -1011,7 +1141,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       historyListEl.addEventListener('click', function (e) {
         const btn = e.target.closest('.history-item-btn');
         if (!btn) return;
-        sendUserQuery(btn.getAttribute('data-history-query'));
+        const threadId = btn.getAttribute('data-thread-id');
+        if (threadId && archivedThreadsByClient[activeClientId] && archivedThreadsByClient[activeClientId][threadId]) {
+          conversationsByClient[activeClientId] = archivedThreadsByClient[activeClientId][threadId].slice();
+          renderMessages();
+          scrollChatArea(true);
+          return;
+        }
+        const q = btn.getAttribute('data-history-query');
+        if (q) sendUserQuery(q);
       });
 
       categoryTabsEl.addEventListener('click', function (e) {
