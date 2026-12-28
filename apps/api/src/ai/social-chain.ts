@@ -7,6 +7,7 @@ import type { RouteKey } from "./model-router.js";
 import { searchScopedRag } from "./context-generator.js";
 import { createDraftAndApproval } from "../services/approval-engine.js";
 import { createNotification } from "../services/notifications.js";
+import { generateFluxImage } from "./image-maker.js";
 
 export type SocialChannel = "instagram" | "facebook" | "whatsapp" | "youtube" | "linkedin" | "pinterest";
 
@@ -490,6 +491,19 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
         : null
     });
 
+    const runDate = new Date();
+    const todayLabel = runDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+    const nextYear = runDate.getMonth() >= 10 ? runDate.getFullYear() + 1 : runDate.getFullYear();
+
+    // Smartly infer requested schedule date (e.g. "on 1st jan" / "jan 1" / "new year") when not explicitly set
+    let resolvedScheduledFor = scheduledFor;
+    const topicLower = `${requestedTopic} ${extraNotes}`.toLowerCase();
+    if (/\b(1st\s*jan|jan\s*1|january\s*1|new\s*year'?s?\s*day)\b/.test(topicLower)) {
+      resolvedScheduledFor = `${nextYear}-01-01T09:00:00+05:30`;
+    } else if (/\b(31st\s*dec|dec\s*31|nye|new\s*year'?s?\s*eve)\b/.test(topicLower)) {
+      resolvedScheduledFor = `${runDate.getFullYear()}-12-31T18:00:00+05:30`;
+    }
+
     const playbookRules = buildPlatformPlaybookInstructions(platform, format);
     const step4 = await governedInvoke(db, {
       clientId,
@@ -499,7 +513,7 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
       routeKey: channelRoute,
       dbDocsRead: 2,
       systemPrompt:
-        `You are Bizora's senior ${platformName} social media copywriter. Write ONE complete, publish-ready deliverable for ${bizName} in tone: "${brandTone}".\n` +
+        `You are Bizora's senior ${platformName} social media copywriter. Today's date is ${todayLabel} (upcoming New Year is ${nextYear} — NEVER write #NewYear2025 or outdated years!). Write ONE complete, publish-ready deliverable for ${bizName} in tone: "${brandTone}".\n` +
         `${playbookRules}\n` +
         `STRICT RULES:\n` +
         `- Output ONLY the final copy-paste-ready ${platform === "youtube" ? "script" : "caption & hashtags"} (no preamble like "Here is your post:").\n` +
@@ -565,16 +579,47 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
       usageId: String(step6.usageId)
     });
 
-    // Preserve original product photo per PRD §8 ("Keep original product photos")
-    const origPhoto =
-      (chosenProduct && Array.isArray(chosenProduct.original_photo_urls) && chosenProduct.original_photo_urls[0]) ||
+    // STEP 6b: PRD §8 Image Maker — Preserve original uploaded product photo for real SKUs;
+    // generate fresh FLUX.1 schnell editorial visual for festive / brand / lifestyle campaigns!
+    const uploadedProductPhoto =
+      chosenProduct && Array.isArray(chosenProduct.original_photo_urls) && chosenProduct.original_photo_urls[0]
+        ? String(chosenProduct.original_photo_urls[0])
+        : null;
+
+    let finalMediaUrl =
+      uploadedProductPhoto ||
       (platform === "instagram" ? "../assets/boutique-creative.png" : "../assets/textile-review.png");
+
+    if (!uploadedProductPhoto) {
+      const fluxPrompt =
+        `Warm minimal editorial commercial photography for Indian boutique brand "${bizName}" (${businessSummary.slice(0, 120)}). ` +
+        `Theme: ${(requestedTopic || draftTitle).slice(0, 140)}. ` +
+        `Aesthetic: soft natural morning sunlight, warm ivory and terracotta palette, tactile handcrafted textures, studio-quality composition, no embedded text or watermarks.`;
+      const fluxRes = await generateFluxImage(db, {
+        clientId,
+        jobId,
+        agentName: platform,
+        prompt: fluxPrompt,
+        width: 768,
+        height: 768
+      });
+      if (fluxRes.generated && fluxRes.imageUrl) {
+        finalMediaUrl = fluxRes.imageUrl;
+        trace.push({
+          agent: "image_maker",
+          routeKey: "image_gen",
+          model: fluxRes.model,
+          summary: `Generated live FLUX.1 schnell creative (${fluxRes.latencyMs}ms) for "${(requestedTopic || draftTitle).slice(0, 80)}".`,
+          usageId: fluxRes.usageId || ""
+        });
+      }
+    }
 
     const autoDispatch = (job.payload as { auto_dispatch?: boolean } | undefined)?.auto_dispatch !== false;
     let dispatched: { draft: Record<string, unknown>; approval: Record<string, unknown> } | null = null;
 
     if (autoDispatch) {
-      // STEP 7: Dispatch Draft into Dual-Approval Engine (+ automatic WhatsApp alert from Feature 4.1b!)
+      // STEP 7: Dispatch Draft into Dual-Approval Engine (+ automatic Email alert from Feature 4.1b!)
       dispatched = await createDraftAndApproval(db, {
         clientId,
         deliverableType: "social_post",
@@ -582,8 +627,8 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
         format,
         title: draftTitle,
         caption: step4.result.text,
-        mediaUrl: String(origPhoto),
-        scheduledFor,
+        mediaUrl: finalMediaUrl,
+        scheduledFor: resolvedScheduledFor,
         createdBy: `agent:${platform}`,
         jobId
       });
@@ -594,8 +639,8 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
       content: step4.result.text,
       platform: platformName,
       format,
-      media_url: String(origPhoto),
-      scheduled_for: scheduledFor,
+      media_url: finalMediaUrl,
+      scheduled_for: resolvedScheduledFor,
       client_id: clientId
     };
 

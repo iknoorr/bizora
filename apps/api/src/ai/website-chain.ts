@@ -5,6 +5,7 @@ import { governedInvoke } from "./governor.js";
 import { searchScopedRag } from "./context-generator.js";
 import { createDraftAndApproval } from "../services/approval-engine.js";
 import type { RouteKey } from "./model-router.js";
+import { generateFluxImage } from "./image-maker.js";
 
 export type WebsiteChainMode = "full_website" | "website_update";
 
@@ -42,6 +43,7 @@ export interface WebsiteBlueprint {
   };
   tagline: string;
   announcement_banner: string | null;
+  hero_image_url: string | null;
   pages: WebsitePageSpec[];
   catalogue: WebsiteCatalogueItem[];
   contact_summary: string;
@@ -511,6 +513,22 @@ Return ONLY valid JSON with this exact shape:
     });
   }
 
+  // Generate editorial Website Hero Banner via Cloudflare FLUX.1 schnell (preserving original photos on all product SKUs!)
+  let heroImageUrl: string | null = existingPublished?.hero_image_url || null;
+  if (!isUpdate || !heroImageUrl) {
+    const heroFlux = await generateFluxImage(db, {
+      clientId,
+      jobId,
+      agentName: "page_builder",
+      prompt: `Wide luxury editorial boutique storefront hero banner for "${businessName}" (${String(profile.industry || "artisan craft & textiles")}). ${requestNotes.slice(0, 140)}. Warm ivory, soft beige, terracotta accents, natural daylight, serene minimal aesthetic, no text.`,
+      width: 1024,
+      height: 576
+    });
+    if (heroFlux.generated && heroFlux.imageUrl) {
+      heroImageUrl = heroFlux.imageUrl;
+    }
+  }
+
   const blueprint: WebsiteBlueprint = {
     business_name: businessName,
     client_slug: clientSlug,
@@ -535,6 +553,7 @@ Return ONLY valid JSON with this exact shape:
         : isUpdate
           ? requestNotes.slice(0, 120)
           : null,
+    hero_image_url: heroImageUrl,
     pages: finalPages,
     catalogue: catalogueItems,
     contact_summary:
@@ -659,7 +678,7 @@ Return ONLY valid JSON with this exact shape:
       format: mode === "full_website" ? `${finalPages.length}-Page Website` : "Website Update",
       title: finalTitle,
       caption: summaryCaption,
-      mediaUrl: catalogueItems[0]?.photo_url || "../assets/boutique-creative.png",
+      mediaUrl: blueprint.hero_image_url || catalogueItems[0]?.photo_url || "../assets/boutique-creative.png",
       createdBy: actorUserId,
       jobId,
       roundNo: nextRoundNo,

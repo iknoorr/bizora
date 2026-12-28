@@ -14,6 +14,7 @@
       group: "Public & Onboarding",
       items: [
         { label: "Public Landing Page", tag: "Website", path: "../landing-page/PublicLandingPage.html", file: "PublicLandingPage.html" },
+        { label: "End-Customer Storefront", tag: "Screen #19", path: "/store/aarav-textiles", file: "Storefront.html" },
         { label: "Log In, Sign Up & Plan Selection", tag: "Auth", path: "../auth-onboarding/AuthAndOnboarding.html", file: "AuthAndOnboarding.html" },
         { label: "Internal Team Login", tag: "Team Auth", path: "../internal-portal/InternalTeamLogin.html", file: "InternalTeamLogin.html" }
       ]

@@ -283,9 +283,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               Loading live overview from your Bizora workspace...
             </p>
           </div>
-          <div class="inline-flex items-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-low border border-light-outline-variant shrink-0">
-            <span class="material-symbols-outlined text-light-primary" aria-hidden="true">database</span>
-            <span id="live-sync-pill" class="font-body text-body-sm text-light-on-surface tabular-nums">Live MongoDB Connected</span>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a id="client-open-storefront-btn" href="/store/aarav-textiles" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary hover:bg-light-primary-container text-light-on-primary font-label text-label-md transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">storefront</span>
+              <span>Open Live Storefront ↗</span>
+            </a>
+            <div class="inline-flex items-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-low border border-light-outline-variant">
+              <span class="material-symbols-outlined text-light-primary" aria-hidden="true">database</span>
+              <span id="live-sync-pill" class="font-body text-body-sm text-light-on-surface tabular-nums">Live MongoDB Connected</span>
+            </div>
           </div>
         </section>
 
@@ -1198,6 +1204,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           if (!data.ok) return;
           const k = data.kpis || {};
           const bizName = data.business_name || meData?.client?.displayName || 'your business';
+          const storeBtn = document.getElementById('client-open-storefront-btn');
+          if (storeBtn) {
+            const slug = (meData?.client?.slug || bizName).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'aarav-textiles';
+            storeBtn.href = `/store/${slug}`;
+          }
           const ownerFirst = (meData?.user?.name || 'Owner').split(/\s+/)[0];
 
           const subEl = document.getElementById('live-welcome-subtitle');

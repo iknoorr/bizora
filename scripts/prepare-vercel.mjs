@@ -15,7 +15,8 @@ const STATIC_ENTRIES = [
   "internal-portal",
   "landing-page",
   "shared",
-  "staff-portal"
+  "staff-portal",
+  "storefront"
 ];
 
 fs.rmSync(publicDir, { recursive: true, force: true });

@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bizora Storefront — Live Online Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              primary: "#963D1D",
+              dark: "#75432F",
+              cream: "#FAF7F2",
+              sand: "#F0E9DF",
+              ink: "#292521",
+              muted: "#5C534B",
+              line: "#DED3C7",
+              sage: "#3D6B52",
+              sageBg: "#E7F0EB",
+              sageInk: "#1F4230",
+              amberBg: "#FDF2E3",
+              amberInk: "#693D0B"
+            }
+          },
+          fontFamily: {
+            sans: ["Manrope", "sans-serif"],
+            mono: ["Red Hat Mono", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: "Manrope", sans-serif; background: #FAF7F2; color: #292521; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Test Mode Announcement Strip -->
+  <div id="announcement-bar" class="bg-brand-ink text-brand-cream text-xs py-2 px-4 text-center font-medium">
+    Test Mode Storefront — Orders reserve real stock and test courier booking. Nothing is charged.
+  </div>
+
+  <!-- Storefront Navigation -->
+  <header class="bg-white/95 backdrop-blur border-b border-brand-line sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="store-monogram" class="w-9 h-9 rounded-lg bg-brand-primary text-white font-bold text-sm flex items-center justify-center shrink-0">BZ</div>
+        <div class="min-w-0">
+          <div id="store-brand-name" class="font-bold text-base text-brand-ink truncate">Loading Store...</div>
+          <div id="store-industry-sub" class="text-[11px] text-brand-muted truncate">Live Bizora Storefront</div>
+        </div>
+      </div>
+
+      <nav id="store-page-tabs" class="hidden md:flex items-center gap-1.5"></nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="open-track-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-brand-line bg-brand-cream hover:bg-brand-sand text-xs font-semibold text-brand-ink transition-colors">
+          <span class="material-symbols-outlined text-[16px] text-brand-primary">local_shipping</span>
+          <span>Track Order</span>
+        </button>
+        <button id="open-cart-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-xs font-semibold transition-colors">
+          <span class="material-symbols-outlined text-[16px]">shopping_bag</span>
+          <span>Cart (<span id="cart-count">0</span>)</span>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile Page Tabs -->
+    <div id="store-page-tabs-mobile" class="md:hidden px-5 pb-2.5 flex items-center gap-1.5 overflow-x-auto"></div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-5 py-8 flex-1 flex flex-col gap-10">
+
+    <!-- Error / Not Found State -->
+    <section id="store-error" hidden class="bg-white border border-brand-line rounded-2xl p-8 text-center flex flex-col items-center gap-3">
+      <span class="material-symbols-outlined text-4xl text-brand-primary">storefront</span>
+      <h1 class="text-xl font-bold text-brand-ink">Storefront Not Found</h1>
+      <p id="store-error-msg" class="text-sm text-brand-muted max-w-md"></p>
+      <a href="/store/aarav-textiles" class="px-4 py-2 rounded-lg bg-brand-primary text-white text-sm font-semibold">Visit Aarav Textiles Storefront →</a>
+    </section>
+
+    <!-- Active Page Hero Section -->
+    <section id="hero-section" class="bg-white border border-brand-line rounded-2xl overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12">
+      <div class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between gap-5">
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="store-published-pill" class="px-2.5 py-0.5 rounded-full bg-brand-sageBg text-brand-sageInk font-mono text-[11px] font-semibold">Live Inventory Sync</span>
+            <span id="store-plan-pill" class="px-2.5 py-0.5 rounded-full bg-brand-sand text-brand-primary text-[11px] font-semibold">Bizora Store</span>
+          </div>
+          <h1 id="page-headline" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-brand-ink leading-tight">Loading storefront...</h1>
+          <p id="page-subheadline" class="text-base font-medium text-brand-muted"></p>
+          <p id="page-body" class="text-sm text-brand-ink/90 leading-relaxed whitespace-pre-line"></p>
+          <div id="page-highlights" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button id="hero-cta-btn" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-sm font-semibold transition-colors">
+            <span id="hero-cta-label">Shop Live Catalogue</span>
+            <span class="material-symbols-outlined text-[18px]">arrow_downward</span>
+          </button>
+          <button id="hero-track-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-brand-line bg-brand-cream hover:bg-brand-sand text-brand-ink text-sm font-semibold transition-colors">
+            <span>Track Existing Order</span>
+          </button>
+        </div>
+      </div>
+      <div class="lg:col-span-5 bg-brand-sand relative min-h-[240px] flex items-center justify-center overflow-hidden">
+        <img id="hero-image" src="" alt="Storefront Hero" hidden class="w-full h-full object-cover">
+        <div id="hero-fallback-art" class="p-8 text-center flex flex-col items-center gap-3">
+          <div class="w-16 h-16 rounded-2xl bg-brand-primary/10 text-brand-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-3xl">storefront</span>
+          </div>
+          <div id="hero-fallback-name" class="font-bold text-lg text-brand-ink">Live MSME Storefront</div>
+          <p class="text-xs text-brand-muted max-w-xs">Every item below is fetched live from MongoDB inventory with real-time stock reservation.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Product Catalogue -->
+    <section id="catalogue-section" class="flex flex-col gap-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-brand-line pb-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-wider text-brand-primary font-semibold">Real-Time Shop &amp; Online Stock</span>
+          <h2 class="text-2xl font-bold text-brand-ink mt-0.5">Live Product Catalogue</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative">
+            <span class="material-symbols-outlined text-[17px] text-brand-muted absolute left-3 top-1/2 -translate-y-1/2">search</span>
+            <input id="catalogue-search" type="search" placeholder="Search SKU or product..." class="pl-9 pr-3 py-2 rounded-lg border border-brand-line bg-white text-xs w-52 focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-brand-line bg-white text-xs font-medium text-brand-ink cursor-pointer">
+            <input id="in-stock-only" type="checkbox" class="rounded border-brand-line text-brand-primary focus:ring-brand-primary">
+            <span>In Stock Only</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="catalogue-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Return & Fulfillment Transparency Footer Card -->
+    <section class="bg-white border border-brand-line rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+      <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-brand-primary text-xl shrink-0">inventory_2</span>
+        <div>
+          <div class="font-bold text-brand-ink text-sm">Instant Stock Reservation</div>
+          <p class="text-brand-muted mt-0.5">Placing an order immediately reserves units in MongoDB so two shoppers never buy the last piece.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-brand-primary text-xl shrink-0">local_shipping</span>
+        <div>
+          <div class="font-bold text-brand-ink text-sm">Auto-Courier Booking (Test Mode)</div>
+          <p class="text-brand-muted mt-0.5">Once shop staff packs your parcel, a sandbox AWB tracking number is generated automatically.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-brand-primary text-xl shrink-0">assignment_return</span>
+        <div>
+          <div class="font-bold text-brand-ink text-sm">Return Policy</div>
+          <p id="footer-return-policy" class="text-brand-muted mt-0.5">Loading store policy...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-brand-line bg-white py-5 px-5 text-xs text-brand-muted">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <span>Powered by <strong class="text-brand-ink">Bizora</strong> SMB Online Enablement Platform</span>
+      <div class="flex items-center gap-4">
+        <a href="/staff-portal/OfflineBillingPWA.html" class="hover:text-brand-primary font-medium">Staff Fulfillment Portal →</a>
+        <a href="/client-portal/ClientPortalDashboard.html" class="hover:text-brand-primary font-medium">Client Dashboard →</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cart & Test-Mode Checkout Modal -->
+  <div id="cart-modal" hidden class="fixed inset-0 z-50 bg-brand-ink/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-xl max-h-[92vh] overflow-y-auto bg-white border border-brand-line rounded-2xl shadow-xl flex flex-col">
+      <div class="px-6 py-4 border-b border-brand-line flex items-center justify-between bg-brand-cream">
+        <div>
+          <h3 class="font-bold text-lg text-brand-ink">Your Cart &amp; Test Checkout</h3>
+          <p class="text-xs text-brand-muted">Demo checkout only — nothing is charged.</p>
+        </div>
+        <button id="close-cart-btn" type="button" class="text-brand-muted hover:text-brand-ink">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div id="cart-checkout-body" class="p-6 flex flex-col gap-5">
+        <div id="cart-items-list" class="flex flex-col gap-2.5"></div>
+
+        <div id="cart-summary-bar" class="p-3.5 rounded-xl bg-brand-sand flex items-center justify-between">
+          <span class="text-sm font-semibold text-brand-ink">Order Total (Test Mode)</span>
+          <span id="cart-total-inr" class="font-mono text-lg font-bold text-brand-primary">₹0</span>
+        </div>
+
+        <form id="checkout-form" class="flex flex-col gap-3.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-brand-muted">Delivery Details</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-brand-ink">Full Name *</span>
+              <input id="co-name" type="text" required placeholder="e.g., Ananya Verma" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-sm focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-brand-ink">Phone Number *</span>
+              <input id="co-phone" type="tel" required placeholder="+91 98765 43210" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-sm focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+            </label>
+          </div>
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-semibold text-brand-ink">Email (Optional)</span>
+            <input id="co-email" type="email" placeholder="customer@example.com" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-sm focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-xs font-semibold text-brand-ink">Delivery Address *</span>
+            <input id="co-address" type="text" required placeholder="House / Flat, Street, Landmark" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-sm focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-brand-ink">City *</span>
+              <input id="co-city" type="text" required placeholder="Pune" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream text-sm focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs font-semibold text-brand-ink">PIN Code *</span>
+              <input id="co-pincode" type="text" required placeholder="411001" class="px-3 py-2 rounded-lg border border-brand-line bg-brand-cream font-mono text-sm focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-1.5 pt-1">
+            <span class="text-xs font-semibold text-brand-ink">Payment Mode (Test Mode Only)</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="p-3 rounded-xl border border-brand-line bg-brand-cream flex items-center gap-2 cursor-pointer text-xs font-semibold">
+                <input type="radio" name="payment_mode" value="prepaid" checked class="text-brand-primary focus:ring-brand-primary">
+                <span>Prepaid (Test ₹0)</span>
+              </label>
+              <label class="p-3 rounded-xl border border-brand-line bg-brand-cream flex items-center gap-2 cursor-pointer text-xs font-semibold">
+                <input type="radio" name="payment_mode" value="cod" class="text-brand-primary focus:ring-brand-primary">
+                <span>Cash on Delivery</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="checkout-feedback" hidden class="p-3 rounded-lg text-xs font-semibold"></div>
+
+          <button id="place-order-btn" type="submit" class="w-full py-3 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-sm font-bold transition-colors">
+            Place Test Order &amp; Reserve Stock
+          </button>
+        </form>
+      </div>
+
+      <!-- Confirmation View (shown after order succeeds) -->
+      <div id="order-confirmed-view" hidden class="p-6 flex flex-col gap-4 text-center items-center">
+        <div class="w-14 h-14 rounded-full bg-brand-sageBg text-brand-sage flex items-center justify-center">
+          <span class="material-symbols-outlined text-3xl">check_circle</span>
+        </div>
+        <div>
+          <h4 class="text-xl font-bold text-brand-ink">Order Confirmed (Test Mode)</h4>
+          <p class="text-xs text-brand-muted mt-1">Stock has been reserved in live inventory. Nothing was charged.</p>
+        </div>
+        <div class="w-full p-4 rounded-xl bg-brand-cream border border-brand-line flex flex-col gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-brand-muted font-semibold">Your Order Number</span>
+          <div id="confirmed-order-no" class="font-mono text-xl font-bold text-brand-primary">ON-2026-0000</div>
+          <div id="confirmed-order-meta" class="text-xs text-brand-muted"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
+          <button id="track-confirmed-order-btn" type="button" class="flex-1 px-4 py-2.5 rounded-xl bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold">
+            Track This Order →
+          </button>
+          <button id="continue-shopping-btn" type="button" class="px-4 py-2.5 rounded-xl border border-brand-line bg-brand-cream text-brand-ink text-xs font-semibold">
+            Continue Shopping
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Tracker Modal -->
+  <div id="track-modal" hidden class="fixed inset-0 z-50 bg-brand-ink/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white border border-brand-line rounded-2xl shadow-xl flex flex-col">
+      <div class="px-6 py-4 border-b border-brand-line flex items-center justify-between bg-brand-cream">
+        <div>
+          <h3 class="font-bold text-lg text-brand-ink">Track Your Order</h3>
+          <p class="text-xs text-brand-muted">Live fulfillment &amp; courier AWB status from MongoDB.</p>
+        </div>
+        <button id="close-track-btn" type="button" class="text-brand-muted hover:text-brand-ink">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="p-6 flex flex-col gap-4">
+        <form id="track-form" class="flex items-center gap-2">
+          <input id="track-order-input" type="text" required placeholder="Enter Order No (e.g., ON-2026-...)" class="flex-1 px-3 py-2.5 rounded-lg border border-brand-line bg-brand-cream font-mono text-sm focus:border-brand-primary focus:ring-1 focus:ring-brand-primary">
+          <button type="submit" class="px-4 py-2.5 rounded-lg bg-brand-primary hover:bg-brand-dark text-white text-xs font-bold shrink-0">Track</button>
+        </form>
+
+        <div id="track-result" hidden class="flex flex-col gap-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="store-toast" hidden class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-brand-ink text-brand-cream text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      let storeData = null;
+      let activePageIdx = 0;
+      let cart = []; // [{ sku, title, price_inr, qty, max_stock }]
+      let lastConfirmedOrderNo = "";
+
+      function esc(s) {
+        return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("store-toast");
+        el.textContent = msg;
+        el.hidden = false;
+        clearTimeout(window._stToast);
+        window._stToast = setTimeout(() => { el.hidden = true; }, 3200);
+      }
+
+      function getSlugFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("slug")) return params.get("slug").trim();
+        const match = window.location.pathname.match(/\/store\/([^/]+)/i);
+        if (match && match[1]) return decodeURIComponent(match[1]);
+        return "aarav-textiles";
+      }
+
+      function getPages() {
+        const bp = storeData?.blueprint;
+        if (bp && Array.isArray(bp.pages) && bp.pages.length > 0) return bp.pages;
+        return [{
+          slug: "home",
+          title: "Home",
+          headline: storeData?.business_name || "Bizora Storefront",
+          subheadline: "Live online catalogue synced with shop inventory.",
+          body: "Browse available stock and place a test-mode order below.",
+          cta_label: "Shop Live Catalogue",
+          highlights: ["Real-Time Stock"]
+        }];
+      }
+
+      function renderPageTabs() {
+        const pages = getPages();
+        const html = pages.map((p, idx) =>
+          `<button type="button" data-pg-idx="${idx}" class="pg-tab px-3 py-1.5 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
+            idx === activePageIdx
+              ? "bg-brand-primary text-white"
+              : "text-brand-muted hover:text-brand-ink hover:bg-brand-sand"
+          }">${esc(p.title)}</button>`
+        ).join("");
+        document.getElementById("store-page-tabs").innerHTML = html;
+        document.getElementById("store-page-tabs-mobile").innerHTML = html;
+        document.querySelectorAll(".pg-tab").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activePageIdx = Number(btn.getAttribute("data-pg-idx")) || 0;
+            renderPageTabs();
+            renderHero();
+          });
+        });
+      }
+
+      function renderHero() {
+        const pages = getPages();
+        const pg = pages[activePageIdx] || pages[0];
+        document.getElementById("page-headline").textContent = pg.headline || storeData.business_name;
+        document.getElementById("page-subheadline").textContent = pg.subheadline || "";
+        document.getElementById("page-body").textContent = pg.body || "";
+        document.getElementById("hero-cta-label").textContent = pg.cta_label || "Shop Live Catalogue";
+
+        const hl = Array.isArray(pg.highlights) ? pg.highlights : [];
+        document.getElementById("page-highlights").innerHTML = hl.map((h) =>
+          `<span class="px-2.5 py-1 rounded-full bg-brand-cream border border-brand-line text-[11px] font-semibold text-brand-ink">✓ ${esc(h)}</span>`
+        ).join("");
+
+        const heroImg = document.getElementById("hero-image");
+        const fallback = document.getElementById("hero-fallback-art");
+        if (storeData.hero_image_url) {
+          heroImg.src = storeData.hero_image_url;
+          heroImg.alt = storeData.business_name;
+          heroImg.hidden = false;
+          fallback.hidden = true;
+        } else {
+          heroImg.hidden = true;
+          fallback.hidden = false;
+          document.getElementById("hero-fallback-name").textContent = storeData.business_name;
+        }
+      }
+
+      function renderCatalogue() {
+        const grid = document.getElementById("catalogue-grid");
+        const q = (document.getElementById("catalogue-search").value || "").trim().toLowerCase();
+        const inStockOnly = document.getElementById("in-stock-only").checked;
+
+        const list = (storeData?.products || []).filter((p) => {
+          if (inStockOnly && !p.in_stock) return false;
+          if (q && !p.title.toLowerCase().includes(q) && !p.sku.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white border border-brand-line rounded-2xl p-8 text-center text-sm text-brand-muted">
+            No products found${q ? ` matching "${esc(q)}"` : " in this store's inventory yet"}. Add products in <strong>Shop Billing &amp; Stock</strong> to display them live here.
+          </div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map((p) => {
+          const photo = (p.original_photo_urls && p.original_photo_urls[0]) || "";
+          const stockBadge = !p.in_stock
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 font-mono text-[11px] font-semibold">Out of Stock</span>`
+            : p.low_stock
+              ? `<span class="px-2.5 py-0.5 rounded-full bg-brand-amberBg text-brand-amberInk font-mono text-[11px] font-semibold">Only ${p.stock_available} left</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full bg-brand-sageBg text-brand-sageInk font-mono text-[11px] font-semibold">${p.stock_available} in stock</span>`;
+
+          return `
+            <article class="bg-white border border-brand-line rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="h-44 bg-brand-sand relative flex items-center justify-center overflow-hidden">
+                  ${photo
+                    ? `<img src="${esc(photo)}" alt="${esc(p.title)}" class="w-full h-full object-cover">`
+                    : `<div class="flex flex-col items-center gap-1.5 text-brand-muted">
+                         <span class="material-symbols-outlined text-3xl text-brand-primary/60">inventory_2</span>
+                         <span class="font-mono text-[11px] text-brand-primary">${esc(p.sku)}</span>
+                       </div>`
+                  }
+                  <div class="absolute top-3 left-3">${stockBadge}</div>
+                  ${p.stock_reserved > 0 ? `<span class="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-white/90 text-brand-muted font-mono text-[10px]">${p.stock_reserved} reserved</span>` : ""}
+                </div>
+                <div class="p-4 flex flex-col gap-1.5">
+                  <div class="font-mono text-[11px] text-brand-muted">${esc(p.sku)}</div>
+                  <h3 class="font-bold text-base text-brand-ink leading-snug">${esc(p.title)}</h3>
+                  <div class="font-mono text-lg font-bold text-brand-primary">₹${Number(p.price_inr).toLocaleString("en-IN")}</div>
+                </div>
+              </div>
+              <div class="px-4 pb-4 pt-2 flex items-center gap-2">
+                <input type="number" min="1" max="${Math.max(1, p.stock_available)}" value="1" data-qty-for="${esc(p.sku)}" ${!p.in_stock ? "disabled" : ""} class="w-16 px-2.5 py-2 rounded-lg border border-brand-line bg-brand-cream font-mono text-xs text-center disabled:opacity-40">
+                <button type="button" data-add-sku="${esc(p.sku)}" ${!p.in_stock ? "disabled" : ""} class="add-cart-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-primary hover:bg-brand-dark disabled:bg-brand-line disabled:text-brand-muted text-white text-xs font-bold transition-colors">
+                  <span class="material-symbols-outlined text-[15px]">add_shopping_cart</span>
+                  <span>${p.in_stock ? "Add to Cart" : "Sold Out"}</span>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        grid.querySelectorAll(".add-cart-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sku = btn.getAttribute("data-add-sku");
+            const prod = (storeData.products || []).find((x) => x.sku === sku);
+            if (!prod || !prod.in_stock) return;
+            const qtyInput = grid.querySelector(`input[data-qty-for="${CSS.escape(sku)}"]`);
+            const addQty = Math.max(1, Number(qtyInput?.value) || 1);
+            const existing = cart.find((c) => c.sku === sku);
+            if (existing) {
+              existing.qty = Math.min(prod.stock_available, existing.qty + addQty);
+            } else {
+              cart.push({
+                sku: prod.sku,
+                title: prod.title,
+                price_inr: prod.price_inr,
+                qty: Math.min(prod.stock_available, addQty),
+                max_stock: prod.stock_available
+              });
+            }
+            updateCartBadge();
+            showToast(`Added ${prod.title} to cart.`);
+          });
+        });
+      }
+
+      function updateCartBadge() {
+        const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+        document.getElementById("cart-count").textContent = String(totalQty);
+      }
+
+      function renderCartModal() {
+        const list = document.getElementById("cart-items-list");
+        const total = cart.reduce((s, c) => s + c.qty * c.price_inr, 0);
+        document.getElementById("cart-total-inr").textContent = "₹" + total.toLocaleString("en-IN");
+        document.getElementById("place-order-btn").disabled = cart.length === 0;
+
+        if (cart.length === 0) {
+          list.innerHTML = '<div class="p-4 rounded-xl bg-brand-cream border border-brand-line text-xs text-brand-muted text-center">Your cart is empty. Add products from the catalogue first.</div>';
+          return;
+        }
+
+        list.innerHTML = cart.map((item, idx) => `
+          <div class="p-3 rounded-xl bg-brand-cream border border-brand-line flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-semibold text-sm text-brand-ink truncate">${esc(item.title)}</div>
+              <div class="font-mono text-[11px] text-brand-muted">${esc(item.sku)} • ₹${Number(item.price_inr).toLocaleString("en-IN")} each</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-cart-dec="${idx}" class="w-7 h-7 rounded border border-brand-line bg-white font-bold text-xs">−</button>
+              <span class="font-mono text-xs font-bold w-6 text-center">${item.qty}</span>
+              <button type="button" data-cart-inc="${idx}" class="w-7 h-7 rounded border border-brand-line bg-white font-bold text-xs">+</button>
+              <button type="button" data-cart-del="${idx}" class="text-brand-muted hover:text-red-600 ml-1"><span class="material-symbols-outlined text-[16px]">delete</span></button>
+            </div>
+          </div>
+        `).join("");
+
+        list.querySelectorAll("[data-cart-dec]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const idx = Number(b.getAttribute("data-cart-dec"));
+            if (cart[idx].qty > 1) cart[idx].qty -= 1;
+            else cart.splice(idx, 1);
+            updateCartBadge();
+            renderCartModal();
+          });
+        });
+        list.querySelectorAll("[data-cart-inc]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const idx = Number(b.getAttribute("data-cart-inc"));
+            if (cart[idx].qty < cart[idx].max_stock) cart[idx].qty += 1;
+            else showToast(`Only ${cart[idx].max_stock} unit(s) available right now.`);
+            updateCartBadge();
+            renderCartModal();
+          });
+        });
+        list.querySelectorAll("[data-cart-del]").forEach((b) => {
+          b.addEventListener("click", () => {
+            cart.splice(Number(b.getAttribute("data-cart-del")), 1);
+            updateCartBadge();
+            renderCartModal();
+          });
+        });
+      }
+
+      async function loadStorefront() {
+        const slug = getSlugFromUrl();
+        try {
+          const res = await fetch(`/api/store/${encodeURIComponent(slug)}`);
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            document.getElementById("hero-section").hidden = true;
+            document.getElementById("catalogue-section").hidden = true;
+            document.getElementById("store-error").hidden = false;
+            document.getElementById("store-error-msg").textContent = data.error || "This storefront does not exist.";
+            return;
+          }
+          storeData = data.store;
+          document.title = `${storeData.business_name} — Online Store (Bizora)`;
+          document.getElementById("store-brand-name").textContent = storeData.business_name;
+          document.getElementById("store-industry-sub").textContent = `${storeData.industry} • /store/${storeData.slug}`;
+          const initials = storeData.business_name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "BZ";
+          document.getElementById("store-monogram").textContent = initials;
+          document.getElementById("store-plan-pill").textContent = storeData.plan_label || "Bizora Store";
+          document.getElementById("store-published-pill").textContent = storeData.website_published
+            ? "✓ Founder & Client Approved Website"
+            : "Live Storefront Preview";
+          document.getElementById("announcement-bar").textContent =
+            storeData.blueprint?.announcement_banner || storeData.test_mode_notice;
+          document.getElementById("footer-return-policy").textContent = storeData.return_policy?.summary || "";
+
+          renderPageTabs();
+          renderHero();
+          renderCatalogue();
+        } catch (_) {
+          document.getElementById("store-error").hidden = false;
+          document.getElementById("store-error-msg").textContent = "Could not connect to Bizora storefront API.";
+        }
+      }
+
+      async function fetchOrderTracking(orderNo) {
+        const resBox = document.getElementById("track-result");
+        resBox.hidden = false;
+        resBox.innerHTML = '<div class="text-xs text-brand-muted">Fetching live status from MongoDB...</div>';
+        const slug = storeData?.slug || getSlugFromUrl();
+        try {
+          const res = await fetch(`/api/store/${encodeURIComponent(slug)}/orders/${encodeURIComponent(orderNo.trim())}`);
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            resBox.innerHTML = `<div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">${esc(data.error || "Order not found.")}</div>`;
+            return;
+          }
+          const o = data.order;
+          const steps = ["confirmed", "packed", "dispatched", "delivered"];
+          const currentIdx = steps.indexOf(o.status);
+          const isCancelled = o.status === "cancelled";
+
+          const stepperHtml = isCancelled
+            ? `<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold">Order Cancelled — Reserved stock released back to inventory.</div>`
+            : `<div class="grid grid-cols-4 gap-1.5 text-center">
+                ${steps.map((st, idx) => {
+                  const done = idx <= currentIdx;
+                  return `<div class="p-2 rounded-lg border ${done ? "bg-brand-sageBg border-brand-sage/40 text-brand-sageInk" : "bg-brand-cream border-brand-line text-brand-muted"}">
+                    <div class="font-mono text-[10px] font-bold">${idx + 1}</div>
+                    <div class="text-[11px] font-semibold capitalize">${st}</div>
+                  </div>`;
+                }).join("")}
+              </div>`;
+
+          const courierHtml = o.courier
+            ? `<div class="p-3.5 rounded-xl bg-brand-sageBg/70 border border-brand-sage/30 text-xs flex flex-col gap-0.5">
+                 <div class="font-bold text-brand-sageInk flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]">local_shipping</span>${esc(o.courier.partner)}</div>
+                 <div class="font-mono text-brand-ink">AWB: <strong>${esc(o.courier.awb)}</strong> • ${esc(o.courier.pickup_status || "Booked")}</div>
+               </div>`
+            : `<div class="p-3 rounded-xl bg-brand-amberBg text-brand-amberInk text-xs">Courier AWB will be booked automatically as soon as shop staff marks this order as <strong>Packed</strong>.</div>`;
+
+          const timelineHtml = (o.timeline || []).map((t) => `
+            <div class="flex items-start gap-2.5 text-xs">
+              <span class="w-2 h-2 rounded-full bg-brand-primary mt-1.5 shrink-0"></span>
+              <div>
+                <div class="font-semibold text-brand-ink capitalize">${esc(t.status)} <span class="font-mono text-[10px] text-brand-muted ml-1">${new Date(t.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</span></div>
+                <div class="text-brand-muted">${esc(t.note)}</div>
+              </div>
+            </div>
+          `).join("");
+
+          resBox.innerHTML = `
+            <div class="p-4 rounded-xl bg-brand-cream border border-brand-line flex items-center justify-between gap-2">
+              <div>
+                <div class="font-mono font-bold text-brand-primary text-sm">${esc(o.order_no)}</div>
+                <div class="text-xs text-brand-muted">${esc(o.customer_name)}${o.city ? ` • ${esc(o.city)}` : ""} • ${esc(o.payment_mode.toUpperCase())}</div>
+              </div>
+              <div class="text-right">
+                <div class="font-mono font-bold text-brand-ink text-sm">₹${Number(o.total_inr).toLocaleString("en-IN")}</div>
+                <div class="text-[10px] font-semibold ${o.is_sale_recognized ? "text-brand-sageInk" : "text-brand-muted"}">${o.is_sale_recognized ? "Sale Recognized" : "Pending Delivery"}</div>
+              </div>
+            </div>
+            ${stepperHtml}
+            ${courierHtml}
+            <div class="flex flex-col gap-2 pt-1">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Items</div>
+              ${(o.items || []).map((it) => `<div class="flex justify-between text-xs"><span>${esc(it.title)} (${esc(it.sku)}) × ${it.qty}</span><span class="font-mono">₹${Number(it.line_total_inr).toLocaleString("en-IN")}</span></div>`).join("")}
+            </div>
+            <div class="flex flex-col gap-2 pt-2 border-t border-brand-line">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">Activity Timeline</div>
+              ${timelineHtml}
+            </div>
+            <div class="p-3 rounded-lg bg-brand-sand text-[11px] text-brand-muted">
+              <strong class="text-brand-ink">Return Policy:</strong> ${esc(o.return_policy?.summary || "")}
+            </div>
+          `;
+        } catch (_) {
+          resBox.innerHTML = '<div class="text-xs text-red-700">Could not reach order tracking API.</div>';
+        }
+      }
+
+      // Wire UI Controls
+      document.getElementById("catalogue-search").addEventListener("input", renderCatalogue);
+      document.getElementById("in-stock-only").addEventListener("change", renderCatalogue);
+
+      document.getElementById("hero-cta-btn").addEventListener("click", () => {
+        document.getElementById("catalogue-section").scrollIntoView({ behavior: "smooth" });
+      });
+
+      function openCartModal() {
+        document.getElementById("cart-checkout-body").hidden = false;
+        document.getElementById("order-confirmed-view").hidden = true;
+        document.getElementById("checkout-feedback").hidden = true;
+        renderCartModal();
+        document.getElementById("cart-modal").hidden = false;
+      }
+
+      document.getElementById("open-cart-btn").addEventListener("click", openCartModal);
+      document.getElementById("close-cart-btn").addEventListener("click", () => {
+        document.getElementById("cart-modal").hidden = true;
+      });
+      document.getElementById("continue-shopping-btn").addEventListener("click", () => {
+        document.getElementById("cart-modal").hidden = true;
+      });
+
+      function openTrackModal(prefillOrderNo) {
+        document.getElementById("track-modal").hidden = false;
+        if (prefillOrderNo) {
+          document.getElementById("track-order-input").value = prefillOrderNo;
+          fetchOrderTracking(prefillOrderNo);
+        }
+      }
+
+      document.getElementById("open-track-btn").addEventListener("click", () => openTrackModal(lastConfirmedOrderNo));
+      document.getElementById("hero-track-btn").addEventListener("click", () => openTrackModal(lastConfirmedOrderNo));
+      document.getElementById("close-track-btn").addEventListener("click", () => {
+        document.getElementById("track-modal").hidden = true;
+      });
+      document.getElementById("track-confirmed-order-btn").addEventListener("click", () => {
+        document.getElementById("cart-modal").hidden = true;
+        openTrackModal(lastConfirmedOrderNo);
+      });
+
+      document.getElementById("track-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = document.getElementById("track-order-input").value.trim();
+        if (val) fetchOrderTracking(val);
+      });
+
+      document.getElementById("checkout-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (cart.length === 0) return;
+        const btn = document.getElementById("place-order-btn");
+        const fb = document.getElementById("checkout-feedback");
+        btn.disabled = true;
+        btn.textContent = "Reserving Stock & Placing Order...";
+        fb.hidden = true;
+
+        const paymentMode = document.querySelector('input[name="payment_mode"]:checked')?.value || "prepaid";
+        const slug = storeData?.slug || getSlugFromUrl();
+
+        try {
+          const res = await fetch(`/api/store/${encodeURIComponent(slug)}/orders`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              customer: {
+                name: document.getElementById("co-name").value.trim(),
+                phone: document.getElementById("co-phone").value.trim(),
+                email: document.getElementById("co-email").value.trim(),
+                address: document.getElementById("co-address").value.trim(),
+                city: document.getElementById("co-city").value.trim(),
+                pincode: document.getElementById("co-pincode").value.trim()
+              },
+              payment_mode: paymentMode,
+              items: cart.map((c) => ({ sku: c.sku, qty: c.qty }))
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            fb.hidden = false;
+            fb.className = "p-3 rounded-lg text-xs font-semibold bg-red-50 text-red-800 border border-red-200";
+            fb.textContent = data.error || "Could not place order.";
+            btn.disabled = false;
+            btn.textContent = "Place Test Order & Reserve Stock";
+            return;
+          }
+
+          lastConfirmedOrderNo = data.order.order_no;
+          cart = [];
+          updateCartBadge();
+          document.getElementById("confirmed-order-no").textContent = data.order.order_no;
+          document.getElementById("confirmed-order-meta").textContent =
+            `Total ₹${Number(data.order.total_inr).toLocaleString("en-IN")} • ${data.order.payment_mode.toUpperCase()} • Status: Confirmed (Stock Reserved)`;
+          document.getElementById("cart-checkout-body").hidden = true;
+          document.getElementById("order-confirmed-view").hidden = false;
+
+          // Refresh live stock immediately so reserved units are reflected
+          await loadStorefront();
+        } catch (_) {
+          fb.hidden = false;
+          fb.className = "p-3 rounded-lg text-xs font-semibold bg-red-50 text-red-800 border border-red-200";
+          fb.textContent = "Network error while placing order.";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Place Test Order & Reserve Stock";
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", loadStorefront);
+    })();
+  </script>
+</body>
+</html>

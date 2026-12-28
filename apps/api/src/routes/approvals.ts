@@ -31,7 +31,7 @@ const CreateDraftSchema = z.object({
   format: z.string().trim().min(1).max(80).default("Instagram Post"),
   title: z.string().trim().min(3).max(180),
   caption: z.string().trim().min(3).max(4000),
-  media_url: z.string().trim().max(500).optional(),
+  media_url: z.string().trim().max(1_500_000).optional(),
   scheduled_for: z.string().optional(),
   round_no: z.number().int().min(1).max(6).optional(),
   website_blueprint: z.record(z.unknown()).optional(),
