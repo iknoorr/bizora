@@ -493,12 +493,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
       </div>
 
-      <div class="p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="p-gutter-lg flex flex-col gap-gutter-md max-h-[78vh] overflow-y-auto">
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-start">
-          <img id="preview-thumb" src="../assets/boutique-creative.png" alt="Deliverable preview" class="sm:col-span-5 w-full h-44 rounded-md object-cover border border-light-outline-variant">
+          <div class="sm:col-span-5 flex flex-col gap-2">
+            <div class="relative rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+              <img id="preview-thumb" src="../assets/boutique-creative.png" alt="Deliverable preview" class="w-full h-52 object-cover">
+              <div id="preview-carousel-controls" hidden class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/70 to-transparent flex items-center justify-between gap-2 text-white">
+                <button id="preview-slide-prev" type="button" class="px-2 py-0.5 rounded bg-black/50 hover:bg-black/80 font-label text-[11px]">← Prev</button>
+                <span id="preview-slide-counter" class="font-mono text-[11px] font-semibold">Slide 1 / 4</span>
+                <button id="preview-slide-next" type="button" class="px-2 py-0.5 rounded bg-black/50 hover:bg-black/80 font-label text-[11px]">Next →</button>
+              </div>
+            </div>
+            <div id="preview-carousel-thumbs" hidden class="grid grid-cols-4 gap-1.5"></div>
+          </div>
           <div class="sm:col-span-7 flex flex-col gap-2">
             <h3 id="preview-title" class="font-headline text-title-lg text-light-on-surface">Storefront Hero Banners</h3>
             <p id="preview-summary" class="font-body text-body-sm text-light-on-surface-variant"></p>
+            <div id="preview-slide-copy-box" hidden class="p-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-0.5">
+              <span id="preview-slide-label" class="font-mono text-[10px] uppercase tracking-wider text-light-primary font-semibold">Slide 1</span>
+              <div id="preview-slide-headline" class="font-title text-body-md text-light-on-surface"></div>
+              <p id="preview-slide-body" class="font-body text-body-sm text-light-on-surface-variant"></p>
+            </div>
             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-light-outline-variant text-body-sm text-light-on-surface-variant">
               <div><span class="block text-label-sm font-label text-light-on-surface">Created By</span><span id="preview-creator">Ananya Sharma</span></div>
               <div><span class="block text-label-sm font-label text-light-on-surface">Submitted</span><span id="preview-submitted" class="font-mono text-mono-md">23 Dec 2026</span></div>
@@ -738,15 +753,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             : '<span>Handler: <strong>' + esc(item.handler_decision) + '</strong></span>' +
               '<span>Client: <strong>' + esc(item.client_decision) + '</strong></span>';
 
+          const slideCount = Array.isArray(item.carousel_slides) ? item.carousel_slides.length : (Array.isArray(item.media_urls) && item.media_urls.length > 1 ? item.media_urls.length : 0);
+
           return (
             '<article data-preview-id="' + esc(item.id) + '" class="approval-card cursor-pointer p-gutter-md rounded-md border border-light-outline-variant bg-light-surface hover:border-light-primary/60 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">' +
               '<div class="flex flex-col sm:flex-row sm:items-start gap-gutter-md min-w-0">' +
-                '<img src="' + esc(item.media_url || '../assets/boutique-creative.png') + '" alt="' + esc(item.title) + '" class="w-full sm:w-28 h-20 rounded object-cover border border-light-outline-variant shrink-0">' +
+                '<div class="relative w-full sm:w-28 h-20 shrink-0">' +
+                  '<img src="' + esc(item.media_url || '../assets/boutique-creative.png') + '" alt="' + esc(item.title) + '" class="w-full h-full rounded object-cover border border-light-outline-variant">' +
+                  (slideCount > 1 ? '<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-white font-mono text-[10px] font-semibold">' + slideCount + ' Slides</span>' : '') +
+                '</div>' +
                 '<div class="flex flex-col gap-1 min-w-0">' +
                   '<div class="flex flex-wrap items-center gap-2">' +
                     '<span class="font-mono text-mono-md text-light-on-surface-variant">' + esc(item.id) + '</span>' +
                     '<span class="px-2 py-0.5 rounded-full bg-light-primary/10 border border-light-primary/20 text-light-primary font-label text-label-sm">' + esc(item.client_name) + '</span>' +
                     '<span class="px-2 py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">' + esc(item.platform) + '</span>' +
+                    (slideCount > 1 ? '<span class="px-2 py-0.5 rounded-full bg-light-primary text-white font-label text-label-sm">Carousel • ' + slideCount + ' Slides</span>' : '') +
                     '<span class="px-2 py-0.5 rounded-full font-label text-label-sm ' + badgeCls + '">' + esc(statusLabel) + '</span>' +
                   '</div>' +
                   '<h2 class="font-title text-title-lg text-light-on-surface">' + esc(item.title) + '</h2>' +
@@ -842,6 +863,52 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         } catch (_) {}
       }
 
+      let activePreviewSlides = [];
+      let activePreviewSlideIdx = 0;
+
+      function renderModalSlideState() {
+        const ctrl = document.getElementById('preview-carousel-controls');
+        const thumbs = document.getElementById('preview-carousel-thumbs');
+        const copyBox = document.getElementById('preview-slide-copy-box');
+        if (!activePreviewSlides || activePreviewSlides.length <= 1) {
+          ctrl.hidden = true;
+          thumbs.hidden = true;
+          copyBox.hidden = true;
+          return;
+        }
+        const s = activePreviewSlides[activePreviewSlideIdx] || activePreviewSlides[0];
+        document.getElementById('preview-thumb').src = s.image_url || '../assets/boutique-creative.png';
+        document.getElementById('preview-slide-counter').textContent = 'Slide ' + (activePreviewSlideIdx + 1) + ' / ' + activePreviewSlides.length;
+        ctrl.hidden = false;
+        thumbs.hidden = false;
+        copyBox.hidden = false;
+        document.getElementById('preview-slide-label').textContent = 'Slide ' + (s.slide_no || (activePreviewSlideIdx + 1)) + ' of ' + activePreviewSlides.length;
+        document.getElementById('preview-slide-headline').textContent = s.headline || '';
+        document.getElementById('preview-slide-body').textContent = s.body || '';
+        thumbs.innerHTML = activePreviewSlides.map((sl, i) =>
+          '<button type="button" data-modal-slide="' + i + '" class="modal-slide-thumb rounded overflow-hidden border-2 ' +
+          (i === activePreviewSlideIdx ? 'border-light-primary' : 'border-transparent opacity-70 hover:opacity-100') + '">' +
+          '<img src="' + esc(sl.image_url) + '" alt="Slide ' + (i + 1) + '" class="w-full h-12 object-cover"></button>'
+        ).join('');
+        thumbs.querySelectorAll('.modal-slide-thumb').forEach((b) => {
+          b.addEventListener('click', () => {
+            activePreviewSlideIdx = Number(b.getAttribute('data-modal-slide')) || 0;
+            renderModalSlideState();
+          });
+        });
+      }
+
+      document.getElementById('preview-slide-prev').addEventListener('click', function () {
+        if (activePreviewSlides.length <= 1) return;
+        activePreviewSlideIdx = (activePreviewSlideIdx - 1 + activePreviewSlides.length) % activePreviewSlides.length;
+        renderModalSlideState();
+      });
+      document.getElementById('preview-slide-next').addEventListener('click', function () {
+        if (activePreviewSlides.length <= 1) return;
+        activePreviewSlideIdx = (activePreviewSlideIdx + 1) % activePreviewSlides.length;
+        renderModalSlideState();
+      });
+
       function openPreviewModal(id) {
         const item = items.find(function (x) { return x.id === id; });
         if (!item) return;
@@ -849,13 +916,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         document.getElementById('preview-id').textContent = item.id;
         document.getElementById('preview-client').textContent = item.client_name;
-        document.getElementById('preview-service').textContent = item.platform;
+        document.getElementById('preview-service').textContent = item.format || item.platform;
         const statusEl = document.getElementById('preview-status');
         statusEl.textContent = labelForOutcome(item);
         statusEl.className = 'px-2.5 py-0.5 rounded-full font-label text-label-sm ' + getBadgeClass(item.final_outcome);
 
+        activePreviewSlides = Array.isArray(item.carousel_slides) && item.carousel_slides.length > 1
+          ? item.carousel_slides
+          : (Array.isArray(item.media_urls) && item.media_urls.length > 1
+              ? item.media_urls.map((u, i) => ({ slide_no: i + 1, headline: 'Slide ' + (i + 1), body: '', image_url: u }))
+              : []);
+        activePreviewSlideIdx = 0;
+
         document.getElementById('preview-thumb').src = item.media_url || '../assets/boutique-creative.png';
         document.getElementById('preview-thumb').alt = item.title;
+        renderModalSlideState();
         document.getElementById('preview-title').textContent = item.title;
         document.getElementById('preview-summary').textContent = 'Handler: ' + item.handler_decision + ' • Client: ' + item.client_decision;
         document.getElementById('preview-creator').textContent = item.rule_type;
@@ -1033,14 +1108,54 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               const platText = String(data.draft.platform || platform);
               const fmtText = String(data.draft.format || (platText + ' Post'));
               const mediaUrl = String(data.draft.media_url || '../assets/boutique-creative.png');
+              const mediaUrls = Array.isArray(data.draft.media_urls) && data.draft.media_urls.length ? data.draft.media_urls : [mediaUrl];
+              const carouselSlides = Array.isArray(data.draft.carousel_slides) && data.draft.carousel_slides.length > 1 ? data.draft.carousel_slides : null;
+              let previewSlideIdx = 0;
               const execMode = data.executionMode === 'gemini_live' ? 'Live Gemini AI' : 'Smart Template (Add GEMINI_API_KEY for Live Gemini)';
               let isEditing = false;
 
               function renderPreviewCard() {
+                const mediaPreviewHtml = carouselSlides
+                  ? (() => {
+                      const cur = carouselSlides[previewSlideIdx] || carouselSlides[0];
+                      return (
+                        '<div class="flex flex-col gap-2">' +
+                          '<div class="relative rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low">' +
+                            '<img src="' + esc(cur.image_url) + '" alt="Slide ' + cur.slide_no + '" class="w-full max-h-80 object-cover">' +
+                            '<span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-light-inverse-surface/85 text-white font-mono text-[11px]">✨ Carousel Slide ' + (previewSlideIdx + 1) + ' / ' + carouselSlides.length + ' (FLUX.1)</span>' +
+                            '<div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 to-transparent flex items-center justify-between text-white">' +
+                              '<button id="gen-slide-prev" type="button" class="px-2.5 py-1 rounded bg-black/50 hover:bg-black/80 font-label text-xs">← Prev Slide</button>' +
+                              '<div class="text-center px-2"><div class="font-title text-xs">' + esc(cur.headline) + '</div><div class="text-[11px] opacity-90">' + esc(cur.body) + '</div></div>' +
+                              '<button id="gen-slide-next" type="button" class="px-2.5 py-1 rounded bg-black/50 hover:bg-black/80 font-label text-xs">Next Slide →</button>' +
+                            '</div>' +
+                          '</div>' +
+                          '<div class="grid grid-cols-4 gap-2">' +
+                            carouselSlides.map((s, idx) =>
+                              '<button type="button" data-gen-slide="' + idx + '" class="gen-slide-thumb rounded-md overflow-hidden border-2 text-left bg-white ' +
+                              (idx === previewSlideIdx ? 'border-light-primary' : 'border-light-outline-variant opacity-75 hover:opacity-100') + '">' +
+                                '<img src="' + esc(s.image_url) + '" alt="Slide ' + (idx + 1) + '" class="w-full h-16 object-cover">' +
+                                '<div class="px-1.5 py-1 font-mono text-[10px] truncate text-light-on-surface">#' + (idx + 1) + ' ' + esc(s.headline) + '</div>' +
+                              '</button>'
+                            ).join('') +
+                          '</div>' +
+                        '</div>'
+                      );
+                    })()
+                  : (mediaUrl && mediaUrl !== '../assets/boutique-creative.png'
+                      ? '<div class="rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low">' +
+                          '<div class="relative">' +
+                            '<img src="' + esc(mediaUrl) + '" alt="' + esc(currentTitle) + '" class="w-full max-h-72 object-cover">' +
+                            '<span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-light-inverse-surface/85 text-white font-mono text-[11px]">' +
+                              (mediaUrl.startsWith('data:image/') ? '✨ Cloudflare FLUX.1 Creative' : '📷 Original Product Photo') +
+                            '</span>' +
+                          '</div>' +
+                        '</div>'
+                      : '');
+
                 traceBox.innerHTML =
                   '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">' +
                     '<div class="flex flex-wrap items-center gap-2">' +
-                      '<span class="px-2.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">' + esc(platText) + '</span>' +
+                      '<span class="px-2.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">' + esc(fmtText) + '</span>' +
                       '<span class="font-title text-title-md text-light-on-surface">' + esc(currentTitle) + '</span>' +
                       '<span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Draft Preview — Review &amp; Add</span>' +
                     '</div>' +
@@ -1057,16 +1172,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                       '</button>' +
                     '</div>' +
                   '</div>' +
-                  (mediaUrl && mediaUrl !== '../assets/boutique-creative.png'
-                    ? '<div class="rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low">' +
-                        '<div class="relative">' +
-                          '<img src="' + esc(mediaUrl) + '" alt="' + esc(currentTitle) + '" class="w-full max-h-72 object-cover">' +
-                          '<span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-light-inverse-surface/85 text-white font-mono text-[11px]">' +
-                            (mediaUrl.startsWith('data:image/') ? '✨ Cloudflare FLUX.1 Creative' : '📷 Original Product Photo') +
-                          '</span>' +
-                        '</div>' +
-                      '</div>'
-                    : '') +
+                  mediaPreviewHtml +
                   (isEditing
                     ? '<div class="flex flex-col gap-2">' +
                         '<input id="inline-edit-title" type="text" value="' + esc(currentTitle) + '" class="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-title text-body-md text-light-on-surface">' +
@@ -1079,6 +1185,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                       (Array.isArray(data.trace) ? data.trace.map((t, i) => '<div>' + (i + 1) + '. <strong>' + esc(t.agent) + '</strong> [' + esc(t.model) + '] → ' + esc(t.summary) + '</div>').join('') : '') +
                     '</div>' +
                   '</details>';
+
+                if (carouselSlides) {
+                  const prevBtn = document.getElementById('gen-slide-prev');
+                  const nextBtn = document.getElementById('gen-slide-next');
+                  if (prevBtn) prevBtn.addEventListener('click', () => { previewSlideIdx = (previewSlideIdx - 1 + carouselSlides.length) % carouselSlides.length; renderPreviewCard(); });
+                  if (nextBtn) nextBtn.addEventListener('click', () => { previewSlideIdx = (previewSlideIdx + 1) % carouselSlides.length; renderPreviewCard(); });
+                  traceBox.querySelectorAll('.gen-slide-thumb').forEach((b) => {
+                    b.addEventListener('click', () => { previewSlideIdx = Number(b.getAttribute('data-gen-slide')) || 0; renderPreviewCard(); });
+                  });
+                }
 
                 document.getElementById('toggle-edit-generated-btn').addEventListener('click', function () {
                   if (isEditing) {
@@ -1123,7 +1239,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                         format: fmtText,
                         title: currentTitle,
                         caption: currentCaption,
-                        media_url: mediaUrl
+                        media_url: mediaUrl,
+                        media_urls: mediaUrls,
+                        carousel_slides: carouselSlides || undefined
                       })
                     });
                     const addData = await addRes.json();

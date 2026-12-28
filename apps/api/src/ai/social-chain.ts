@@ -5,7 +5,7 @@ import { TenantRepository } from "../db/index.js";
 import { governedInvoke } from "./governor.js";
 import type { RouteKey } from "./model-router.js";
 import { searchScopedRag } from "./context-generator.js";
-import { createDraftAndApproval } from "../services/approval-engine.js";
+import { createDraftAndApproval, type CarouselSlide } from "../services/approval-engine.js";
 import { createNotification } from "../services/notifications.js";
 import { generateFluxImage } from "./image-maker.js";
 
@@ -495,6 +495,12 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
     const todayLabel = runDate.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
     const nextYear = runDate.getMonth() >= 10 ? runDate.getFullYear() + 1 : runDate.getFullYear();
 
+    // Detect Carousel requests (including common typos like crousel / caraousel / slides)
+    const isCarousel = /c[a-z]{0,2}r[a-z]{0,2}[ou][a-z]{0,2}s[ae]l[s]?|\bslides?\b/i.test(
+      `${format} ${requestedTopic} ${extraNotes}`
+    );
+    const effectiveFormat = isCarousel ? `${platformName} Carousel (4 Slides)` : format;
+
     // Smartly infer requested schedule date (e.g. "on 1st jan" / "jan 1" / "new year") when not explicitly set
     let resolvedScheduledFor = scheduledFor;
     const topicLower = `${requestedTopic} ${extraNotes}`.toLowerCase();
@@ -504,34 +510,115 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
       resolvedScheduledFor = `${runDate.getFullYear()}-12-31T18:00:00+05:30`;
     }
 
-    const playbookRules = buildPlatformPlaybookInstructions(platform, format);
+    const exactSkuLine = chosenProduct
+      ? `EXACT FEATURED PRODUCT FROM MONGODB (DO NOT ALTER NAME OR PRICE): SKU "${chosenProduct.sku}" = "${chosenProduct.title}" @ ₹${chosenProduct.price_inr} (${chosenProduct.stock_available} in stock).`
+      : "No specific SKU selected — focus strictly on the brand & requested theme without inventing product names or prices.";
+
+    const defaultCarouselSlides = [
+      {
+        slide_no: 1,
+        headline: `${bizName}: ${draftTitle.slice(0, 64)}`,
+        body: `Swipe through the craft, textures, and care behind ${bizName}.`,
+        visual_prompt: `Warm minimal editorial cover photo for Indian brand ${bizName} featuring ${requestedTopic || draftTitle}, soft morning window light, terracotta and cream palette, crisp studio macro photography, no text`
+      },
+      {
+        slide_no: 2,
+        headline: "Crafted in Every Thread",
+        body: businessSummary.slice(0, 140) || `Thoughtful craftsmanship and tactile natural materials shaped by skilled hands at ${bizName}.`,
+        visual_prompt: `Artisanal close-up editorial photography showing handcrafted fibers, natural weave detail, and raw materials for ${requestedTopic || draftTitle}, warm sunlit workshop aesthetic, no text`
+      },
+      {
+        slide_no: 3,
+        headline: chosenProduct ? String(chosenProduct.title) : "Designed for Everyday Elegance",
+        body: chosenProduct
+          ? `${chosenProduct.title} (SKU ${chosenProduct.sku}) — ₹${Number(chosenProduct.price_inr).toLocaleString("en-IN")}. ${chosenProduct.stock_available} available right now.`
+          : `Timeless design and durable quality curated for customers who value authenticity.`,
+        visual_prompt: `Styled editorial lifestyle flatlay of finished boutique piece inspired by ${requestedTopic || draftTitle} on warm linen surface, terracotta ceramic accent, soft natural shadows, no text`
+      },
+      {
+        slide_no: 4,
+        headline: `Explore ${bizName}`,
+        body: `Save this carousel for inspiration & DM us or visit our online store to order directly.`,
+        visual_prompt: `Minimal warm boutique packaging and folded handcrafted textile display for ${bizName}, sunlit cream plaster backdrop, clean editorial studio shot, no text`
+      }
+    ];
+
+    const playbookRules = buildPlatformPlaybookInstructions(platform, effectiveFormat);
     const step4 = await governedInvoke(db, {
       clientId,
       jobId,
       agentName: platform,
-      subAgent: "post_writer",
+      subAgent: isCarousel ? "carousel_writer" : "post_writer",
       routeKey: channelRoute,
       dbDocsRead: 2,
-      systemPrompt:
-        `You are Bizora's senior ${platformName} social media copywriter. Today's date is ${todayLabel} (upcoming New Year is ${nextYear} — NEVER write #NewYear2025 or outdated years!). Write ONE complete, publish-ready deliverable for ${bizName} in tone: "${brandTone}".\n` +
-        `${playbookRules}\n` +
-        `STRICT RULES:\n` +
-        `- Output ONLY the final copy-paste-ready ${platform === "youtube" ? "script" : "caption & hashtags"} (no preamble like "Here is your post:").\n` +
-        `- Use ONLY exact product names & ₹ prices given; NEVER invent discounts, fake stats, or unverified claims.\n` +
-        `- Respect all past client feedback lessons.`,
+      systemPrompt: isCarousel
+        ? `You are Bizora's senior ${platformName} carousel creator. Today's date is ${todayLabel} (upcoming New Year is ${nextYear} — NEVER write #NewYear2025!).\n` +
+          `Create a 4-SLIDE ${platformName} CAROUSEL for ${bizName} in tone "${brandTone}".\n` +
+          `${exactSkuLine}\n` +
+          `Return ONLY valid raw JSON (no markdown fences) with this exact shape:\n` +
+          `{"slides":[{"slide_no":1,"headline":"short punchy cover hook","body":"1-2 crisp lines for slide 1","visual_prompt":"vivid photo-only studio prompt with zero text in image"},{"slide_no":2,"headline":"...","body":"...","visual_prompt":"..."},{"slide_no":3,"headline":"...","body":"...","visual_prompt":"..."},{"slide_no":4,"headline":"...","body":"...","visual_prompt":"..."}],"caption":"Complete publish-ready ${platformName} post caption with swipe CTA and relevant hashtags"}\n` +
+          `STRICT RULES: Every slide must have a DISTINCT visual_prompt (cover close-up, craft/process detail, styled showcase, boutique CTA flatlay). NEVER invent prices or swap SKU titles.`
+        : `You are Bizora's senior ${platformName} social media copywriter. Today's date is ${todayLabel} (upcoming New Year is ${nextYear} — NEVER write #NewYear2025 or outdated years!). Write ONE complete, publish-ready deliverable for ${bizName} in tone: "${brandTone}".\n` +
+          `${exactSkuLine}\n` +
+          `${playbookRules}\n` +
+          `STRICT RULES:\n` +
+          `- Output ONLY the final copy-paste-ready ${platform === "youtube" ? "script" : "caption & hashtags"} (no preamble like "Here is your post:").\n` +
+          `- Use ONLY exact product names & ₹ prices given; NEVER mismatch a SKU code with another product's title, and NEVER invent discounts or fake stats.\n` +
+          `- Respect all past client feedback lessons.`,
       prompt:
         `Topic: ${requestedTopic || draftTitle}\nClient Brief Summary: ${businessSummary}\n` +
         `Content Plan:\n${step3.result.text}\n\n` +
         `Extra Notes: ${extraNotes || "None"}\n` +
         `Past Feedback Lessons:\n${lessonsText || "None"}\n\n` +
-        `Write the complete publish-ready ${platformName} deliverable now:`,
-      groundedFallbackText: fallbackCaption
+        (isCarousel
+          ? `Generate the 4-slide JSON carousel + caption now:`
+          : `Write the complete publish-ready ${platformName} deliverable now:`),
+      groundedFallbackText: isCarousel
+        ? JSON.stringify({ slides: defaultCarouselSlides, caption: fallbackCaption })
+        : fallbackCaption
     });
+
+    let finalCaptionText = step4.result.text;
+    let parsedCarouselPlan: Array<{ slide_no: number; headline: string; body: string; visual_prompt: string }> = [];
+
+    if (isCarousel) {
+      try {
+        const cleaned = step4.result.text
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "")
+          .trim();
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+        const obj = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned) as {
+          slides?: Array<{ slide_no?: number; headline?: string; body?: string; visual_prompt?: string }>;
+          caption?: string;
+        };
+        if (Array.isArray(obj.slides) && obj.slides.length >= 2) {
+          parsedCarouselPlan = obj.slides.slice(0, 5).map((s, idx) => ({
+            slide_no: idx + 1,
+            headline: String(s.headline || defaultCarouselSlides[idx % 4].headline).slice(0, 180),
+            body: String(s.body || defaultCarouselSlides[idx % 4].body).slice(0, 500),
+            visual_prompt: String(s.visual_prompt || defaultCarouselSlides[idx % 4].visual_prompt).slice(0, 450)
+          }));
+        } else {
+          parsedCarouselPlan = defaultCarouselSlides;
+        }
+        finalCaptionText =
+          typeof obj.caption === "string" && obj.caption.trim().length > 20
+            ? obj.caption.trim()
+            : fallbackCaption;
+      } catch {
+        parsedCarouselPlan = defaultCarouselSlides;
+        finalCaptionText = fallbackCaption;
+      }
+    }
+
     trace.push({
       agent: platform,
       routeKey: channelRoute,
       model: step4.result.prototypeModel,
-      summary: step4.result.text.slice(0, 220),
+      summary: isCarousel
+        ? `Planned ${parsedCarouselPlan.length}-slide ${platformName} carousel + ready-to-post caption.`
+        : finalCaptionText.slice(0, 220),
       usageId: String(step4.usageId)
     });
 
@@ -580,17 +667,68 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
     });
 
     // STEP 6b: PRD §8 Image Maker — Preserve original uploaded product photo for real SKUs;
-    // generate fresh FLUX.1 schnell editorial visual for festive / brand / lifestyle campaigns!
+    // generate fresh FLUX.1 schnell editorial visuals (ALL 4 slides in parallel for Carousels!).
     const uploadedProductPhoto =
       chosenProduct && Array.isArray(chosenProduct.original_photo_urls) && chosenProduct.original_photo_urls[0]
         ? String(chosenProduct.original_photo_urls[0])
         : null;
 
-    let finalMediaUrl =
-      uploadedProductPhoto ||
-      (platform === "instagram" ? "../assets/boutique-creative.png" : "../assets/textile-review.png");
+    const fallbackAsset = platform === "instagram" ? "../assets/boutique-creative.png" : "../assets/textile-review.png";
+    let finalMediaUrl = uploadedProductPhoto || fallbackAsset;
+    let finalMediaUrls: string[] = [finalMediaUrl];
+    let finalCarouselSlides: CarouselSlide[] | null = null;
 
-    if (!uploadedProductPhoto) {
+    if (isCarousel && parsedCarouselPlan.length > 0) {
+      const generatedSlides = await Promise.all(
+        parsedCarouselPlan.map(async (slide, idx) => {
+          // Preserve real uploaded SKU photo on Slide 3 if available (PRD §8)
+          if (idx === 2 && uploadedProductPhoto) {
+            return {
+              slide_no: slide.slide_no,
+              headline: slide.headline,
+              body: slide.body,
+              image_url: uploadedProductPhoto,
+              visual_prompt: slide.visual_prompt
+            };
+          }
+          const slidePrompt =
+            `${slide.visual_prompt}. Warm minimal editorial commercial photography for Indian boutique "${bizName}", soft natural lighting, cohesive cream and terracotta aesthetic, zero text or watermarks.`;
+          const fluxRes = await generateFluxImage(db, {
+            clientId,
+            jobId,
+            agentName: platform,
+            prompt: slidePrompt
+          });
+          return {
+            slide_no: slide.slide_no,
+            headline: slide.headline,
+            body: slide.body,
+            image_url: fluxRes.generated && fluxRes.imageUrl ? fluxRes.imageUrl : fallbackAsset,
+            visual_prompt: slide.visual_prompt,
+            _usageId: fluxRes.usageId || "",
+            _generated: fluxRes.generated
+          };
+        })
+      );
+
+      finalCarouselSlides = generatedSlides.map(({ slide_no, headline, body, image_url, visual_prompt }) => ({
+        slide_no,
+        headline,
+        body,
+        image_url,
+        visual_prompt
+      }));
+      finalMediaUrls = finalCarouselSlides.map((s) => s.image_url);
+      finalMediaUrl = finalMediaUrls[0] || fallbackAsset;
+      const genCount = generatedSlides.filter((s) => "_generated" in s && s._generated).length;
+      trace.push({
+        agent: "image_maker",
+        routeKey: "image_gen",
+        model: "flux-1-schnell",
+        summary: `Generated ${genCount}/${finalCarouselSlides.length} distinct FLUX.1 carousel slide visuals in parallel.`,
+        usageId: String((generatedSlides[0] as { _usageId?: string })?._usageId || "")
+      });
+    } else if (!uploadedProductPhoto) {
       const fluxPrompt =
         `Warm minimal editorial commercial photography for Indian boutique brand "${bizName}" (${businessSummary.slice(0, 120)}). ` +
         `Theme: ${(requestedTopic || draftTitle).slice(0, 140)}. ` +
@@ -599,12 +737,11 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
         clientId,
         jobId,
         agentName: platform,
-        prompt: fluxPrompt,
-        width: 768,
-        height: 768
+        prompt: fluxPrompt
       });
       if (fluxRes.generated && fluxRes.imageUrl) {
         finalMediaUrl = fluxRes.imageUrl;
+        finalMediaUrls = [finalMediaUrl];
         trace.push({
           agent: "image_maker",
           routeKey: "image_gen",
@@ -624,10 +761,12 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
         clientId,
         deliverableType: "social_post",
         platform: platformName,
-        format,
+        format: effectiveFormat,
         title: draftTitle,
-        caption: step4.result.text,
+        caption: finalCaptionText,
         mediaUrl: finalMediaUrl,
+        mediaUrls: finalMediaUrls,
+        carouselSlides: finalCarouselSlides,
         scheduledFor: resolvedScheduledFor,
         createdBy: `agent:${platform}`,
         jobId
@@ -636,10 +775,12 @@ async function executeSocialJobDocument(db: Db, job: Record<string, unknown>) {
 
     const previewDraft = {
       title: draftTitle,
-      content: step4.result.text,
+      content: finalCaptionText,
       platform: platformName,
-      format,
+      format: effectiveFormat,
       media_url: finalMediaUrl,
+      media_urls: finalMediaUrls,
+      carousel_slides: finalCarouselSlides,
       scheduled_for: resolvedScheduledFor,
       client_id: clientId
     };

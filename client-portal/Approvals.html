@@ -393,9 +393,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
       </div>
 
-      <div class="p-gutter-lg flex flex-col gap-gutter-md">
-        <div class="rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
-          <img id="preview-image" src="../assets/boutique-creative.png" alt="Creative preview" class="w-full h-64 object-cover">
+      <div class="p-gutter-lg flex flex-col gap-gutter-md max-h-[78vh] overflow-y-auto">
+        <div class="flex flex-col gap-2">
+          <div class="relative rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+            <img id="preview-image" src="../assets/boutique-creative.png" alt="Creative preview" class="w-full h-72 object-cover">
+            <div id="client-carousel-controls" hidden class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 to-transparent flex items-center justify-between text-white">
+              <button id="client-slide-prev" type="button" class="px-2.5 py-1 rounded bg-black/50 hover:bg-black/80 font-label text-xs">← Prev Slide</button>
+              <span id="client-slide-counter" class="font-mono text-xs font-semibold">Slide 1 / 4</span>
+              <button id="client-slide-next" type="button" class="px-2.5 py-1 rounded bg-black/50 hover:bg-black/80 font-label text-xs">Next Slide →</button>
+            </div>
+          </div>
+          <div id="client-slide-copy-box" hidden class="p-3 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-0.5">
+            <span id="client-slide-label" class="font-mono text-[10px] uppercase tracking-wider text-light-primary font-semibold">Slide 1</span>
+            <div id="client-slide-headline" class="font-title text-body-md text-light-on-surface"></div>
+            <p id="client-slide-body" class="font-body text-body-sm text-light-on-surface-variant"></p>
+          </div>
+          <div id="client-carousel-thumbs" hidden class="grid grid-cols-4 gap-2"></div>
         </div>
 
         <div class="flex flex-col gap-1.5">
@@ -635,6 +648,52 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
       }
 
+      let clientPreviewSlides = [];
+      let clientPreviewSlideIdx = 0;
+
+      function renderClientCarouselState() {
+        const ctrl = document.getElementById('client-carousel-controls');
+        const copyBox = document.getElementById('client-slide-copy-box');
+        const thumbs = document.getElementById('client-carousel-thumbs');
+        if (!clientPreviewSlides || clientPreviewSlides.length <= 1) {
+          ctrl.hidden = true;
+          copyBox.hidden = true;
+          thumbs.hidden = true;
+          return;
+        }
+        const s = clientPreviewSlides[clientPreviewSlideIdx] || clientPreviewSlides[0];
+        document.getElementById('preview-image').src = s.image_url || '../assets/boutique-creative.png';
+        document.getElementById('client-slide-counter').textContent = 'Slide ' + (clientPreviewSlideIdx + 1) + ' / ' + clientPreviewSlides.length;
+        document.getElementById('client-slide-label').textContent = 'Slide ' + (s.slide_no || (clientPreviewSlideIdx + 1)) + ' of ' + clientPreviewSlides.length;
+        document.getElementById('client-slide-headline').textContent = s.headline || '';
+        document.getElementById('client-slide-body').textContent = s.body || '';
+        ctrl.hidden = false;
+        copyBox.hidden = false;
+        thumbs.hidden = false;
+        thumbs.innerHTML = clientPreviewSlides.map((sl, i) =>
+          '<button type="button" data-cli-slide="' + i + '" class="cli-slide-thumb rounded overflow-hidden border-2 ' +
+          (i === clientPreviewSlideIdx ? 'border-light-primary' : 'border-transparent opacity-70 hover:opacity-100') + '">' +
+          '<img src="' + esc(sl.image_url) + '" alt="Slide ' + (i + 1) + '" class="w-full h-14 object-cover"></button>'
+        ).join('');
+        thumbs.querySelectorAll('.cli-slide-thumb').forEach((b) => {
+          b.addEventListener('click', () => {
+            clientPreviewSlideIdx = Number(b.getAttribute('data-cli-slide')) || 0;
+            renderClientCarouselState();
+          });
+        });
+      }
+
+      document.getElementById('client-slide-prev').addEventListener('click', function () {
+        if (clientPreviewSlides.length <= 1) return;
+        clientPreviewSlideIdx = (clientPreviewSlideIdx - 1 + clientPreviewSlides.length) % clientPreviewSlides.length;
+        renderClientCarouselState();
+      });
+      document.getElementById('client-slide-next').addEventListener('click', function () {
+        if (clientPreviewSlides.length <= 1) return;
+        clientPreviewSlideIdx = (clientPreviewSlideIdx + 1) % clientPreviewSlides.length;
+        renderClientCarouselState();
+      });
+
       function openPreviewModal(id) {
         const item = socialContentItems.find(function (x) { return x.id === id; });
         if (!item) return;
@@ -648,9 +707,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         statusBadge.textContent = statusLabel;
         statusBadge.className = 'px-2.5 py-0.5 rounded-full font-label text-label-sm ' + getBadgeClass(item.final_outcome, item.client_decision);
 
+        clientPreviewSlides = Array.isArray(item.carousel_slides) && item.carousel_slides.length > 1
+          ? item.carousel_slides
+          : (Array.isArray(item.media_urls) && item.media_urls.length > 1
+              ? item.media_urls.map((u, i) => ({ slide_no: i + 1, headline: 'Slide ' + (i + 1), body: '', image_url: u }))
+              : []);
+        clientPreviewSlideIdx = 0;
+
         const img = document.getElementById('preview-image');
         img.src = item.media_url || '../assets/boutique-creative.png';
         img.alt = item.title;
+        renderClientCarouselState();
 
         document.getElementById('preview-title').textContent = item.title;
         document.getElementById('preview-schedule').textContent = 'Sent: ' + formatDt(item.sent_at);

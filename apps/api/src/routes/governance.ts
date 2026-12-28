@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { COLLECTIONS, PLANS_CONFIG, type PlanTier } from "@bizora/shared";
@@ -43,6 +44,7 @@ const TestInvokeSchema = z.object({
 const AiChatSchema = z.object({
   message: z.string().min(1).max(2000),
   client_id: z.string().optional(),
+  session_id: z.string().trim().max(120).optional(),
   agent_name: z.string().max(60).default("greeting"),
   route_key: RouteKeySchema.default("reasoning"),
   history: z
@@ -283,6 +285,10 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
 
       const isInternal = user.role === "founder" || user.role === "handler";
       const message = parsed.data.message.trim();
+      const chatSessionId =
+        parsed.data.session_id && parsed.data.session_id.trim()
+          ? parsed.data.session_id.trim()
+          : `sess_${crypto.randomBytes(6).toString("hex")}`;
       const lowerMsg = message.toLowerCase();
       const chatHistory = parsed.data.history || [];
       const recentUserHistory = chatHistory
@@ -747,10 +753,20 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
               } else {
                 if (socRes.executionMode === "gemini_live") anyLiveGemini = true;
                 socialApprovalId = (socRes.approval as Record<string, unknown> | null)?._id || null;
-                const captionText = String((socRes.draft as Record<string, unknown> | null)?.content || "");
+                const draftObj = (socRes.draft as Record<string, unknown> | null) || {};
+                const captionText = String(draftObj.content || "");
+                const slidesArr = Array.isArray(draftObj.carousel_slides)
+                  ? (draftObj.carousel_slides as Array<{ slide_no: number; headline: string; body: string }>)
+                  : [];
+                const slidesMarkdown =
+                  slidesArr.length > 1
+                    ? `\n\n**${slidesArr.length} Visual Carousel Slides Generated (Cloudflare FLUX.1):**\n` +
+                      slidesArr.map((s) => `- **Slide ${s.slide_no} — ${s.headline}:** ${s.body}`).join("\n") +
+                      "\n\n**Post Caption & Hashtags:**\n"
+                    : "\n\n";
                 sections.push(
-                  `${wantsWebsiteAction ? "2) " : ""}Ready-to-Post ${channelDisplayName(platform)} ${isCarousel ? "Carousel" : "Post"} for ${bizNameFallback} (Approval ID: ${String(socialApprovalId || "")}):\n\n` +
-                    `${captionText}`
+                  `${wantsWebsiteAction ? "2) " : ""}Ready-to-Post ${channelDisplayName(platform)} ${isCarousel ? `Carousel (${slidesArr.length || 4} Slides)` : "Post"} for ${bizNameFallback} (Approval ID: ${String(socialApprovalId || "")}):` +
+                    `${slidesMarkdown}${captionText}`
                 );
               }
             }
@@ -762,14 +778,18 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
 
           const msgRepo = TenantRepository.forClient(db, scopedClientId);
           await msgRepo.insertOne(COLLECTIONS.agentMessages, {
-            session_id: `chat_${user.sub}`,
+            session_id: chatSessionId,
+            user_id: user.sub,
+            user_role: user.role,
             agent_name: "orchestrator",
             role: "user",
             content: message,
             expires_at: null
           });
           await msgRepo.insertOne(COLLECTIONS.agentMessages, {
-            session_id: `chat_${user.sub}`,
+            session_id: chatSessionId,
+            user_id: user.sub,
+            user_role: user.role,
             agent_name: "orchestrator",
             role: "assistant",
             content: replyText,
@@ -779,6 +799,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           return {
             ok: true,
             meta: { is_sample_data: responseIsSampleData },
+            session_id: chatSessionId,
             client_id: scopedClientId,
             matchedEntity: bizNameFallback,
             reply: replyText,
@@ -815,14 +836,18 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
 
         const msgRepo = TenantRepository.forClient(db, scopedClientId);
         await msgRepo.insertOne(COLLECTIONS.agentMessages, {
-          session_id: `chat_${user.sub}`,
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
           agent_name: parsed.data.agent_name,
           role: "user",
           content: message,
           expires_at: null
         });
         await msgRepo.insertOne(COLLECTIONS.agentMessages, {
-          session_id: `chat_${user.sub}`,
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
           agent_name: parsed.data.agent_name,
           role: "assistant",
           content: out.result.text,
@@ -832,6 +857,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         return {
           ok: true,
           meta: { is_sample_data: responseIsSampleData },
+          session_id: chatSessionId,
           client_id: scopedClientId,
           matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : "portfolio",
           reply: out.result.text,
@@ -854,6 +880,81 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           error: err instanceof Error ? err.message : "AI request failed"
         });
       }
+    }
+  );
+
+  // 5b. Load persisted AI Assistant Chat History from MongoDB (`agent_messages`)
+  app.get(
+    "/api/ai/history",
+    { preHandler: requireAuth(["founder", "handler", "client_owner", "client_staff"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const q = (req.query || {}) as { client_id?: string };
+      const isInternal = user.role === "founder" || user.role === "handler";
+
+      const filter: Record<string, unknown> = {
+        $or: [{ user_id: user.sub }, { session_id: `chat_${user.sub}` }],
+        job_id: { $exists: false }
+      };
+
+      if (!isInternal) {
+        if (!user.clientId) return reply.status(400).send({ ok: false, error: "Missing client scope." });
+        filter.client_id = user.clientId;
+      } else if (q.client_id && q.client_id !== "all") {
+        filter.client_id = q.client_id.trim();
+      }
+
+      const docs = await db
+        .collection(COLLECTIONS.agentMessages)
+        .find(filter)
+        .sort({ created_at: 1 })
+        .limit(400)
+        .toArray();
+
+      const bySession = new Map<
+        string,
+        {
+          session_id: string;
+          client_id: string;
+          title: string;
+          updated_at: string;
+          messages: Array<{ role: "user" | "assistant"; content: string; created_at: string }>;
+        }
+      >();
+
+      for (const d of docs) {
+        const sid = String(d.session_id || "");
+        if (!sid || sid.startsWith("job_")) continue;
+        const role = d.role === "user" ? "user" : "assistant";
+        const content = String(d.content || "");
+        const createdAt = d.created_at ? new Date(String(d.created_at)).toISOString() : new Date().toISOString();
+        const cid = String(d.client_id || "");
+        let entry = bySession.get(sid);
+        if (!entry) {
+          entry = {
+            session_id: sid,
+            client_id: cid,
+            title: "Saved conversation",
+            updated_at: createdAt,
+            messages: []
+          };
+          bySession.set(sid, entry);
+        }
+        if (role === "user" && entry.title === "Saved conversation" && content.trim()) {
+          entry.title = content.trim().length > 44 ? content.trim().slice(0, 44) + "…" : content.trim();
+        }
+        entry.updated_at = createdAt;
+        entry.messages.push({ role, content, created_at: createdAt });
+      }
+
+      const sessions = Array.from(bySession.values())
+        .filter((s) => s.messages.length > 0)
+        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        .slice(0, 30);
+
+      return { ok: true, sessions };
     }
   );
 

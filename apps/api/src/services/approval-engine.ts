@@ -29,6 +29,14 @@ export type ApprovalRuleType =
 export type DecisionValue = "pending" | "approved" | "rejected";
 export type FinalOutcome = "pending" | "published" | "held" | "stopped" | "revision_requested";
 
+export interface CarouselSlide {
+  slide_no: number;
+  headline: string;
+  body: string;
+  image_url: string;
+  visual_prompt?: string;
+}
+
 export interface CreateDraftApprovalInput {
   clientId: string;
   deliverableType: DeliverableType;
@@ -38,6 +46,8 @@ export interface CreateDraftApprovalInput {
   title: string;
   caption: string;
   mediaUrl?: string;
+  mediaUrls?: string[];
+  carouselSlides?: CarouselSlide[] | null;
   scheduledFor?: string;
   createdBy: string;
   jobId?: string | null;
@@ -111,7 +121,13 @@ export async function createDraftAndApproval(db: Db, input: CreateDraftApprovalI
     title: input.title,
     content: input.caption,
     website_blueprint: input.websiteBlueprint ?? null,
-    media_urls: input.mediaUrl ? [input.mediaUrl] : [],
+    carousel_slides: Array.isArray(input.carouselSlides) && input.carouselSlides.length > 0 ? input.carouselSlides : null,
+    media_urls:
+      Array.isArray(input.mediaUrls) && input.mediaUrls.length > 0
+        ? input.mediaUrls
+        : input.mediaUrl
+          ? [input.mediaUrl]
+          : [],
     scheduled_for: input.scheduledFor || sentAt.toISOString(),
     round_no: roundNo,
     max_rounds: maxRounds,

@@ -721,9 +721,37 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       thread.innerHTML = '';
       conv.messages.forEach(m => {
         if (m.role === 'user') appendUserBubble(m.text, m.time);
-        else appendAIBubble(m.topic, m.customText || null, m.time);
+        else appendAIBubble(m.topic || null, m.text || m.customText || '', m.time);
       });
       renderHistoryList();
+      scrollChatToBottom();
+    }
+
+    async function loadPersistedClientHistory() {
+      try {
+        const res = await fetch('/api/ai/history');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.sessions)) return;
+        const todayStr = new Date().toDateString();
+        conversations = data.sessions.map((s) => {
+          const dt = new Date(s.updated_at);
+          const dateLabel = !isNaN(dt.getTime())
+            ? (dt.toDateString() === todayStr ? 'Today' : dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))
+            : 'Saved';
+          return {
+            id: s.session_id,
+            title: s.title || 'Saved conversation',
+            date: dateLabel,
+            messages: (s.messages || []).map((m) => ({
+              role: m.role === 'user' ? 'user' : 'ai',
+              text: m.content,
+              time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+            }))
+          };
+        });
+        renderHistoryList();
+      } catch (_) {}
     }
 
     function startNewChat() {
@@ -1165,12 +1193,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         : [];
 
       let replyText = '';
+      let returnedSessionId = activeConversationId;
       try {
         const res = await fetch('/api/ai/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: clean,
+            session_id: activeConversationId || undefined,
             agent_name: 'inventory',
             route_key: 'reasoning',
             history: historyPayload
@@ -1181,6 +1211,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           replyText = 'Please sign in at Log In (aarav@aaravtextiles.in or priya@urbanthreads.in / Bizora123) to query your live business data.';
         } else if (res.ok && data.ok) {
           replyText = data.reply;
+          if (data.session_id) returnedSessionId = data.session_id;
         } else {
           replyText = data.error || 'Unable to query live business data right now.';
         }
@@ -1194,7 +1225,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       scrollChatToBottom();
 
       if (!activeConversationId) {
-        activeConversationId = 'conv-' + Date.now();
+        activeConversationId = returnedSessionId || ('sess_' + Date.now());
         conversations.unshift({
           id: activeConversationId,
           title: clean.length > 36 ? clean.slice(0, 36) + '...' : clean,
@@ -1313,8 +1344,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       askQuestion(`Give me a plain-language summary of my live ${label}.`);
     }
 
-    // Initialize history list on load
+    // Load saved chat history from MongoDB on page load
     renderHistoryList();
+    loadPersistedClientHistory();
   </script>
 
 

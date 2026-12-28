@@ -32,6 +32,19 @@ const CreateDraftSchema = z.object({
   title: z.string().trim().min(3).max(180),
   caption: z.string().trim().min(3).max(4000),
   media_url: z.string().trim().max(1_500_000).optional(),
+  media_urls: z.array(z.string().trim().max(1_500_000)).max(10).optional(),
+  carousel_slides: z
+    .array(
+      z.object({
+        slide_no: z.number().int().min(1).max(10),
+        headline: z.string().max(240),
+        body: z.string().max(1000),
+        image_url: z.string().max(1_500_000),
+        visual_prompt: z.string().max(600).optional()
+      })
+    )
+    .max(10)
+    .optional(),
   scheduled_for: z.string().optional(),
   round_no: z.number().int().min(1).max(6).optional(),
   website_blueprint: z.record(z.unknown()).optional(),
@@ -124,6 +137,8 @@ export async function registerApprovalRoutes(app: FastifyInstance): Promise<void
           title: String(d?.title || "Untitled Deliverable"),
           caption: String(d?.content || ""),
           media_url: (Array.isArray(d?.media_urls) && d.media_urls[0]) || "../assets/boutique-creative.png",
+          media_urls: Array.isArray(d?.media_urls) ? d.media_urls : [],
+          carousel_slides: Array.isArray(d?.carousel_slides) ? d.carousel_slides : null,
           scheduled_for: d?.scheduled_for || a.sent_at,
           round_no: Number(d?.round_no || 1),
           max_rounds: Number(d?.max_rounds || 3),
@@ -194,6 +209,8 @@ export async function registerApprovalRoutes(app: FastifyInstance): Promise<void
         title: parsed.data.title,
         caption: parsed.data.caption,
         mediaUrl: parsed.data.media_url,
+        mediaUrls: parsed.data.media_urls,
+        carouselSlides: parsed.data.carousel_slides,
         scheduledFor: parsed.data.scheduled_for,
         roundNo: parsed.data.round_no,
         websiteBlueprint: parsed.data.website_blueprint,
