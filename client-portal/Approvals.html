@@ -420,7 +420,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </div>
 
-        <!-- SOCIAL / CREATIVE BODY (Hidden for Websites) -->
+        <!-- BRAND / LOGO VECTOR SVG PREVIEW (Shown ONLY for Logo & Brand Kit deliverables!) -->
+        <div id="client-brand-preview-body" hidden class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="client-brand-title" class="font-headline text-headline-sm text-light-on-surface"></h3>
+              <p id="client-brand-meta" class="font-body text-body-sm text-light-on-surface-variant"></p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-low text-light-primary font-mono text-label-sm">Vector SVG Files</span>
+          </div>
+          <div id="client-brand-content" class="flex flex-col gap-4"></div>
+        </div>
+
+        <!-- SOCIAL / CREATIVE BODY (Hidden for Websites & Brand/Logo) -->
         <div id="client-social-preview-body" class="flex flex-col gap-gutter-md">
           <div class="flex flex-col gap-2">
             <div class="relative rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
@@ -730,6 +742,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         activePreviewId = id;
 
         const isWebsiteItem = item.deliverable_type === 'website' || item.deliverable_type === 'website_update' || Boolean(item.website_blueprint);
+        const isBrandItem = item.deliverable_type === 'logo' || item.deliverable_type === 'brand_kit' || Boolean(item.brand_payload);
 
         document.getElementById('preview-platform-badge').textContent = item.platform;
         document.getElementById('preview-format-badge').textContent = item.format;
@@ -741,6 +754,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         const dialog = document.getElementById('client-preview-dialog');
         const webBody = document.getElementById('client-website-preview-body');
+        const brandBody = document.getElementById('client-brand-preview-body');
         const socBody = document.getElementById('client-social-preview-body');
         const webIframe = document.getElementById('client-website-iframe');
 
@@ -748,6 +762,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           dialog.classList.remove('max-w-2xl');
           dialog.classList.add('max-w-5xl');
           webBody.hidden = false;
+          if (brandBody) brandBody.hidden = true;
           socBody.hidden = true;
 
           const slug = item.client_slug || String(item.client_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'aarav-textiles';
@@ -761,10 +776,53 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           document.getElementById('client-web-url-bar').textContent = window.location.origin + stagingUrl;
           document.getElementById('client-web-fullscreen-link').href = stagingUrl;
           webIframe.src = stagingUrl;
+        } else if (isBrandItem && brandBody) {
+          dialog.classList.remove('max-w-2xl');
+          dialog.classList.add('max-w-5xl');
+          webBody.hidden = true;
+          brandBody.hidden = false;
+          socBody.hidden = true;
+          webIframe.src = 'about:blank';
+
+          const bp = item.brand_payload || {};
+          document.getElementById('client-brand-title').textContent = item.title;
+          document.getElementById('client-brand-meta').textContent =
+            'Round ' + (item.round_no || 1) + '/' + (item.max_rounds || (item.deliverable_type === 'logo' ? 4 : 2)) + ' • Review & approve your brand identity';
+          const mount = document.getElementById('client-brand-content');
+
+          if (item.deliverable_type === 'logo' && Array.isArray(bp.options)) {
+            mount.innerHTML =
+              '<div class="grid grid-cols-1 md:grid-cols-3 gap-4">' +
+                bp.options.map((opt) =>
+                  '<div class="rounded-lg border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between">' +
+                    '<div class="bg-white border-b border-light-outline-variant p-2"><img src="' + esc(opt.svg_url) + '" alt="' + esc(opt.concept_name) + '" class="w-full h-44 object-contain"></div>' +
+                    '<div class="p-3.5 flex flex-col gap-1.5">' +
+                      '<span class="font-mono text-[11px] font-bold text-light-primary">Option ' + opt.option_no + ' • ' + esc(opt.style_label) + '</span>' +
+                      '<div class="font-headline text-title-sm text-light-on-surface">' + esc(opt.concept_name) + '</div>' +
+                      '<p class="font-body text-xs text-light-on-surface-variant">' + esc(opt.rationale) + '</p>' +
+                      '<a href="' + esc(opt.svg_url) + '" download="logo-option-' + opt.option_no + '.svg" class="mt-2 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant bg-white hover:border-light-primary text-light-on-surface font-label text-xs"><span class="material-symbols-outlined text-sm">download</span><span>Download SVG</span></a>' +
+                    '</div>' +
+                  '</div>'
+                ).join('') +
+              '</div>';
+          } else if (bp.brand_kit) {
+            const bk = bp.brand_kit;
+            mount.innerHTML =
+              (bk.board_svg_url ? '<div class="rounded-lg border border-light-outline-variant overflow-hidden bg-white"><img src="' + esc(bk.board_svg_url) + '" alt="Brand Kit Board" class="w-full max-h-80 object-contain"></div>' : '') +
+              '<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">' +
+                (bk.swatches || []).map((sw) =>
+                  '<div class="p-2.5 rounded border border-light-outline-variant bg-light-surface flex flex-col gap-1"><div class="h-12 rounded border border-black/10" style="background:' + esc(sw.hex) + '"></div><div class="font-title text-xs text-light-on-surface">' + esc(sw.name) + '</div><div class="font-mono text-[11px] text-light-primary">' + esc(sw.hex) + '</div></div>'
+                ).join('') +
+              '</div>' +
+              '<div class="p-3 rounded border border-light-outline-variant bg-light-surface text-xs"><strong>Typography:</strong> ' + esc(bk.typography?.heading_font) + ' + ' + esc(bk.typography?.body_font) + ' • <strong>Voice:</strong> ' + esc((bk.voice_pillars || []).join(' · ')) + '</div>';
+          } else {
+            mount.innerHTML = '<p class="font-body text-body-sm text-light-on-surface whitespace-pre-line">' + esc(item.caption) + '</p>';
+          }
         } else {
           dialog.classList.remove('max-w-5xl');
           dialog.classList.add('max-w-2xl');
           webBody.hidden = true;
+          if (brandBody) brandBody.hidden = true;
           socBody.hidden = false;
           webIframe.src = 'about:blank';
 

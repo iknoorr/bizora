@@ -71,7 +71,7 @@
       <div>
         <span id="gate-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amberbg text-ambertxt text-xs font-semibold mb-2">
           <span class="w-2 h-2 rounded-full bg-ambertxt"></span>
-          Current Gate: Stage 6 Complete — Feature 6.3 (Returns, Exchanges, COD RTO &amp; Lost-in-Transit) — Awaiting Your Approval
+          Current Gate: Stage 7 — Feature 7.1 (Brand, Logo &amp; VTracer Vector SVG Agents) — Awaiting Your Approval
         </span>
         <h1 class="text-2xl md:text-3xl font-bold text-charcoal">Bizora Platform Build Progress</h1>
         <p class="text-sm text-muted mt-1">Live status across all 7 PRD build stages, cloud deployments (GitHub + Vercel + MongoDB Atlas), and all 8 PRD acceptance tests.</p>
@@ -79,8 +79,8 @@
       <div class="flex items-center gap-6 shrink-0">
         <div class="text-right">
           <div class="text-xs font-semibold text-muted uppercase tracking-wider">Overall Progress</div>
-          <div id="layers-ready-count" class="text-2xl font-bold text-terracotta font-mono">90% Live</div>
-          <div class="text-xs text-muted">Stages 1–6 Complete • Stage 7 Remaining</div>
+          <div id="layers-ready-count" class="text-2xl font-bold text-terracotta font-mono">93% Live</div>
+          <div class="text-xs text-muted">Stages 1–7.1 Built • 7.2–7.4 Remaining</div>
         </div>
       </div>
     </section>
@@ -219,18 +219,26 @@
             <p class="text-xs text-muted">Public Storefront (/store/:slug), Test-Mode Checkout with atomic stock reservation, Staff Fulfillment + Shiprocket Sandbox AWB, persisted AI chat staging, 3-tier FLUX images, and live full-bleed Landing Page AI Poster Demo.</p>
           </div>
 
-          <div class="p-4 rounded-xl border-2 border-terracotta bg-ivory flex flex-col gap-1.5">
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-sm text-charcoal">Stage 6.3 — Returns (Sellable vs. Damaged), Exchanges, COD RTO &amp; Lost-in-Transit</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">End-customer return/exchange requests (plan-gated per PRD §6), Staff verification (Sellable → +Available, Damaged → +Quarantine ONLY), Exchange replacement deduction at dispatch, COD RTO, Lost-in-Transit claim + Client Analytics Order Outcomes strip (PRD Test #6 ✓).</p>
+          </div>
+
+          <div class="p-4 rounded-xl border-2 border-terracotta bg-ivory flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 7.1 — Brand, Logo &amp; Identity Agents + VTracer Vector SVG</span>
               <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberbg text-ambertxt">Tested • Awaiting Approval</span>
             </div>
-            <p class="text-xs text-muted">End-customer return/exchange requests (plan-gated per PRD §6), Staff verification (Sellable → +Available, Damaged → +Quarantine ONLY), Exchange replacement deduction at dispatch, COD Undelivered RTO, Lost-in-Transit courier claim + Analytics exclusion (PRD Test #6 ✓).</p>
+            <p class="text-xs text-muted">Brand Manager, Logo &amp; Identity (3 scalable vector SVG options, max 4 rounds, Client approves), Brand Kit (5-swatch palette, typography, voice &amp; SVG Style Board, max 2 rounds), logged to Cost Ledger (`logo_vectorize`).</p>
           </div>
 
           <div class="grid grid-cols-1 gap-2.5 pt-2 border-t border-outline">
             <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
-              <div class="font-bold text-charcoal">Final Stage — Stage 7: Brand/Logo + VTracer, SEO &amp; Blog Agents, Inventory Agent &amp; Founder Console</div>
-              <div class="text-muted mt-0.5">Brand/Logo + VTracer SVG tracing, SEO &amp; Blog Agents, Inventory Intelligence Agent, Screen #20 Founder Orchestrator Private Console + PRD Acceptance Test #2 (8 / 8 Done!).</div>
+              <div class="font-bold text-charcoal">Remaining — Features 7.2, 7.3 &amp; 7.4</div>
+              <div class="text-muted mt-0.5">7.2 SEO &amp; Blog Agents (Handler approves, unlocks PRD Test #2 — 8/8!) • 7.3 Inventory Intelligence Agent • 7.4 Screen #20 Founder Orchestrator Private Console.</div>
             </div>
           </div>
         </div>
@@ -249,8 +257,8 @@
             <span class="font-mono font-semibold text-sage">PASSED ✓</span>
           </li>
           <li class="flex items-center justify-between p-2.5 rounded-lg bg-amberbg/60 border border-terracotta/30">
-            <span><strong>2. Brand, Site, Social, SEO</strong> (Site &amp; Social ✓ • Brand &amp; SEO next)</span>
-            <span class="font-mono font-semibold text-ambertxt">Stage 7</span>
+            <span><strong>2. Brand, Site, Social, SEO</strong> (Brand, Site &amp; Social ✓ • SEO next)</span>
+            <span class="font-mono font-semibold text-ambertxt">Feature 7.2</span>
           </li>
           <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
             <span><strong>3. Client Access Lock</strong> (Client B ≠ Client A)</span>
@@ -349,7 +357,7 @@
           setPill(document.getElementById("badge-gemini"), "Router Active", "ok");
         }
 
-        document.getElementById("layers-ready-count").textContent = readyCount === 3 ? "90% Live" : `${readyCount} / 3 Core`;
+        document.getElementById("layers-ready-count").textContent = readyCount === 3 ? "93% Live" : `${readyCount} / 3 Core`;
         lastChecked.textContent = "Updated " + new Date().toLocaleTimeString();
       } catch (_) {
         setPill(document.getElementById("badge-api"), "Offline", "err");

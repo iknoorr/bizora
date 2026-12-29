@@ -54,6 +54,7 @@ export interface CreateDraftApprovalInput {
   roundNo?: number;
   quotedPriceInr?: number | null;
   websiteBlueprint?: Record<string, unknown> | null;
+  brandPayload?: Record<string, unknown> | null;
   sentAt?: Date;
 }
 
@@ -121,6 +122,7 @@ export async function createDraftAndApproval(db: Db, input: CreateDraftApprovalI
     title: input.title,
     content: input.caption,
     website_blueprint: input.websiteBlueprint ?? null,
+    brand_payload: input.brandPayload ?? null,
     carousel_slides: Array.isArray(input.carouselSlides) && input.carouselSlides.length > 0 ? input.carouselSlides : null,
     media_urls:
       Array.isArray(input.mediaUrls) && input.mediaUrls.length > 0
@@ -316,6 +318,43 @@ async function finalizeAsPublished(
             published_at: now.toISOString(),
             round_no: Number(draft.round_no || 1),
             blueprint: draft.website_blueprint
+          },
+          updated_at: now
+        }
+      }
+    );
+  } else if (dType === "logo" && draft?.brand_payload) {
+    // Stage 7.1: Persist approved vector SVG logo on client profile
+    await db.collection(COLLECTIONS.clients).updateOne(
+      { _id: clientId as never },
+      {
+        $set: {
+          published_logo: {
+            draft_id: draftId,
+            approval_id: approvalId,
+            title: String(draft.title || "Logo"),
+            published_at: now.toISOString(),
+            round_no: Number(draft.round_no || 1),
+            options: (draft.brand_payload as Record<string, unknown>).options || [],
+            primary_svg_url: (Array.isArray(draft.media_urls) && draft.media_urls[0]) || null
+          },
+          updated_at: now
+        }
+      }
+    );
+  } else if (dType === "brand_kit" && draft?.brand_payload) {
+    // Stage 7.1: Persist approved Brand Kit on client profile
+    await db.collection(COLLECTIONS.clients).updateOne(
+      { _id: clientId as never },
+      {
+        $set: {
+          published_brand_kit: {
+            draft_id: draftId,
+            approval_id: approvalId,
+            title: String(draft.title || "Brand Kit"),
+            published_at: now.toISOString(),
+            round_no: Number(draft.round_no || 1),
+            brand_kit: (draft.brand_payload as Record<string, unknown>).brand_kit || null
           },
           updated_at: now
         }

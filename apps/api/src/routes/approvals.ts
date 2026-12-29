@@ -154,6 +154,7 @@ export async function registerApprovalRoutes(app: FastifyInstance): Promise<void
           founder_decided_at: a.founder_decided_at || null,
           founder_comment: a.founder_comment || null,
           website_blueprint: d?.website_blueprint || null,
+          brand_payload: d?.brand_payload || null,
           sent_at: a.sent_at || a.created_at,
           client_reminded_at: a.client_reminded_at || null,
           handler_reminded_at: a.handler_reminded_at || null,
