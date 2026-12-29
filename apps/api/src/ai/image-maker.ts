@@ -186,10 +186,7 @@ export function composeCarouselSlideImage(params: {
   body: string;
 }): string {
   const { backgroundDataUrl, brandName, slideNo, totalSlides, headline, body } = params;
-  // Only compose when we have an inline data URI photo (external relative paths won't load inside <img> SVG sandbox)
-  if (!backgroundDataUrl || !backgroundDataUrl.startsWith("data:image/")) {
-    return backgroundDataUrl;
-  }
+  const hasInlinePhoto = Boolean(backgroundDataUrl && backgroundDataUrl.startsWith("data:image/"));
 
   const brandClean = brandName.trim().toUpperCase().slice(0, 28) || "BIZORA";
   const slideCounter = `${String(slideNo).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")}`;
@@ -233,6 +230,70 @@ export function composeCarouselSlideImage(params: {
     ? `<rect x="752" y="${ctaY - 40}" width="256" height="54" rx="27" fill="#963D1D"/><text x="880" y="${ctaY - 5}" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="1.2">DM TO ORDER</text>`
     : `<rect x="816" y="${ctaY - 38}" width="192" height="50" rx="25" fill="rgba(250,247,242,0.18)" stroke="rgba(250,247,242,0.55)" stroke-width="1.5"/><text x="912" y="${ctaY - 5}" text-anchor="middle" fill="#FAF7F2" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="1.5">SWIPE →</text>`;
 
+  // When FLUX photo is unavailable (e.g. Cloudflare free daily neuron quota reached), render a distinct
+  // bespoke editorial art studio backdrop per slide & headline hash so every slide still looks designed!
+  let backdropLayer = "";
+  let accentHex = "#E68A5C";
+  if (hasInlinePhoto) {
+    backdropLayer =
+      `<image href="${backgroundDataUrl}" x="0" y="0" width="1080" height="1080" preserveAspectRatio="xMidYMid slice"/>` +
+      `<rect x="0" y="0" width="1080" height="1080" fill="url(#topScrim)"/>` +
+      `<rect x="0" y="0" width="1080" height="1080" fill="url(#botScrim)"/>`;
+  } else {
+    const palettes = [
+      { bg1: "#3D251C", bg2: "#1F1410", orb1: "#C46B43", orb2: "#E6B48F", arch: "rgba(250,247,242,0.12)", accent: "#E68A5C" },
+      { bg1: "#25352E", bg2: "#121C18", orb1: "#6B8F7A", orb2: "#D4AF7A", arch: "rgba(250,247,242,0.12)", accent: "#D4AF7A" },
+      { bg1: "#3A2A35", bg2: "#1C141A", orb1: "#B47A8F", orb2: "#E7C4B3", arch: "rgba(250,247,242,0.12)", accent: "#E4A898" },
+      { bg1: "#222E3C", bg2: "#121922", orb1: "#6C8BA8", orb2: "#D9B99B", arch: "rgba(250,247,242,0.12)", accent: "#D9B99B" }
+    ];
+    let hash = slideNo * 31;
+    for (let i = 0; i < headline.length; i++) hash = (hash + headline.charCodeAt(i) * (i + 3)) % 997;
+    const pal = palettes[(hash + slideNo) % palettes.length];
+    accentHex = pal.accent;
+    const archX = slideNo % 2 === 0 ? 590 : 120;
+    backdropLayer =
+      `<rect x="0" y="0" width="1080" height="1080" fill="url(#studioBg)"/>` +
+      `<circle cx="${slideNo % 2 === 0 ? 860 : 220}" cy="240" r="420" fill="${pal.orb1}" opacity="0.34"/>` +
+      `<circle cx="${slideNo % 2 === 0 ? 180 : 880}" cy="520" r="320" fill="${pal.orb2}" opacity="0.22"/>` +
+      `<path d="M ${archX} 620 L ${archX} 340 A 190 190 0 0 1 ${archX + 380} 340 L ${archX + 380} 620 Z" fill="none" stroke="${pal.arch}" stroke-width="2.5"/>` +
+      `<path d="M ${archX + 26} 620 L ${archX + 26} 352 A 164 164 0 0 1 ${archX + 354} 352 L ${archX + 354} 620 Z" fill="rgba(250,247,242,0.04)" stroke="${pal.arch}" stroke-width="1.2"/>` +
+      `<line x1="72" y1="154" x2="1008" y2="154" stroke="rgba(250,247,242,0.14)" stroke-width="1"/>` +
+      `<text x="72" y="210" fill="rgba(250,247,242,0.52)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="3.5">EDITORIAL CAROUSEL • SLIDE ${String(slideNo).padStart(2, "0")}</text>` +
+      `<rect x="0" y="0" width="1080" height="1080" fill="url(#botScrim)"/>`;
+
+    // Inject studioBg gradient inside defs below using pal.bg1 / pal.bg2
+    const studioGrad = `<linearGradient id="studioBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${pal.bg1}"/><stop offset="100%" stop-color="${pal.bg2}"/></linearGradient>`;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">` +
+      `<defs>` +
+      `${studioGrad}` +
+      `<linearGradient id="botScrim" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="40%" stop-color="#140F0C" stop-opacity="0"/>` +
+      `<stop offset="100%" stop-color="#140F0C" stop-opacity="0.72"/>` +
+      `</linearGradient>` +
+      `</defs>` +
+      `${backdropLayer}` +
+      `<rect x="64" y="56" width="${brandPillWidth}" height="52" rx="26" fill="rgba(26,20,16,0.58)" stroke="rgba(250,247,242,0.28)" stroke-width="1.5"/>` +
+      `<text x="${64 + brandPillWidth / 2}" y="89" text-anchor="middle" fill="#FAF7F2" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" letter-spacing="2.2">${escapeXml(brandClean)}</text>` +
+      `<rect x="884" y="56" width="132" height="52" rx="26" fill="rgba(150,61,29,0.92)"/>` +
+      `<text x="950" y="89" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700">${escapeXml(slideCounter)}</text>` +
+      `<rect x="72" y="${accentBarY}" width="72" height="6" rx="3" fill="${accentHex}"/>` +
+      `${headlineSvg}` +
+      `${bodySvg}` +
+      `${dotsSvg}` +
+      `${ctaSvg}` +
+      `</svg>`;
+
+    const encodedStudioSvg = svg
+      .replace(/%/g, "%25")
+      .replace(/#/g, "%23")
+      .replace(/</g, "%3C")
+      .replace(/>/g, "%3E")
+      .replace(/"/g, "%22")
+      .replace(/\n/g, "");
+    return `data:image/svg+xml;charset=utf-8,${encodedStudioSvg}`;
+  }
+
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">` +
     `<defs>` +
@@ -246,14 +307,12 @@ export function composeCarouselSlideImage(params: {
     `<stop offset="100%" stop-color="#1A1410" stop-opacity="0.92"/>` +
     `</linearGradient>` +
     `</defs>` +
-    `<image href="${backgroundDataUrl}" x="0" y="0" width="1080" height="1080" preserveAspectRatio="xMidYMid slice"/>` +
-    `<rect x="0" y="0" width="1080" height="1080" fill="url(#topScrim)"/>` +
-    `<rect x="0" y="0" width="1080" height="1080" fill="url(#botScrim)"/>` +
+    `${backdropLayer}` +
     `<rect x="64" y="56" width="${brandPillWidth}" height="52" rx="26" fill="rgba(26,20,16,0.68)" stroke="rgba(250,247,242,0.28)" stroke-width="1.5"/>` +
     `<text x="${64 + brandPillWidth / 2}" y="89" text-anchor="middle" fill="#FAF7F2" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" letter-spacing="2.2">${escapeXml(brandClean)}</text>` +
     `<rect x="884" y="56" width="132" height="52" rx="26" fill="rgba(150,61,29,0.92)"/>` +
     `<text x="950" y="89" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700">${escapeXml(slideCounter)}</text>` +
-    `<rect x="72" y="${accentBarY}" width="72" height="6" rx="3" fill="#E68A5C"/>` +
+    `<rect x="72" y="${accentBarY}" width="72" height="6" rx="3" fill="${accentHex}"/>` +
     `${headlineSvg}` +
     `${bodySvg}` +
     `${dotsSvg}` +
