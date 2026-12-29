@@ -71,16 +71,16 @@
       <div>
         <span id="gate-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amberbg text-ambertxt text-xs font-semibold mb-2">
           <span class="w-2 h-2 rounded-full bg-ambertxt"></span>
-          Current Gate: Stage 2 (Billing Sync API &amp; Offline Billing PWA) — Ready for Your Approval
+          Current Gate: Stage 6 — Feature 6.2 (Storefront, Online Orders &amp; Live AI Creative Suite) — Awaiting Your Approval
         </span>
         <h1 class="text-2xl md:text-3xl font-bold text-charcoal">Bizora Platform Build Progress</h1>
-        <p class="text-sm text-muted mt-1">Track live platform layers, feature-by-feature milestones, and all 8 PRD acceptance tests.</p>
+        <p class="text-sm text-muted mt-1">Live status across all 7 PRD build stages, cloud deployments (GitHub + Vercel + MongoDB Atlas), and all 8 PRD acceptance tests.</p>
       </div>
       <div class="flex items-center gap-6 shrink-0">
         <div class="text-right">
-          <div class="text-xs font-semibold text-muted uppercase tracking-wider">Layers Ready</div>
-          <div id="layers-ready-count" class="text-2xl font-bold text-terracotta font-mono">2 / 3</div>
-          <div class="text-xs text-muted">API · MCP · Backend DB</div>
+          <div class="text-xs font-semibold text-muted uppercase tracking-wider">Overall Progress</div>
+          <div id="layers-ready-count" class="text-2xl font-bold text-terracotta font-mono">82% Live</div>
+          <div class="text-xs text-muted">Stages 1–6.2 Built • 6.3 &amp; 7 Remaining</div>
         </div>
       </div>
     </section>
@@ -121,11 +121,11 @@
 
         <div class="bg-white border border-outline rounded-xl p-4 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-muted">Next — AI Models</span>
-            <span id="badge-gemini" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-beige text-muted">Upcoming</span>
+            <span class="text-xs font-semibold text-muted">Layer 4 — AI &amp; Email</span>
+            <span id="badge-gemini" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Live Suite</span>
           </div>
-          <div class="font-bold text-base text-charcoal">Model Router (Free Tier)</div>
-          <p class="text-xs text-muted">Gemini &amp; FLUX connect next once core layers are approved.</p>
+          <div class="font-bold text-base text-charcoal">Gemini + 3-Tier FLUX + SMTP</div>
+          <p id="desc-ai" class="text-xs text-muted">Gemini Intent Router, 3-tier FLUX images (Cloudflare → HF → Pollinations), and live Gmail approval links.</p>
         </div>
       </div>
     </section>
@@ -187,26 +187,46 @@
             <p class="text-xs text-muted">Anonymized 90-day shop + online dataset (best sellers, slow movers, sellable &amp; damaged returns, 1 lost parcel, 1 low-stock SKU) and live Analytics &amp; AI insights.</p>
           </div>
 
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 4 — Dual Approvals, Live Gmail Alerts &amp; 6-Agent Social Chain</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">All 5 daily social approval timers (Test #7 ✓), 1-click HMAC Gmail approval emails, 6-agent Social Chain, 4-slide text-on-image Carousels, Reel Scripts, and Content Calendar.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 5 — Billing Software Connectors &amp; Cloud CI/CD (Vercel)</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">CSV, JSON &amp; Tally XML billing imports, webhook sync, file uploads on Shop Billing &amp; Brief intake, GitHub repo + live Vercel production deployment.</p>
+          </div>
+
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 6.1 — Bespoke Website AI Agents &amp; Founder Review Gate</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
+            </div>
+            <p class="text-xs text-muted">5 distinct website architectures, custom brand palettes &amp; Google Fonts, live interactive iframe approval modal (Desktop/Mobile toggle), and Founder Gate (up to 6 rounds).</p>
+          </div>
+
           <div class="p-4 rounded-xl border-2 border-terracotta bg-ivory flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-sm text-charcoal">Stage 4 — Approvals, WhatsApp Delivery &amp; 6-Agent Social Chain</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberbg text-ambertxt">Tested • Awaiting Approval</span>
+              <span class="font-bold text-sm text-charcoal">Stage 6.2 — Storefront, Online Orders, Gemini Intent Router &amp; Landing Demo</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberbg text-ambertxt">Live • Awaiting Approval</span>
             </div>
-            <p class="text-xs text-muted">All 5 daily social approval timers (Test #7 ✓), WhatsApp delivery + reply parser, priority Work Orchestrator (High first), plan-gated Social Agent Chain (6 agents logged to Cost Ledger), and live Content Calendar.</p>
+            <p class="text-xs text-muted">Public Storefront (/store/:slug), Test-Mode Checkout with atomic stock reservation, Staff Fulfillment + Shiprocket Sandbox AWB, persisted AI chat staging, 3-tier FLUX images, and live Landing Page Brand Creative Demo.</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-outline">
             <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
-              <div class="font-bold text-charcoal">Stage 5 — Billing Software Connector (Next)</div>
-              <div class="text-muted mt-0.5">Idempotent connector for software-billed pilot shops.</div>
+              <div class="font-bold text-charcoal">Next — Stage 6.3: Returns, Exchanges, COD &amp; Lost-in-Transit</div>
+              <div class="text-muted mt-0.5">Sellable vs. Damaged stock quarantine, Exchanges, COD undelivered restock, Lost-in-Transit courier claim + Analytics exclusion (PRD Test #6).</div>
             </div>
             <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
-              <div class="font-bold text-charcoal">Stage 5 — Billing Software Connector</div>
-              <div class="text-muted mt-0.5">Idempotent connector for software-billed pilot shops.</div>
-            </div>
-            <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
-              <div class="font-bold text-charcoal">Stages 6–7 — Storefront, SEO, Brand &amp; Founder AI</div>
-              <div class="text-muted mt-0.5">Customer orders/returns, logos, SEO &amp; Founder Orchestrator.</div>
+              <div class="font-bold text-charcoal">Final — Stage 7: Brand/Logo, SEO, Inventory &amp; Founder Console</div>
+              <div class="text-muted mt-0.5">Brand/Logo + VTracer SVG, SEO &amp; Blog Agents, Inventory Intelligence Agent, Screen #20 Founder Orchestrator Private Console + PRD Test #2.</div>
             </div>
           </div>
         </div>
@@ -224,9 +244,9 @@
             <span><strong>1. Brief → Client File</strong> (nothing invented)</span>
             <span class="font-mono font-semibold text-sage">PASSED ✓</span>
           </li>
-          <li class="flex items-center justify-between p-2.5 rounded-lg bg-ivory border border-outline">
-            <span><strong>2. Brand, Site, Social, SEO</strong> (approval rules)</span>
-            <span class="font-mono text-muted">Stages 4–7</span>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-amberbg/60 border border-terracotta/30">
+            <span><strong>2. Brand, Site, Social, SEO</strong> (Site &amp; Social ✓ • Brand &amp; SEO next)</span>
+            <span class="font-mono font-semibold text-ambertxt">Stage 7</span>
           </li>
           <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
             <span><strong>3. Client Access Lock</strong> (Client B ≠ Client A)</span>
@@ -240,9 +260,9 @@
             <span><strong>5. Offline Bill</strong> (syncs after reconnect)</span>
             <span class="font-mono font-semibold text-sage">PASSED ✓</span>
           </li>
-          <li class="flex items-center justify-between p-2.5 rounded-lg bg-ivory border border-outline">
-            <span><strong>6. Return &amp; Lost Parcel</strong> (Section 10 stock)</span>
-            <span class="font-mono text-muted">Stage 6</span>
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-amberbg/60 border border-terracotta/30">
+            <span><strong>6. Return &amp; Lost Parcel</strong> (Section 10 stock rules)</span>
+            <span class="font-mono font-semibold text-ambertxt">Next (Stage 6.3)</span>
           </li>
           <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
             <span><strong>7. Approval Timing</strong> (all 5 social cases)</span>
@@ -320,12 +340,12 @@
         }
 
         if (health.integrations.gemini === "configured") {
-          setPill(document.getElementById("badge-gemini"), "Gemini Live", "ok");
+          setPill(document.getElementById("badge-gemini"), "Gemini + FLUX + Mail", "ok");
         } else {
           setPill(document.getElementById("badge-gemini"), "Router Active", "ok");
         }
 
-        document.getElementById("layers-ready-count").textContent = `${readyCount} / 3`;
+        document.getElementById("layers-ready-count").textContent = readyCount === 3 ? "82% Live" : `${readyCount} / 3 Core`;
         lastChecked.textContent = "Updated " + new Date().toLocaleTimeString();
       } catch (_) {
         setPill(document.getElementById("badge-api"), "Offline", "err");

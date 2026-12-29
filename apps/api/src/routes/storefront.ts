@@ -3,6 +3,8 @@ import { z } from "zod";
 import { COLLECTIONS } from "@bizora/shared";
 import { getDb } from "../db/index.js";
 import { requireAuth, type SessionUser } from "../middleware/auth.js";
+import { governedInvoke } from "../ai/governor.js";
+import { generateFluxImage, saveMediaAsset } from "../ai/image-maker.js";
 import {
   createOnlineOrder,
   getPublicOrderStatus,
@@ -39,6 +41,18 @@ const TransitionOrderSchema = z.object({
   client_id: z.string().optional(),
   next_status: z.enum(["packed", "dispatched", "delivered", "cancelled"]),
   note: z.string().trim().max(300).optional()
+});
+
+const PublicDemoCreativeSchema = z.object({
+  businessName: z.string().trim().min(1).max(100),
+  industry: z.string().trim().min(1).max(60).default("Retail"),
+  product: z.string().trim().min(1).max(160),
+  audience: z.string().trim().max(120).optional().default("modern customers"),
+  offer: z.string().trim().max(80).optional().default(""),
+  personality: z.enum(["Minimal", "Elegant", "Playful", "Premium", "Bold"]).default("Elegant"),
+  platform: z.enum(["Instagram", "Facebook", "LinkedIn"]).default("Instagram"),
+  hasCustomUpload: z.boolean().optional().default(false),
+  variantIndex: z.number().int().min(0).max(50).optional().default(0)
 });
 
 function resolveClientScope(user: SessionUser, requested?: string): string | null {
@@ -172,4 +186,117 @@ export async function registerStorefrontRoutes(app: FastifyInstance): Promise<vo
       return result;
     }
   );
+
+  // 6. Public Landing Page "Try Bizora For Free" Live AI Brand Creative Studio
+  app.post("/api/public/demo-creative", async (req, reply) => {
+    const db = getDb();
+    if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+
+    const parsed = PublicDemoCreativeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        ok: false,
+        error: parsed.error.issues[0]?.message || "Please fill in your business name and product."
+      });
+    }
+
+    const { businessName, industry, product, audience, offer, personality, platform, hasCustomUpload, variantIndex } =
+      parsed.data;
+    const cleanAudience = audience || "modern customers";
+    const moodCue =
+      personality === "Playful"
+        ? "vibrant, upbeat, warm natural daylight, joyful editorial styling"
+        : personality === "Premium"
+          ? "luxury dark moody studio lighting, refined champagne highlights, high-craft aesthetic"
+          : personality === "Minimal"
+            ? "ultra-clean Scandinavian studio minimalism, soft ivory shadows, breathing room"
+            : personality === "Bold"
+              ? "high-contrast dynamic editorial lighting, dramatic studio shadows, energetic framing"
+              : "warm minimal editorial commercial photography, soft sunlit ivory & terracotta mood";
+
+    const fallbackTag = `#${businessName.replace(/[^A-Za-z0-9]/g, "").slice(0, 20) || "BizoraBrand"}`;
+    const fallbackCreative = {
+      eyebrow:
+        personality === "Playful"
+          ? "Fresh & Vibrant"
+          : personality === "Premium"
+            ? "Signature Edition"
+            : personality === "Minimal"
+              ? "Clean & Essential"
+              : personality === "Bold"
+                ? "Limited Spotlight"
+                : "Curated Highlight",
+      headline: product.slice(0, 60),
+      subcopy: `Crafted for ${cleanAudience}. Experience ${product} from ${businessName}${offer ? ` — with ${offer}` : ""}.`,
+      cta: platform === "LinkedIn" ? "Explore Solution" : platform === "Facebook" ? "Learn More" : "Order Now",
+      caption: `${product} by ${businessName} — tailored for ${cleanAudience}.${offer ? ` Enjoy ${offer} for a limited time!` : ""} ${fallbackTag} #${industry.replace(/[^A-Za-z0-9]/g, "") || "SmallBusiness"} #MadeWithBizora`
+    };
+
+    const copyPromise = governedInvoke(db, {
+      clientId: "public_demo",
+      agentName: "landing_demo",
+      subAgent: "demo_creative_writer",
+      routeKey: "reasoning",
+      dbDocsRead: 0,
+      systemPrompt:
+        `You are Bizora's Senior Brand Creative Director crafting a high-converting ${platform} post for a small business demo.\n` +
+        `Return ONLY raw JSON (no markdown fences) with these exact keys:\n` +
+        `{"eyebrow":"2-4 word punchy kicker","headline":"3-6 word catchy headline","subcopy":"1 crisp sentence max 18 words","cta":"2-4 word CTA button","caption":"ready-to-post ${platform} caption with 3-5 relevant hashtags","visualPrompt":"detailed commercial photography scene of ONLY the product/service in ${industry} — strictly zero text or logos"}\n` +
+        `Match the "${personality}" brand personality and vary creative angle #${variantIndex + 1}.`,
+      prompt:
+        `Business Name: ${businessName}\nIndustry: ${industry}\nProduct/Service: ${product}\nTarget Audience: ${cleanAudience}\nOffer: ${offer || "None"}\nPersonality: ${personality}\nPlatform: ${platform}\nReturn JSON:`,
+      groundedFallbackText: JSON.stringify(fallbackCreative)
+    });
+
+    const copyOut = await copyPromise;
+    let creative = { ...fallbackCreative };
+    let visualPrompt = `Editorial commercial product photograph of ${product} for "${businessName}" (${industry} business). Aesthetic: ${moodCue}, studio-grade lens focus, appetizing/tactile authentic textures, strictly no text, no letters, no watermarks.`;
+
+    try {
+      const m = copyOut.result.text.match(/\{[\s\S]*\}/);
+      if (m) {
+        const j = JSON.parse(m[0]) as Record<string, unknown>;
+        if (typeof j.eyebrow === "string" && j.eyebrow.trim()) creative.eyebrow = j.eyebrow.trim().slice(0, 48);
+        if (typeof j.headline === "string" && j.headline.trim()) creative.headline = j.headline.trim().slice(0, 72);
+        if (typeof j.subcopy === "string" && j.subcopy.trim()) creative.subcopy = j.subcopy.trim().slice(0, 160);
+        if (typeof j.cta === "string" && j.cta.trim()) creative.cta = j.cta.trim().slice(0, 32);
+        if (typeof j.caption === "string" && j.caption.trim()) creative.caption = j.caption.trim().slice(0, 400);
+        if (typeof j.visualPrompt === "string" && j.visualPrompt.trim().length > 15) {
+          visualPrompt = `${j.visualPrompt.trim().slice(0, 300)}. ${moodCue}, strictly no text, no words, no watermarks.`;
+        }
+      }
+    } catch {
+      // keep fallbackCreative
+    }
+
+    let imageUrl: string | null = null;
+    let imageModel = "uploaded_photo_preserved";
+
+    if (!hasCustomUpload) {
+      const imgRes = await generateFluxImage(db, {
+        clientId: "public_demo",
+        agentName: "landing_demo",
+        prompt: visualPrompt
+      });
+      if (imgRes.generated && imgRes.imageUrl) {
+        imageUrl = await saveMediaAsset(db, {
+          clientId: "public_demo",
+          dataUrl: imgRes.imageUrl,
+          kind: "social_creative"
+        });
+        imageModel = imgRes.model;
+      } else {
+        imageModel = "fallback_preview";
+      }
+    }
+
+    return {
+      ok: true,
+      creative,
+      imageUrl,
+      imageModel,
+      copyModel: copyOut.result.prototypeModel,
+      executionMode: copyOut.result.executionMode
+    };
+  });
 }

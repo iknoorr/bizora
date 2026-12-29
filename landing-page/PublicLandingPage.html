@@ -1420,6 +1420,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       let selectedPersonality = 'Elegant';
       let selectedPlatform = 'Instagram';
       let variantIndex = 0;
+      let hasCustomUpload = false;
+      let lastAiCreative = null;
+      let isGenerating = false;
+
+      const demoSourceTag = document.querySelector('#try-bizora .font-mono.text-label-sm');
+      const generateBtn = document.getElementById('demo-generate-btn');
 
       const personalityStyles = {
         Minimal: {
@@ -1511,6 +1517,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         return (parts[0][0] + parts[1][0]).toUpperCase();
       }
 
+      function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
       function showFeedback(message) {
         if (!feedbackEl) return;
         feedbackEl.textContent = message;
@@ -1518,7 +1528,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         clearTimeout(showFeedback._timer);
         showFeedback._timer = setTimeout(() => {
           feedbackEl.setAttribute('hidden', '');
-        }, 3500);
+        }, 4200);
       }
 
       function updatePersonalityButtons() {
@@ -1543,7 +1553,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
-      function renderPreview() {
+      function renderPreview(aiOverride) {
         const bizName = (bizNameInput.value || 'Aarav Textiles').trim();
         const industry = industrySelect.value || 'Fashion';
         const product = (productInput.value || 'Premium Winter Collection').trim();
@@ -1553,6 +1563,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const style = personalityStyles[selectedPersonality] || personalityStyles.Elegant;
         const pInfo = platformCopy[selectedPlatform] || platformCopy.Instagram;
         const angle = creativeAngles[variantIndex % creativeAngles.length];
+        const ai = aiOverride !== undefined ? aiOverride : lastAiCreative;
 
         if (platformBadge) platformBadge.textContent = pInfo.badge;
         if (personalityBadge) personalityBadge.textContent = `${selectedPersonality} Style`;
@@ -1576,15 +1587,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           creativeCanvas.style.color = style.textColor;
         }
         if (eyebrowEl) {
-          eyebrowEl.textContent = `${style.eyebrow}${angle.eyebrowSuffix}`;
+          eyebrowEl.textContent = ai?.eyebrow || `${style.eyebrow}${angle.eyebrowSuffix}`;
           eyebrowEl.style.color = style.accentColor;
         }
         if (headlineEl) {
-          headlineEl.textContent = product;
+          headlineEl.textContent = ai?.headline || product;
           headlineEl.style.color = style.textColor;
         }
         if (subcopyEl) {
-          subcopyEl.textContent = angle.subcopyFn(audience, product);
+          subcopyEl.textContent = ai?.subcopy || angle.subcopyFn(audience, product);
           subcopyEl.style.color = style.mutedColor;
         }
         if (audienceTagEl) {
@@ -1596,26 +1607,82 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           ctaPillEl.style.color = style.ctaText;
         }
         if (ctaTextEl) {
-          ctaTextEl.textContent = `${pInfo.cta}${angle.ctaSuffix}`;
+          ctaTextEl.textContent = ai?.cta || `${pInfo.cta}${angle.ctaSuffix}`;
         }
         if (captionEl) {
-          const offerCopy = offer ? ` — enjoy ${offer} for a limited time.` : '.';
-          captionEl.innerHTML = `<strong class="text-light-on-surface">${bizName.replace(/</g, '&lt;')}</strong> Discover ${product.replace(/</g, '&lt;')}${offerCopy.replace(/</g, '&lt;')}`;
+          if (ai?.caption) {
+            captionEl.innerHTML = `<strong class="text-light-on-surface">${escHtml(bizName)}</strong> ${escHtml(ai.caption)}`;
+          } else {
+            const offerCopy = offer ? ` — enjoy ${offer} for a limited time.` : '.';
+            captionEl.innerHTML = `<strong class="text-light-on-surface">${escHtml(bizName)}</strong> Discover ${escHtml(product)}${escHtml(offerCopy)}`;
+          }
         }
       }
 
-      function generateWithLoading(advanceVariant) {
+      async function generateLiveAiCreative(advanceVariant) {
+        if (isGenerating) return;
+        isGenerating = true;
         if (advanceVariant) variantIndex += 1;
+
+        const bizName = (bizNameInput.value || 'Aarav Textiles').trim();
+        const industry = industrySelect.value || 'Fashion';
+        const product = (productInput.value || 'Premium Winter Collection').trim();
+        const audience = (audienceInput.value || 'modern customers').trim();
+        const offer = (offerInput.value || '').trim();
+
+        if (generateBtn) generateBtn.disabled = true;
         if (loadingEl && previewFrame) {
           previewFrame.setAttribute('hidden', '');
           loadingEl.removeAttribute('hidden');
-          setTimeout(() => {
-            renderPreview();
+        }
+
+        try {
+          const res = await fetch('/api/public/demo-creative', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              businessName: bizName,
+              industry,
+              product,
+              audience,
+              offer,
+              personality: selectedPersonality,
+              platform: selectedPlatform,
+              hasCustomUpload,
+              variantIndex
+            })
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            lastAiCreative = data.creative || null;
+            if (!hasCustomUpload && data.imageUrl && visualImgEl) {
+              visualImgEl.src = data.imageUrl;
+            }
+            renderPreview(lastAiCreative);
+            if (demoSourceTag) {
+              demoSourceTag.textContent = hasCustomUpload
+                ? 'Live AI Copy • Your Photo Preserved'
+                : data.imageUrl
+                  ? 'Live AI Creative • Gemini + FLUX'
+                  : 'Live AI Copy • Preview Ready';
+            }
+            showFeedback(`Generated live ${selectedPlatform} creative for ${bizName}!`);
+          } else {
+            lastAiCreative = null;
+            renderPreview(null);
+            showFeedback(data.error || 'Preview updated using template fallback.');
+          }
+        } catch (_) {
+          lastAiCreative = null;
+          renderPreview(null);
+          showFeedback('Preview updated locally (live AI unreachable).');
+        } finally {
+          isGenerating = false;
+          if (generateBtn) generateBtn.disabled = false;
+          if (loadingEl && previewFrame) {
             loadingEl.setAttribute('hidden', '');
             previewFrame.removeAttribute('hidden');
-          }, 650);
-        } else {
-          renderPreview();
+          }
         }
       }
 
@@ -1639,6 +1706,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         uploadInput.addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
+          hasCustomUpload = true;
           if (uploadLabel) uploadLabel.textContent = file.name;
           const reader = new FileReader();
           reader.onload = (ev) => {
@@ -1652,18 +1720,70 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        generateWithLoading(false);
+        generateLiveAiCreative(false);
       });
 
       if (regenerateBtn) {
         regenerateBtn.addEventListener('click', () => {
-          generateWithLoading(true);
+          generateLiveAiCreative(true);
         });
       }
 
       if (downloadBtn) {
-        downloadBtn.addEventListener('click', () => {
-          showFeedback(`${selectedPlatform} creative preview ready for ${bizNameInput.value || 'your brand'}.`);
+        downloadBtn.addEventListener('click', async () => {
+          const bizName = (bizNameInput.value || 'Bizora-Brand').trim();
+          const style = personalityStyles[selectedPersonality] || personalityStyles.Elegant;
+          const headline = headlineEl ? headlineEl.textContent : '';
+          const subcopy = subcopyEl ? subcopyEl.textContent : '';
+          const eyebrow = eyebrowEl ? eyebrowEl.textContent : '';
+          const offer = (offerInput.value || '').trim();
+          const cta = ctaTextEl ? ctaTextEl.textContent : 'Shop Now';
+
+          let embeddedPhoto = '';
+          try {
+            if (visualImgEl && visualImgEl.src) {
+              if (visualImgEl.src.startsWith('data:')) {
+                embeddedPhoto = visualImgEl.src;
+              } else {
+                const imgResp = await fetch(visualImgEl.src);
+                const blob = await imgResp.blob();
+                embeddedPhoto = await new Promise((resolve) => {
+                  const fr = new FileReader();
+                  fr.onload = () => resolve(String(fr.result || ''));
+                  fr.readAsDataURL(blob);
+                });
+              }
+            }
+          } catch (_) {}
+
+          const xmlEsc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          const svgDoc = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+            <rect width="1080" height="1080" fill="${style.canvasBg}"/>
+            <rect x="64" y="64" width="320" height="54" rx="27" fill="rgba(255,255,255,0.9)" stroke="#DED3C7"/>
+            <text x="224" y="99" text-anchor="middle" fill="#292521" font-family="Manrope, sans-serif" font-size="22" font-weight="700">${xmlEsc(bizName.toUpperCase().slice(0, 22))}</text>
+            ${offer ? `<rect x="816" y="64" width="200" height="54" rx="27" fill="rgba(150,61,29,0.14)"/><text x="916" y="99" text-anchor="middle" fill="#963D1D" font-family="monospace" font-size="22" font-weight="700">${xmlEsc(offer.slice(0, 14))}</text>` : ''}
+            ${embeddedPhoto ? `<clipPath id="pc"><rect x="580" y="180" width="436" height="520" rx="28"/></clipPath><image href="${embeddedPhoto}" x="580" y="180" width="436" height="560" preserveAspectRatio="xMidYMin slice" clip-path="url(#pc)"/>` : ''}
+            <text x="64" y="250" fill="${style.accentColor}" font-family="Manrope, sans-serif" font-size="24" font-weight="700">${xmlEsc(eyebrow.toUpperCase())}</text>
+            <foreignObject x="64" y="280" width="480" height="440">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Manrope,sans-serif;color:${style.textColor};">
+                <div style="font-size:56px;font-weight:800;line-height:1.12;margin-bottom:24px;">${xmlEsc(headline)}</div>
+                <div style="font-size:28px;line-height:1.45;color:${style.mutedColor};">${xmlEsc(subcopy)}</div>
+              </div>
+            </foreignObject>
+            <rect x="64" y="910" width="340" height="72" rx="14" fill="${style.ctaBg}"/>
+            <text x="234" y="955" text-anchor="middle" fill="${style.ctaText}" font-family="Manrope, sans-serif" font-size="26" font-weight="700">${xmlEsc(cta)} →</text>
+          </svg>`;
+
+          const dlBlob = new Blob([svgDoc], { type: 'image/svg+xml;charset=utf-8' });
+          const dlUrl = URL.createObjectURL(dlBlob);
+          const a = document.createElement('a');
+          a.href = dlUrl;
+          a.download = `${bizName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${selectedPlatform.toLowerCase()}-creative.svg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+          showFeedback(`Downloaded ${selectedPlatform} creative preview for ${bizName}!`);
         });
       }
 
@@ -1682,8 +1802,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           const nextIdx = (order.indexOf(selectedPlatform) + 1) % order.length;
           selectedPlatform = order[nextIdx];
           updatePlatformButtons();
-          renderPreview();
-          showFeedback(`Switched preview to ${selectedPlatform} format.`);
+          generateLiveAiCreative(false);
         });
       }
 
