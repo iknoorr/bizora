@@ -663,7 +663,12 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         );
       const isApprovalFollowUp =
         explicitlyWantsSendToApproval ||
-        /\b(approve\s+your\s+direction|move\s+ahead|go\s+ahead|yes\s+proceed|generate\s+it|do\s+it)\b/i.test(message);
+        /\b(approve\s+your\s+direction|move\s+ahead|go\s+ahead|yes\s+proceed|do\s+it|do\s+them|make\s+them|build\s+them|create\s+them|design\s+them|generate\s+(it|them|all|these|those|both|now)|prepare\s+(it|them|all)|draft\s+(it|them|all)|start\s+(generating|building|creating|making))\b/i.test(
+          message
+        ) ||
+        /^\s*(yes|yep|yeah|ok|okay|sure|proceed|generate|build|create|make)\b.{0,24}\b(it|them|all|these|those|now|please|schedule)\b/i.test(
+          message
+        );
 
       const isPureQuestion =
         /^\s*(what|how\s+many|show|list|tell\s+me|check|status|report|who|why|when)\b/i.test(message) &&
@@ -772,38 +777,46 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         !/\b(build|create|generate|design|make|new)\b/i.test(message);
 
       if (isSendingExistingStagedOnly && existingStagedDraft && existingStagedMsg) {
-        const targetCid = String(existingStagedDraft.client_id || scopedClientId || "cli_aarav_textiles");
-        const created = await createDraftAndApproval(db, {
-          clientId: targetCid,
-          deliverableType: (String(existingStagedDraft.deliverable_type || "social_post") as DeliverableType),
-          platform: String(existingStagedDraft.platform || "Instagram"),
-          format: String(existingStagedDraft.format || "Instagram Post"),
-          title: String(existingStagedDraft.title || "Draft Deliverable"),
-          caption: String(existingStagedDraft.content || existingStagedDraft.caption || ""),
-          mediaUrl: typeof existingStagedDraft.media_url === "string" ? existingStagedDraft.media_url : undefined,
-          mediaUrls: Array.isArray(existingStagedDraft.media_urls)
-            ? (existingStagedDraft.media_urls as string[])
-            : undefined,
-          carouselSlides: Array.isArray(existingStagedDraft.carousel_slides)
-            ? (existingStagedDraft.carousel_slides as CarouselSlide[])
-            : null,
-          websiteBlueprint: (existingStagedDraft.website_blueprint as Record<string, unknown> | null) || null,
-          scheduledFor: typeof existingStagedDraft.scheduled_for === "string" ? existingStagedDraft.scheduled_for : undefined,
-          roundNo: typeof existingStagedDraft.round_no === "number" ? existingStagedDraft.round_no : undefined,
-          createdBy: `chat:${user.sub}`
-        });
+        const sdBatch: Array<Record<string, unknown>> =
+          Array.isArray(existingStagedMsg.staged_drafts) && existingStagedMsg.staged_drafts.length > 0
+            ? (existingStagedMsg.staged_drafts as Array<Record<string, unknown>>)
+            : [existingStagedDraft];
+        const createdAprIds: string[] = [];
+        let lastTargetCid = String(existingStagedDraft.client_id || scopedClientId || "cli_aarav_textiles");
 
-        const aprId = String(created.approval._id);
+        for (const sd of sdBatch) {
+          const targetCid = String(sd.client_id || scopedClientId || "cli_aarav_textiles");
+          lastTargetCid = targetCid;
+          const created = await createDraftAndApproval(db, {
+            clientId: targetCid,
+            deliverableType: (String(sd.deliverable_type || "social_post") as DeliverableType),
+            platform: String(sd.platform || "Instagram"),
+            format: String(sd.format || "Instagram Post"),
+            title: String(sd.title || "Draft Deliverable"),
+            caption: String(sd.content || sd.caption || ""),
+            mediaUrl: typeof sd.media_url === "string" ? sd.media_url : undefined,
+            mediaUrls: Array.isArray(sd.media_urls) ? (sd.media_urls as string[]) : undefined,
+            carouselSlides: Array.isArray(sd.carousel_slides) ? (sd.carousel_slides as CarouselSlide[]) : null,
+            websiteBlueprint: (sd.website_blueprint as Record<string, unknown> | null) || null,
+            scheduledFor: typeof sd.scheduled_for === "string" ? sd.scheduled_for : undefined,
+            roundNo: typeof sd.round_no === "number" ? sd.round_no : undefined,
+            createdBy: `chat:${user.sub}`
+          });
+          createdAprIds.push(String(created.approval._id));
+        }
+
+        const aprId = createdAprIds.length > 1 ? `${createdAprIds.length} items (${createdAprIds[0]}…)` : createdAprIds[0];
         await db.collection(COLLECTIONS.agentMessages).updateOne(
           { _id: existingStagedMsg._id },
           { $set: { staged_draft_status: "dispatched", staged_approval_id: aprId } }
         );
 
         const confirmReply =
-          `✓ Sent **"${String(existingStagedDraft.title || "your draft")}"** to the Approvals queue (Approval ID: \`${aprId}\`).\n\n` +
-          `Open **Internal Approvals** (or **Client Approvals**) to review, edit, or approve it.`;
+          createdAprIds.length > 1
+            ? `✓ Sent all **${createdAprIds.length} finalized deliverables** to the Approvals queue (${createdAprIds.map((id) => `\`${id}\``).join(", ")}).\n\nOpen **Internal Approvals** (or **Client Approvals**) to review, edit, or approve them.`
+            : `✓ Sent **"${String(existingStagedDraft.title || "your draft")}"** to the Approvals queue (Approval ID: \`${aprId}\`).\n\nOpen **Internal Approvals** (or **Client Approvals**) to review, edit, or approve it.`;
 
-        const msgRepo = TenantRepository.forClient(db, targetCid);
+        const msgRepo = TenantRepository.forClient(db, lastTargetCid);
         await msgRepo.insertOne(COLLECTIONS.agentMessages, {
           session_id: chatSessionId,
           user_id: user.sub,
@@ -827,8 +840,8 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           ok: true,
           meta: { is_sample_data: responseIsSampleData },
           session_id: chatSessionId,
-          client_id: targetCid,
-          matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : targetCid,
+          client_id: lastTargetCid,
+          matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : lastTargetCid,
           reply: confirmReply,
           approvalId: aprId,
           dispatchedMessageId: String(existingStagedMsg._id)
@@ -1103,7 +1116,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
                 }
               }
 
-              tasksToRun = [...carousels.slice(0, 2), ...reels.slice(0, 3)];
+              tasksToRun = [...carousels.slice(0, 3), ...reels.slice(0, 3)];
               if (tasksToRun.length === 0) {
                 tasksToRun = posts.slice(0, 3);
               }
