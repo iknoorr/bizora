@@ -743,6 +743,16 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         /\b(build|buidl|create|crea?te|generate|ge?in?erate|design|make|draft|prepare|redesign|revamp)\b/i.test(message);
       const isConditionalApprovalPhrase =
         /\b(so\s+that|so\s+we\s+can|then\s+we(?:'ll|\s+will|\s+can)|before\s+sending|for\s+later|ready\s+for)\b/i.test(message);
+
+      // Guardrail: If Gemini mistakenly classified a "create ... so that we can send for approval" message as
+      // send_staged_to_approvals (or there is no staged draft yet!), invalidate that misclassification so it generates & holds in chat!
+      if (
+        llmIntent?.intent === "send_staged_to_approvals" &&
+        (!hasStagedInChat || hasCreateOrBuildWord || isConditionalApprovalPhrase)
+      ) {
+        llmIntent = null;
+      }
+
       const explicitlyWantsSendExistingOnly =
         hasStagedInChat &&
         !hasCreateOrBuildWord &&
