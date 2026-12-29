@@ -631,64 +631,168 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         systemContext = groundedSummary;
       }
 
-      // PRD §11 Universal Orchestrator Routing (works identically for ALL clients, typos & follow-ups!):
-      // Drafts stay staged IN CHAT until the user explicitly asks to send to Approvals (prevents approval spam on every tweak!).
+      // PRD §11 Universal Orchestrator Routing (powered by live Gemini Intent Classifier + strict Hold-in-Chat rule!):
+      // RULE: Creating or editing deliverables ALWAYS stages them IN CHAT first — NEVER auto-dispatches to Approvals!
       const existingStagedMsg = await db.collection(COLLECTIONS.agentMessages).findOne(
         {
           session_id: chatSessionId,
           staged_draft: { $ne: null },
           staged_draft_status: "staging"
         },
-        { sort: { created_at: -1 } }
+        { sort: { _id: -1 } }
       );
       const existingStagedDraft = (existingStagedMsg?.staged_draft as Record<string, unknown> | undefined) || null;
+      const hasStagedInChat = Boolean(existingStagedDraft);
+      const stagedIsWebsite =
+        existingStagedDraft?.deliverable_type === "website" || existingStagedDraft?.deliverable_type === "website_update";
+
+      // Fetch recent assistant message from DB if frontend didn't pass full history
+      const lastAssistantPreview =
+        [...chatHistory].reverse().find((h) => h.role === "assistant")?.content ||
+        String(
+          (
+            await db
+              .collection(COLLECTIONS.agentMessages)
+              .findOne({ session_id: chatSessionId, role: "assistant" }, { sort: { _id: -1 } })
+          )?.content || ""
+        );
+
+      type ClassifiedIntent =
+        | "plan_content"
+        | "generate_social"
+        | "generate_website"
+        | "generate_both"
+        | "refine_staged_draft"
+        | "send_staged_to_approvals"
+        | "general_chat";
+
+      interface IntentDecision {
+        intent: ClassifiedIntent;
+        wants_carousels: boolean;
+        wants_reels: boolean;
+        days: string[];
+      }
 
       const CAROUSEL_FUZZY = /\bc[a-z]{0,2}r[a-z]{0,2}[ou][a-z]{0,2}s[ae]l[s]?\b/i;
-      const explicitlyWantsSendToApproval =
-        /\b(send|submit|push|move|dispatch|put|add)\b.{0,35}\b(approval|approvals|queue|review)\b|\b(looks\s+good.*send|send\s+(it|this|that)\s+now|dispatch\s+(it|this|that)|approve\s+and\s+send)\b/i.test(
-          message
-        );
+
+      // Primary: Ask Gemini Flash-Lite to classify the user's true intent (handles typos like "geinerate them",
+      // "craousels", and natural sentences like "create these so that we can send them for approval"!)
+      let llmIntent: IntentDecision | null = null;
+      if (scopedClientId) {
+        const recentCtxForRouter = [
+          recentUserHistory ? `Recent user messages: ${recentUserHistory.slice(-400)}` : "",
+          lastAssistantPreview ? `Last assistant reply (excerpt): ${lastAssistantPreview.slice(0, 700)}` : "",
+          hasStagedInChat
+            ? `Staged draft currently waiting in chat: ${String(existingStagedDraft?.format || existingStagedDraft?.deliverable_type)} — "${String(existingStagedDraft?.title || "")}"`
+            : "Staged draft currently waiting in chat: NONE"
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        const routerCall = await governedInvoke(db, {
+          clientId: scopedClientId,
+          agentName: "orchestrator",
+          subAgent: "intent_classifier",
+          routeKey: "fast_check",
+          dbDocsRead: 1,
+          systemPrompt:
+            `You are Bizora's strict Intent Router. Classify the user's latest message into ONE intent (be forgiving of spelling typos like "geinerate", "craousel", "weebsite", "buidl", "thrus").\n` +
+            `Return ONLY raw JSON (no markdown fences):\n` +
+            `{"intent":"plan_content"|"generate_social"|"generate_website"|"generate_both"|"refine_staged_draft"|"send_staged_to_approvals"|"general_chat","wants_carousels":boolean,"wants_reels":boolean,"days":["mon","tue",...]}\n\n` +
+            `STRICT RULES:\n` +
+            `- "plan_content": user asks to plan, ideate, brainstorm, or map out topics/trends/schedule for multiple days or a week (without asking to build/generate the actual slides/drafts yet).\n` +
+            `- "generate_social": user asks to generate, create, build, make, design, or draft carousels, posts, or reel scripts — INCLUDING short follow-ups like "generate them", "geinerate them", "make them", "go ahead", "create these so that we can send them for approval" after a content plan!\n` +
+            `- "generate_website": user asks to build, design, create, or redesign a website / storefront / landing page (including follow-ups after discussing a website).\n` +
+            `- "generate_both": user explicitly asks to build BOTH a website AND social content in the same turn.\n` +
+            `- "refine_staged_draft": a staged draft IS waiting in chat AND user asks to edit/change/tweak its design, headline, caption, colors, pages, or tone.\n` +
+            `- "send_staged_to_approvals": ONLY when a staged draft IS ALREADY waiting in chat AND user ONLY wants to send/submit/approve it now WITHOUT asking to create/generate/build/edit anything new! NEVER choose this if the user says "create/generate ... so that we can send for approval" or when Staged draft is NONE!\n` +
+            `- "general_chat": questions about sales, stock, SKUs, strategy, pricing, or general help.`,
+          prompt: `${recentCtxForRouter}\n\nLatest user message: "${message}"\nJSON:`,
+          groundedFallbackText: "{}"
+        });
+
+        try {
+          const jsonMatch = routerCall.result.text.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]) as Record<string, unknown>;
+            const validIntents: ClassifiedIntent[] = [
+              "plan_content",
+              "generate_social",
+              "generate_website",
+              "generate_both",
+              "refine_staged_draft",
+              "send_staged_to_approvals",
+              "general_chat"
+            ];
+            if (typeof parsed.intent === "string" && validIntents.includes(parsed.intent as ClassifiedIntent)) {
+              llmIntent = {
+                intent: parsed.intent as ClassifiedIntent,
+                wants_carousels: Boolean(parsed.wants_carousels),
+                wants_reels: Boolean(parsed.wants_reels),
+                days: Array.isArray(parsed.days) ? parsed.days.map((d) => String(d).slice(0, 3).toLowerCase()) : []
+              };
+            }
+          }
+        } catch {
+          llmIntent = null;
+        }
+      }
+
+      // Deterministic safety rails + zero-key fallback
+      const hasCreateOrBuildWord =
+        /\b(build|buidl|create|crea?te|generate|ge?in?erate|design|make|draft|prepare|redesign|revamp)\b/i.test(message);
+      const isConditionalApprovalPhrase =
+        /\b(so\s+that|so\s+we\s+can|then\s+we(?:'ll|\s+will|\s+can)|before\s+sending|for\s+later|ready\s+for)\b/i.test(message);
+      const explicitlyWantsSendExistingOnly =
+        hasStagedInChat &&
+        !hasCreateOrBuildWord &&
+        !isConditionalApprovalPhrase &&
+        (llmIntent?.intent === "send_staged_to_approvals" ||
+          /\b(send|submit|push|move|dispatch)\b.{0,30}\b(approval|approvals|queue|review)\b|\b(looks\s+good.*send|send\s+(it|them|all|this)\s+now)\b/i.test(
+            message
+          ));
+
       const hasActionVerb =
-        /\b(build|create|write|draft|generate|design|make|making|launch|update|refresh|edit|plan|planning|prepare|send|schedule|dispatch|publish|post|revamp|redesign|develop|setup|set\s+up|craft|run|do|submit|change|tweak|modify|rewrite|replace)\b/i.test(
+        hasCreateOrBuildWord ||
+        /\b(write|making|launch|update|refresh|edit|plan|planning|schedule|publish|post|develop|setup|set\s+up|craft|run|change|tweak|modify|rewrite|replace)\b/i.test(
           message
         );
       const hasWebsiteNoun =
-        /\b(website|web\s*site|storefront|store\s*front|landing\s*page|web\s*page|online\s*store|site)\b/i.test(
-          message
-        );
+        /\b(web\s*site|weebsite|storefront|store\s*front|landing\s*page|web\s*page|online\s*store|site)\b/i.test(message);
       const hasSocialNoun =
         CAROUSEL_FUZZY.test(message) ||
         /\b(instagram|insta|facebook|whatsapp|youtube|linkedin|pinterest|reel|reels|story|stories|social\s*post|post|caption|creative|slide|slides|headline)\b/i.test(
           message
         );
-      const isApprovalFollowUp =
-        explicitlyWantsSendToApproval ||
-        /\b(approve\s+your\s+direction|move\s+ahead|go\s+ahead|yes\s+proceed|do\s+it|do\s+them|make\s+them|build\s+them|create\s+them|design\s+them|generate\s+(it|them|all|these|those|both|now)|prepare\s+(it|them|all)|draft\s+(it|them|all)|start\s+(generating|building|creating|making))\b/i.test(
-          message
-        ) ||
-        /^\s*(yes|yep|yeah|ok|okay|sure|proceed|generate|build|create|make)\b.{0,24}\b(it|them|all|these|those|now|please|schedule)\b/i.test(
+      const isFollowUpTrigger =
+        /\b(approve\s+your\s+direction|move\s+ahead|go\s+ahead|yes\s+proceed|do\s+it|do\s+them|make\s+them|build\s+them|create\s+them|design\s+them|ge?in?erate\s+(it|them|all|these|those|both|now)|prepare\s+(it|them|all)|draft\s+(it|them|all)|start\s+(generating|building|creating|making))\b/i.test(
           message
         );
 
       const isPureQuestion =
-        /^\s*(what|how\s+many|show|list|tell\s+me|check|status|report|who|why|when)\b/i.test(message) &&
-        !hasActionVerb &&
-        !isApprovalFollowUp;
+        llmIntent
+          ? llmIntent.intent === "general_chat"
+          : /^\s*(what|how\s+many|show|list|tell\s+me|check|status|report|who|why|when)\b/i.test(message) &&
+            !hasActionVerb &&
+            !isFollowUpTrigger;
 
-      // Detect Multi-Day / Multi-Post / Trend Planning requests (e.g. "plan the crousel for wed thrus and fri analysing the trends")
-      // NEVER collapse a 3-day planning request into 1 single generated carousel!
+      // Multi-Day / Trend Planning detection
       const weekdayMatches =
         message.match(/\b(mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|thrus(?:day)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/gi) || [];
       const uniqueDaysCount = new Set(weekdayMatches.map((d) => d.slice(0, 3).toLowerCase())).size;
       const asksForMultipleCount =
         /\b([2-9]|two|three|four|five|six|seven|weekly|week'?s|monthly|multiple|calendar|schedule\s+for\s+the\s+week)\b/i.test(message);
       const asksForTrendPlan =
-        /\b(plan|planning|strategy|ideas|suggest|brainstorm)\b/i.test(message) &&
-        (/\b(trend|trends|analys|analyz|topic|topics|calendar|days|week)\b/i.test(message) || uniqueDaysCount >= 2 || asksForMultipleCount) &&
-        !explicitlyWantsSendToApproval &&
-        !/\b(generate\s+images?|create\s+slides?\s+now|build\s+slides?\s+now)\b/i.test(message);
+        llmIntent
+          ? llmIntent.intent === "plan_content"
+          : /\b(plan|planning|strategy|ideas|suggest|brainstorm)\b/i.test(message) &&
+            (/\b(trend|trends|analys|analyz|topic|topics|calendar|days|week)\b/i.test(message) ||
+              uniqueDaysCount >= 2 ||
+              asksForMultipleCount) &&
+            !explicitlyWantsSendExistingOnly &&
+            !/\b(ge?in?erate\s+images?|create\s+slides?\s+now|build\s+slides?\s+now)\b/i.test(message);
 
-      if (asksForTrendPlan && hasSocialNoun && scopedClientId) {
+      if (asksForTrendPlan && (hasSocialNoun || llmIntent?.intent === "plan_content") && scopedClientId) {
         const bizNamePlan = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
         const storedTrends = await db
           .collection(COLLECTIONS.trends)
@@ -770,11 +874,8 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         };
       }
 
-      // CASE A: User explicitly says "send it for approval" for a draft already staged in this chat!
-      const isSendingExistingStagedOnly =
-        explicitlyWantsSendToApproval &&
-        Boolean(existingStagedDraft) &&
-        !/\b(build|create|generate|design|make|new)\b/i.test(message);
+      // CASE A: User explicitly says "send it for approval" for a draft ALREADY staged in this chat (and is NOT creating anything new!)
+      const isSendingExistingStagedOnly = explicitlyWantsSendExistingOnly && Boolean(existingStagedDraft);
 
       if (isSendingExistingStagedOnly && existingStagedDraft && existingStagedMsg) {
         const sdBatch: Array<Record<string, unknown>> =
@@ -852,10 +953,12 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
       const wantsRefineStagedDraft =
         Boolean(existingStagedDraft) &&
         !isPureQuestion &&
-        !explicitlyWantsSendToApproval &&
-        /\b(change|edit|tweak|modify|update|make|replace|rewrite|shorter|longer|add|remove|slide\s*\d|headline|caption|tone|text|instead|different|festive|colors?|background)\b/i.test(
-          message
-        );
+        !explicitlyWantsSendExistingOnly &&
+        (llmIntent?.intent === "refine_staged_draft" ||
+          (!llmIntent &&
+            /\b(change|edit|tweak|modify|update|make|replace|rewrite|shorter|longer|add|remove|slide\s*\d|headline|caption|tone|text|instead|different|festive|colors?|background)\b/i.test(
+              message
+            )));
 
       const historyMentionsWebsite =
         /\b(website|web\s*site|storefront|landing\s*page)\b/i.test(recentUserHistory);
@@ -863,22 +966,29 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         CAROUSEL_FUZZY.test(recentAllHistory) ||
         /\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|reel|post|caption)\b/i.test(recentAllHistory);
 
-      const stagedIsWebsite =
-        existingStagedDraft?.deliverable_type === "website" || existingStagedDraft?.deliverable_type === "website_update";
       const stagedIsSocial = Boolean(existingStagedDraft) && !stagedIsWebsite;
 
       const wantsWebsiteAction =
         Boolean(scopedClientId) &&
         !isPureQuestion &&
-        ((hasActionVerb && hasWebsiteNoun) ||
-          (wantsRefineStagedDraft && stagedIsWebsite && !hasSocialNoun) ||
-          (isApprovalFollowUp && historyMentionsWebsite && !hasSocialNoun));
+        (llmIntent
+          ? llmIntent.intent === "generate_website" ||
+            llmIntent.intent === "generate_both" ||
+            (llmIntent.intent === "refine_staged_draft" && stagedIsWebsite)
+          : (hasActionVerb && hasWebsiteNoun) ||
+            (wantsRefineStagedDraft && stagedIsWebsite && !hasSocialNoun) ||
+            (isFollowUpTrigger && historyMentionsWebsite && !hasSocialNoun));
+
       const wantsSocialPostAction =
         Boolean(scopedClientId) &&
         !isPureQuestion &&
-        ((hasActionVerb && hasSocialNoun) ||
-          (wantsRefineStagedDraft && stagedIsSocial && !hasWebsiteNoun) ||
-          (isApprovalFollowUp && (hasSocialNoun || historyMentionsSocial)));
+        (llmIntent
+          ? llmIntent.intent === "generate_social" ||
+            llmIntent.intent === "generate_both" ||
+            (llmIntent.intent === "refine_staged_draft" && stagedIsSocial)
+          : (hasActionVerb && hasSocialNoun) ||
+            (wantsRefineStagedDraft && stagedIsSocial && !hasWebsiteNoun) ||
+            (isFollowUpTrigger && (hasSocialNoun || historyMentionsSocial)));
 
       // Blend topic context when refining a staged draft or confirming a direction — never bleed unrelated clients!
       const clientFirstWord = matchedClientDoc
@@ -888,7 +998,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
       const effectiveTopic =
         wantsRefineStagedDraft && existingStagedDraft
           ? String(existingStagedDraft.title || message)
-          : isApprovalFollowUp && !mentionsClientExplicitly
+          : (isFollowUpTrigger || llmIntent?.intent === "generate_social") && !mentionsClientExplicitly
             ? `${recentUserHistory ? recentUserHistory.slice(-260) + " — " : ""}${message}`.trim()
             : message;
       const revisionNotes =
@@ -904,7 +1014,9 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           let socialApprovalId: unknown = null;
           let latestStagedDraft: Record<string, unknown> | null = null;
           const stagedDraftsList: Array<Record<string, unknown>> = [];
-          const shouldAutoDispatchNow = explicitlyWantsSendToApproval;
+          // STRICT HOLD-IN-CHAT RULE: Creating or editing deliverables NEVER auto-dispatches to Approvals!
+          // User reviews them in chat first, then clicks "Send to Approvals" or explicitly says "send to approvals".
+          const shouldAutoDispatchNow = false;
           const bizNameFallback = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
 
           if (wantsWebsiteAction) {
@@ -973,18 +1085,14 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
 
             // Extract ALL planned Carousels & Reels from the previous assistant message (handles ANY Markdown format:
             // headings, bullets, tables, multi-line "Format: Reel / Carousel" blocks, or date headers!)
-            let lastAssistantMsg = [...chatHistory].reverse().find((h) => h.role === "assistant")?.content || "";
-            if (!lastAssistantMsg) {
-              const dbLastAsst = await db
-                .collection(COLLECTIONS.agentMessages)
-                .findOne({ session_id: chatSessionId, role: "assistant" }, { sort: { _id: -1 } });
-              if (dbLastAsst?.content) lastAssistantMsg = String(dbLastAsst.content);
-            }
-            const wantsReelsInMsg = /\breels?\b|\bscripts?\b/i.test(message);
-            const wantsCarouselsInMsg = CAROUSEL_FUZZY.test(message) || /\bslides?\b/i.test(message);
-            const requestedDayTokens = (
+            let lastAssistantMsg = lastAssistantPreview;
+            const wantsReelsInMsg = /\breels?\b|\bscripts?\b/i.test(message) || Boolean(llmIntent?.wants_reels);
+            const wantsCarouselsInMsg =
+              CAROUSEL_FUZZY.test(message) || /\bslides?\b/i.test(message) || Boolean(llmIntent?.wants_carousels);
+            const regexDayTokens = (
               message.match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|thrus|fri|sat|sun)\b/gi) || []
             ).map((d) => d.slice(0, 3).toLowerCase());
+            const requestedDayTokens = Array.from(new Set([...regexDayTokens, ...(llmIntent?.days || [])])).filter(Boolean);
 
             interface PlannedSocialTask {
               label: string;

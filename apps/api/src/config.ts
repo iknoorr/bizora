@@ -33,6 +33,7 @@ export const config = {
   geminiApiKey: process.env.GEMINI_API_KEY || "",
   cloudflareAccountId: process.env.CLOUDFLARE_ACCOUNT_ID || "",
   cloudflareApiToken: process.env.CLOUDFLARE_API_TOKEN || "",
+  hfApiToken: (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_API_TOKEN || "").trim(),
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN || "",
   whatsappVerifyToken: process.env.WHATSAPP_VERIFY_TOKEN || "bizora_wa_verify_2026",
@@ -56,6 +57,7 @@ export const config = {
     cloudflareConfigured:
       isConfiguredSecret(process.env.CLOUDFLARE_ACCOUNT_ID) &&
       isConfiguredSecret(process.env.CLOUDFLARE_API_TOKEN),
+    huggingFaceConfigured: isConfiguredSecret(process.env.HF_API_TOKEN || process.env.HUGGINGFACE_API_TOKEN),
     whatsappConfigured:
       isConfiguredSecret(process.env.WHATSAPP_PHONE_NUMBER_ID) &&
       isConfiguredSecret(process.env.WHATSAPP_ACCESS_TOKEN),

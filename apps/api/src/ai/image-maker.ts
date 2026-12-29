@@ -35,66 +35,100 @@ export async function generateFluxImage(
   const started = Date.now();
   const model = "@cf/black-forest-labs/flux-1-schnell";
 
-  if (!config.status.cloudflareConfigured) {
+  if (!config.status.cloudflareConfigured && !config.status.huggingFaceConfigured) {
     return {
       generated: false,
       imageUrl: null,
       model: "flux-1-schnell (not configured)",
       latencyMs: 0,
       usageId: null,
-      error: "Cloudflare Workers AI keys not configured."
+      error: "Cloudflare Workers AI and Hugging Face keys not configured."
     };
   }
 
   const cleanPrompt = input.prompt.trim().slice(0, 900);
-  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
-    config.cloudflareAccountId
-  )}/ai/run/${model}`;
-
   let imageUrl: string | null = null;
   let errorMsg: string | undefined;
   let status: "success" | "error" = "success";
+  let usedModel = "flux-1-schnell";
 
-  try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.cloudflareApiToken}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        prompt: cleanPrompt,
-        steps: 4
-      }),
-      signal: AbortSignal.timeout(18000)
-    });
+  if (config.status.cloudflareConfigured) {
+    const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
+      config.cloudflareAccountId
+    )}/ai/run/${model}`;
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.cloudflareApiToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          prompt: cleanPrompt,
+          steps: 4
+        }),
+        signal: AbortSignal.timeout(18000)
+      });
 
-    const ct = res.headers.get("content-type") || "";
-    if (!res.ok) {
+      const ct = res.headers.get("content-type") || "";
+      if (!res.ok) {
+        status = "error";
+        errorMsg = `Cloudflare FLUX HTTP ${res.status}`;
+      } else if (ct.includes("application/json")) {
+        const json = (await res.json()) as { result?: { image?: string }; errors?: Array<{ message?: string }> };
+        const b64 = json?.result?.image;
+        if (b64 && b64.length > 100) {
+          imageUrl = `data:image/jpeg;base64,${b64}`;
+        } else {
+          status = "error";
+          errorMsg = json?.errors?.[0]?.message || "Empty image payload from FLUX.1";
+        }
+      } else {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > 100) {
+          const mime = ct.includes("png") ? "image/png" : "image/jpeg";
+          imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
+        } else {
+          status = "error";
+          errorMsg = "Empty binary image from FLUX.1";
+        }
+      }
+    } catch (err) {
       status = "error";
-      errorMsg = `Cloudflare FLUX HTTP ${res.status}`;
-    } else if (ct.includes("application/json")) {
-      const json = (await res.json()) as { result?: { image?: string }; errors?: Array<{ message?: string }> };
-      const b64 = json?.result?.image;
-      if (b64 && b64.length > 100) {
-        imageUrl = `data:image/jpeg;base64,${b64}`;
-      } else {
-        status = "error";
-        errorMsg = json?.errors?.[0]?.message || "Empty image payload from FLUX.1";
-      }
-    } else {
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length > 100) {
-        const mime = ct.includes("png") ? "image/png" : "image/jpeg";
-        imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
-      } else {
-        status = "error";
-        errorMsg = "Empty binary image from FLUX.1";
-      }
+      errorMsg = err instanceof Error ? err.message : "FLUX.1 timeout";
     }
-  } catch (err) {
-    status = "error";
-    errorMsg = err instanceof Error ? err.message : "FLUX.1 timeout";
+  }
+
+  // Automatic backup: if Cloudflare is paused (e.g. daily 10k free neuron limit reached) and HF_API_TOKEN is set,
+  // seamlessly route to Hugging Face Inference FLUX.1-schnell!
+  if (!imageUrl && config.status.huggingFaceConfigured) {
+    try {
+      const hfRes = await fetch("https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.hfApiToken}`,
+          "Content-Type": "application/json",
+          Accept: "image/jpeg"
+        },
+        body: JSON.stringify({ inputs: cleanPrompt }),
+        signal: AbortSignal.timeout(25000)
+      });
+      if (hfRes.ok) {
+        const ct = hfRes.headers.get("content-type") || "image/jpeg";
+        const buf = Buffer.from(await hfRes.arrayBuffer());
+        if (buf.length > 500) {
+          const mime = ct.includes("png") ? "image/png" : "image/jpeg";
+          imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
+          status = "success";
+          errorMsg = undefined;
+          usedModel = "hf-flux-1-schnell";
+        }
+      } else {
+        errorMsg = `${errorMsg ? errorMsg + " | " : ""}HuggingFace FLUX HTTP ${hfRes.status}`;
+      }
+    } catch (err) {
+      errorMsg = `${errorMsg ? errorMsg + " | " : ""}HuggingFace ${err instanceof Error ? err.message : "timeout"}`;
+    }
   }
 
   const latencyMs = Math.max(1, Date.now() - started);
@@ -109,7 +143,7 @@ export async function generateFluxImage(
     sub_agent: "image_maker",
     route_key: "image_gen",
     env_executed: "prototype",
-    prototype_model: "flux-1-schnell",
+    prototype_model: usedModel,
     shadow_prod_model: "gemini-images",
     metrics: {
       input_tokens: 0,
@@ -130,7 +164,7 @@ export async function generateFluxImage(
   return {
     generated: Boolean(imageUrl),
     imageUrl,
-    model: "flux-1-schnell",
+    model: usedModel,
     latencyMs,
     usageId,
     error: errorMsg
@@ -241,24 +275,56 @@ export function composeCarouselSlideImage(params: {
       `<rect x="0" y="0" width="1080" height="1080" fill="url(#botScrim)"/>`;
   } else {
     const palettes = [
-      { bg1: "#3D251C", bg2: "#1F1410", orb1: "#C46B43", orb2: "#E6B48F", arch: "rgba(250,247,242,0.12)", accent: "#E68A5C" },
-      { bg1: "#25352E", bg2: "#121C18", orb1: "#6B8F7A", orb2: "#D4AF7A", arch: "rgba(250,247,242,0.12)", accent: "#D4AF7A" },
-      { bg1: "#3A2A35", bg2: "#1C141A", orb1: "#B47A8F", orb2: "#E7C4B3", arch: "rgba(250,247,242,0.12)", accent: "#E4A898" },
-      { bg1: "#222E3C", bg2: "#121922", orb1: "#6C8BA8", orb2: "#D9B99B", arch: "rgba(250,247,242,0.12)", accent: "#D9B99B" }
+      { bg1: "#4A271B", bg2: "#21120D", orb1: "#D17147", orb2: "#F0C39E", stroke: "rgba(250,247,242,0.16)", accent: "#F09B6E" },
+      { bg1: "#1D3B32", bg2: "#0E1D18", orb1: "#5E967E", orb2: "#DEC08B", stroke: "rgba(250,247,242,0.16)", accent: "#DEC08B" },
+      { bg1: "#45293B", bg2: "#1D1019", orb1: "#C97A9B", orb2: "#F2CCB8", stroke: "rgba(250,247,242,0.16)", accent: "#F2B6A0" },
+      { bg1: "#1D2C42", bg2: "#0E1622", orb1: "#648CB8", orb2: "#E5C6A8", stroke: "rgba(250,247,242,0.16)", accent: "#E5C6A8" },
+      { bg1: "#3C3522", bg2: "#1B180F", orb1: "#B69D57", orb2: "#E9DEC0", stroke: "rgba(250,247,242,0.16)", accent: "#E4C674" },
+      { bg1: "#2E2522", bg2: "#14100E", orb1: "#A85E45", orb2: "#D9B8A3", stroke: "rgba(250,247,242,0.16)", accent: "#E68A5C" }
     ];
-    let hash = slideNo * 31;
-    for (let i = 0; i < headline.length; i++) hash = (hash + headline.charCodeAt(i) * (i + 3)) % 997;
+    let hash = 17;
+    const seedStr = `${headline}|${body.slice(0, 24)}`;
+    for (let i = 0; i < seedStr.length; i++) hash = (hash * 31 + seedStr.charCodeAt(i)) % 9973;
     const pal = palettes[(hash + slideNo) % palettes.length];
+    const motif = (hash + slideNo) % 4;
     accentHex = pal.accent;
-    const archX = slideNo % 2 === 0 ? 590 : 120;
+
+    let artLayer = "";
+    if (motif === 0) {
+      // Botanical Archway
+      artLayer =
+        `<circle cx="840" cy="240" r="390" fill="${pal.orb1}" opacity="0.32"/>` +
+        `<path d="M 600 620 L 600 320 A 180 180 0 0 1 960 320 L 960 620 Z" fill="rgba(250,247,242,0.05)" stroke="${pal.stroke}" stroke-width="2.2"/>` +
+        `<circle cx="780" cy="360" r="92" fill="${pal.orb2}" opacity="0.22"/>`;
+    } else if (motif === 1) {
+      // Editorial Gallery Frame & Diagonal Beam
+      artLayer =
+        `<polygon points="0,0 760,0 420,620 0,620" fill="${pal.orb1}" opacity="0.22"/>` +
+        `<rect x="110" y="190" width="860" height="410" rx="20" fill="none" stroke="${pal.stroke}" stroke-width="2"/>` +
+        `<rect x="140" y="220" width="380" height="350" rx="14" fill="rgba(250,247,242,0.06)"/>` +
+        `<circle cx="760" cy="390" r="140" fill="${pal.orb2}" opacity="0.20"/>`;
+    } else if (motif === 2) {
+      // Woven Fabric Lines & Horizon Sun
+      artLayer =
+        `<circle cx="540" cy="370" r="240" fill="${pal.orb1}" opacity="0.30"/>` +
+        `<circle cx="540" cy="370" r="150" fill="${pal.orb2}" opacity="0.22"/>` +
+        `<line x1="72" y1="240" x2="1008" y2="240" stroke="${pal.stroke}" stroke-width="1.5"/>` +
+        `<line x1="72" y1="310" x2="1008" y2="310" stroke="${pal.stroke}" stroke-width="1"/>` +
+        `<line x1="72" y1="430" x2="1008" y2="430" stroke="${pal.stroke}" stroke-width="1"/>` +
+        `<line x1="72" y1="500" x2="1008" y2="500" stroke="${pal.stroke}" stroke-width="1.5"/>`;
+    } else {
+      // Asymmetric Modern Split Pills
+      artLayer =
+        `<rect x="540" y="160" width="440" height="440" rx="220" fill="${pal.orb1}" opacity="0.26"/>` +
+        `<rect x="96" y="210" width="380" height="240" rx="120" fill="none" stroke="${pal.stroke}" stroke-width="2.5"/>` +
+        `<circle cx="286" cy="330" r="76" fill="${pal.orb2}" opacity="0.26"/>`;
+    }
+
     backdropLayer =
       `<rect x="0" y="0" width="1080" height="1080" fill="url(#studioBg)"/>` +
-      `<circle cx="${slideNo % 2 === 0 ? 860 : 220}" cy="240" r="420" fill="${pal.orb1}" opacity="0.34"/>` +
-      `<circle cx="${slideNo % 2 === 0 ? 180 : 880}" cy="520" r="320" fill="${pal.orb2}" opacity="0.22"/>` +
-      `<path d="M ${archX} 620 L ${archX} 340 A 190 190 0 0 1 ${archX + 380} 340 L ${archX + 380} 620 Z" fill="none" stroke="${pal.arch}" stroke-width="2.5"/>` +
-      `<path d="M ${archX + 26} 620 L ${archX + 26} 352 A 164 164 0 0 1 ${archX + 354} 352 L ${archX + 354} 620 Z" fill="rgba(250,247,242,0.04)" stroke="${pal.arch}" stroke-width="1.2"/>` +
+      `${artLayer}` +
       `<line x1="72" y1="154" x2="1008" y2="154" stroke="rgba(250,247,242,0.14)" stroke-width="1"/>` +
-      `<text x="72" y="210" fill="rgba(250,247,242,0.52)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="3.5">EDITORIAL CAROUSEL • SLIDE ${String(slideNo).padStart(2, "0")}</text>` +
+      `<text x="72" y="205" fill="rgba(250,247,242,0.58)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="3.5">EDITORIAL SLIDE ${String(slideNo).padStart(2, "0")} OF ${String(totalSlides).padStart(2, "0")}</text>` +
       `<rect x="0" y="0" width="1080" height="1080" fill="url(#botScrim)"/>`;
 
     // Inject studioBg gradient inside defs below using pal.bg1 / pal.bg2
