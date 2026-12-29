@@ -921,6 +921,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 }).join('') +
               '</div>' +
             '</div>';
+        } else if (sd.brand_payload && sd.brand_payload.mode === 'logo' && Array.isArray(sd.brand_payload.options)) {
+          visualHtml =
+            '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">' +
+              sd.brand_payload.options.map(function (opt) {
+                return (
+                  '<div class="rounded-lg border border-light-outline-variant bg-white overflow-hidden flex flex-col justify-between">' +
+                    '<img src="' + escapeAssistantHtml(opt.svg_url) + '" alt="' + escapeAssistantHtml(opt.concept_name) + '" class="w-full h-44 object-contain p-2 bg-white">' +
+                    '<div class="p-3 border-t border-light-outline-variant flex flex-col gap-1">' +
+                      '<div class="font-mono text-[10px] font-bold text-light-primary">Option ' + opt.option_no + ' • ' + escapeAssistantHtml(opt.style_label) + '</div>' +
+                      '<div class="font-title text-xs text-light-on-surface">' + escapeAssistantHtml(opt.concept_name) + '</div>' +
+                      '<a href="' + escapeAssistantHtml(opt.svg_url) + '" download="logo-option-' + opt.option_no + '.svg" class="mt-1 inline-flex items-center justify-center px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:border-light-primary text-xs font-label">Download Vector SVG</a>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>';
+        } else if (sd.brand_payload && sd.brand_payload.mode === 'brand_kit' && sd.brand_payload.brand_kit) {
+          const bk = sd.brand_payload.brand_kit;
+          visualHtml =
+            '<div class="flex flex-col gap-2.5">' +
+              (bk.board_svg_url ? '<img src="' + escapeAssistantHtml(bk.board_svg_url) + '" alt="Brand Identity Board" class="w-full rounded-lg border border-light-outline-variant bg-white">' : '') +
+              (bk.board_svg_url ? '<a href="' + escapeAssistantHtml(bk.board_svg_url) + '" download="brand-kit.svg" class="self-start px-3 py-1.5 rounded border border-light-outline-variant bg-white hover:border-light-primary text-xs font-label">Download Brand Kit SVG</a>' : '') +
+            '</div>';
         } else if (sd.website_blueprint && Array.isArray(sd.website_blueprint.pages)) {
           const bp = sd.website_blueprint;
           const slug = bp.client_slug || String(bp.business_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'aarav-textiles';

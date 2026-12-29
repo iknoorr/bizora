@@ -1163,22 +1163,61 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     function buildClientStagedHtml(stagedDraft, stagedStatus, stagedApprovalId, convId) {
       if (!stagedDraft) return '';
       const slides = Array.isArray(stagedDraft.carousel_slides) && stagedDraft.carousel_slides.length > 0 ? stagedDraft.carousel_slides : null;
+      const brandPayload = stagedDraft.brand_payload || null;
       const heroImg = slides ? slides[0].image_url : (stagedDraft.media_url || '');
       const cardId = 'cli-staged-' + Math.random().toString(36).slice(2, 9);
       const isDispatched = stagedStatus === 'dispatched';
       const isSuperseded = stagedStatus === 'superseded';
-
-      const thumbsHtml = slides
-        ? `<div class="grid grid-cols-4 gap-1.5 max-w-sm mt-2">${slides.map((sl, idx) =>
-            `<button type="button" onclick="const im=document.getElementById('${cardId}-img');if(im)im.src=this.dataset.src;" data-src="${escapeHtml(sl.image_url)}" class="rounded overflow-hidden border border-light-outline-variant hover:border-light-primary"><img src="${escapeHtml(sl.image_url)}" alt="Slide ${idx + 1}" class="w-full aspect-square object-cover"></button>`
-          ).join('')}</div>`
-        : '';
 
       const actionBtn = isDispatched
         ? `<a href="Approvals.html" class="px-3 py-1.5 rounded bg-success-container text-on-success-container font-label text-label-sm">✓ Sent to Approvals (${escapeHtml(stagedApprovalId || 'Open')}) →</a>`
         : isSuperseded
           ? `<span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">Updated below</span>`
           : `<button type="button" onclick="dispatchClientStagedDraft(this, '${escapeHtml(convId || '')}')" class="px-3.5 py-1.5 rounded bg-light-primary hover:bg-light-primary-container text-white font-label text-label-sm">✓ Send to Approvals</button>`;
+
+      // Brand / Logo 3 Vector SVG Options renderer
+      if (brandPayload && brandPayload.mode === 'logo' && Array.isArray(brandPayload.options)) {
+        const logoGrid = brandPayload.options.map((opt) => `
+          <div class="rounded-lg border border-light-outline-variant bg-white overflow-hidden flex flex-col justify-between">
+            <img src="${escapeHtml(opt.svg_url)}" alt="${escapeHtml(opt.concept_name)}" class="w-full h-40 object-contain p-2 bg-white">
+            <div class="p-2.5 border-t border-light-outline-variant flex flex-col gap-1">
+              <div class="font-mono text-[10px] font-bold text-light-primary">Option ${opt.option_no} • ${escapeHtml(opt.style_label)}</div>
+              <div class="font-title text-xs text-light-on-surface">${escapeHtml(opt.concept_name)}</div>
+              <a href="${escapeHtml(opt.svg_url)}" download="logo-option-${opt.option_no}.svg" class="mt-1 inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:border-light-primary text-light-on-surface font-label text-[11px]">Download SVG</a>
+            </div>
+          </div>
+        `).join('');
+        return `
+          <div class="mt-2 p-3 rounded-lg border border-light-outline-variant bg-light-surface flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]">${isDispatched ? 'Sent to Approvals' : '3 Vector SVG Logos • Held in Chat'}</span>
+              ${actionBtn}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">${logoGrid}</div>
+          </div>
+        `;
+      }
+
+      // Brand Kit Board SVG renderer
+      if (brandPayload && brandPayload.mode === 'brand_kit' && brandPayload.brand_kit) {
+        const bk = brandPayload.brand_kit;
+        return `
+          <div class="mt-2 p-3 rounded-lg border border-light-outline-variant bg-light-surface flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]">${isDispatched ? 'Sent to Approvals' : 'Brand Kit SVG • Held in Chat'}</span>
+              ${actionBtn}
+            </div>
+            ${bk.board_svg_url ? `<img src="${escapeHtml(bk.board_svg_url)}" alt="Brand Kit Board" class="w-full rounded-lg border border-light-outline-variant bg-white">` : ''}
+            ${bk.board_svg_url ? `<a href="${escapeHtml(bk.board_svg_url)}" download="brand-kit.svg" class="self-start px-3 py-1.5 rounded border border-light-outline-variant bg-white hover:border-light-primary text-xs font-label">Download Brand Kit SVG</a>` : ''}
+          </div>
+        `;
+      }
+
+      const thumbsHtml = slides
+        ? `<div class="grid grid-cols-4 gap-1.5 max-w-sm mt-2">${slides.map((sl, idx) =>
+            `<button type="button" onclick="const im=document.getElementById('${cardId}-img');if(im)im.src=this.dataset.src;" data-src="${escapeHtml(sl.image_url)}" class="rounded overflow-hidden border border-light-outline-variant hover:border-light-primary"><img src="${escapeHtml(sl.image_url)}" alt="Slide ${idx + 1}" class="w-full aspect-square object-cover"></button>`
+          ).join('')}</div>`
+        : '';
 
       return `
         <div class="mt-2 p-3 rounded-lg border border-light-outline-variant bg-light-surface flex flex-col gap-2">

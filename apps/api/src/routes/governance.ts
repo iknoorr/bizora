@@ -8,6 +8,7 @@ import { governedInvoke } from "../ai/governor.js";
 import { RateLimitQueuedError, type RouteKey } from "../ai/model-router.js";
 import { searchScopedRag } from "../ai/context-generator.js";
 import { runWebsiteAgentChain } from "../ai/website-chain.js";
+import { runBrandAgentChain } from "../ai/brand-chain.js";
 import {
   channelDisplayName,
   enqueueSocialJob,
@@ -662,6 +663,8 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         | "generate_social"
         | "generate_website"
         | "generate_both"
+        | "generate_logo"
+        | "generate_brand_kit"
         | "refine_staged_draft"
         | "send_staged_to_approvals"
         | "general_chat";
@@ -698,9 +701,11 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           systemPrompt:
             `You are Bizora's strict Intent Router. Classify the user's latest message into ONE intent (be forgiving of spelling typos like "geinerate", "craousel", "weebsite", "buidl", "thrus").\n` +
             `Return ONLY raw JSON (no markdown fences):\n` +
-            `{"intent":"plan_content"|"generate_social"|"generate_website"|"generate_both"|"refine_staged_draft"|"send_staged_to_approvals"|"general_chat","wants_carousels":boolean,"wants_reels":boolean,"days":["mon","tue",...]}\n\n` +
+            `{"intent":"plan_content"|"generate_social"|"generate_website"|"generate_both"|"generate_logo"|"generate_brand_kit"|"refine_staged_draft"|"send_staged_to_approvals"|"general_chat","wants_carousels":boolean,"wants_reels":boolean,"days":["mon","tue",...]}\n\n` +
             `STRICT RULES:\n` +
             `- "plan_content": user asks to plan, ideate, brainstorm, or map out topics/trends/schedule for multiple days or a week (without asking to build/generate the actual slides/drafts yet).\n` +
+            `- "generate_logo": user asks to design, create, generate, or draw a LOGO / logo image / logo options (OR replies "yes" / "yess" / "go ahead" / "generate it" right after discussing a logo!).\n` +
+            `- "generate_brand_kit": user asks to create/generate a Brand Kit, color palette, brand identity board, or brand guidelines (OR confirms right after discussing a brand kit!).\n` +
             `- "generate_social": user asks to generate, create, build, make, design, or draft carousels, posts, or reel scripts — INCLUDING short follow-ups like "generate them", "geinerate them", "make them", "go ahead", "create these so that we can send them for approval" after a content plan!\n` +
             `- "generate_website": user asks to build, design, create, or redesign a website / storefront / landing page (including follow-ups after discussing a website).\n` +
             `- "generate_both": user explicitly asks to build BOTH a website AND social content in the same turn.\n` +
@@ -720,6 +725,8 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
               "generate_social",
               "generate_website",
               "generate_both",
+              "generate_logo",
+              "generate_brand_kit",
               "refine_staged_draft",
               "send_staged_to_approvals",
               "general_chat"
@@ -909,6 +916,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             mediaUrls: Array.isArray(sd.media_urls) ? (sd.media_urls as string[]) : undefined,
             carouselSlides: Array.isArray(sd.carousel_slides) ? (sd.carousel_slides as CarouselSlide[]) : null,
             websiteBlueprint: (sd.website_blueprint as Record<string, unknown> | null) || null,
+            brandPayload: (sd.brand_payload as Record<string, unknown> | null) || null,
             scheduledFor: typeof sd.scheduled_for === "string" ? sd.scheduled_for : undefined,
             roundNo: typeof sd.round_no === "number" ? sd.round_no : undefined,
             createdBy: `chat:${user.sub}`
@@ -976,7 +984,140 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         CAROUSEL_FUZZY.test(recentAllHistory) ||
         /\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest|reel|post|caption)\b/i.test(recentAllHistory);
 
-      const stagedIsSocial = Boolean(existingStagedDraft) && !stagedIsWebsite;
+      const stagedIsBrand =
+        existingStagedDraft?.deliverable_type === "logo" || existingStagedDraft?.deliverable_type === "brand_kit";
+      const stagedIsSocial = Boolean(existingStagedDraft) && !stagedIsWebsite && !stagedIsBrand;
+
+      const hasLogoNoun = /\b(logo|logos|monogram|emblem|brand\s*mark)\b/i.test(message);
+      const hasBrandKitNoun = /\b(brand\s*kit|brand\s*board|brand\s*identity|brand\s*guideline|color\s*palette)\b/i.test(message);
+      const isSimpleYesConfirm = /^\s*(yes+|yep|yeah|ok+|okay|sure|go\s+ahead|do\s+it|generate\s+it)\s*[!.]*$/i.test(message);
+      const historyMentionsLogo = /\b(logo|logos|monogram|emblem)\b/i.test(recentAllHistory);
+      const historyMentionsBrandKit = /\b(brand\s*kit|brand\s*board|brand\s*identity)\b/i.test(recentAllHistory);
+
+      const wantsLogoAction =
+        Boolean(scopedClientId) &&
+        !isPureQuestion &&
+        (llmIntent?.intent === "generate_logo" ||
+          (wantsRefineStagedDraft && existingStagedDraft?.deliverable_type === "logo") ||
+          (hasActionVerb && hasLogoNoun) ||
+          ((isFollowUpTrigger || isSimpleYesConfirm) && historyMentionsLogo && !hasSocialNoun && !hasWebsiteNoun));
+
+      const wantsBrandKitAction =
+        Boolean(scopedClientId) &&
+        !isPureQuestion &&
+        !wantsLogoAction &&
+        (llmIntent?.intent === "generate_brand_kit" ||
+          (wantsRefineStagedDraft && existingStagedDraft?.deliverable_type === "brand_kit") ||
+          (hasActionVerb && hasBrandKitNoun) ||
+          ((isFollowUpTrigger || isSimpleYesConfirm) && historyMentionsBrandKit && !hasSocialNoun && !hasWebsiteNoun));
+
+      // Handle Stage 7.1 Brand / Logo VTracer SVG generation right inside AI Assistant chat (held in chat first!)
+      if ((wantsLogoAction || wantsBrandKitAction) && scopedClientId) {
+        const brandMode = wantsLogoAction ? "logo" : "brand_kit";
+        const brandRes = await runBrandAgentChain(db, {
+          clientId: scopedClientId,
+          mode: brandMode,
+          direction: isSimpleYesConfirm ? recentUserHistory.slice(-260) : message,
+          actorUserId: user.sub,
+          actorRole: user.role,
+          autoDispatch: false
+        });
+
+        if (!brandRes.ok) {
+          return {
+            ok: true,
+            meta: { is_sample_data: responseIsSampleData },
+            session_id: chatSessionId,
+            client_id: scopedClientId,
+            matchedEntity: matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId,
+            reply: brandRes.error,
+            executionMode: "prototype_stub"
+          };
+        }
+
+        const bizNameBrand = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
+        const stagedBrandDraft: Record<string, unknown> =
+          brandRes.mode === "logo"
+            ? {
+                client_id: scopedClientId,
+                deliverable_type: "logo",
+                platform: "Brand Identity",
+                format: "Logo (3 Vector SVG Options)",
+                title: brandRes.title,
+                content: brandRes.summary,
+                media_url: brandRes.options[0]?.svg_url || null,
+                media_urls: brandRes.options.map((o) => o.svg_url),
+                round_no: brandRes.round_no,
+                brand_payload: brandRes.brand_payload
+              }
+            : {
+                client_id: scopedClientId,
+                deliverable_type: "brand_kit",
+                platform: "Brand Identity",
+                format: "Brand Kit (Palette, Fonts & Voice)",
+                title: brandRes.title,
+                content: brandRes.summary,
+                media_url: brandRes.brand_kit.board_svg_url,
+                media_urls: [brandRes.brand_kit.board_svg_url],
+                round_no: brandRes.round_no,
+                brand_payload: brandRes.brand_payload
+              };
+
+        const replyText =
+          brandRes.mode === "logo"
+            ? `I've generated **3 scalable Vector SVG logo concepts** for **${bizNameBrand}** (Round ${brandRes.round_no}/${brandRes.max_rounds} • VTracer SVG Engine — held in chat first):\n\n` +
+              brandRes.options.map((o) => `- **Option ${o.option_no} — ${o.concept_name} (${o.style_label}):** ${o.rationale}`).join("\n") +
+              `\n\n**Next Step:** Inspect and download any vector SVG right below — ask for any color/style tweaks here, or click **Send to Approvals** when ready!`
+            : `I've created a complete **Brand Identity Kit & Style Board** for **${bizNameBrand}** (Round ${brandRes.round_no}/${brandRes.max_rounds} — held in chat first):\n\n` +
+              `- **Tagline:** "${brandRes.brand_kit.tagline}"\n` +
+              `- **Color Palette:** ${brandRes.brand_kit.swatches.map((s) => `${s.name} (${s.hex})`).join(" • ")}\n` +
+              `- **Typography:** ${brandRes.brand_kit.typography.heading_font} + ${brandRes.brand_kit.typography.body_font}\n\n` +
+              `**Next Step:** Review the Brand Board below, ask for tweaks here, or click **Send to Approvals** when ready!`;
+
+        await db.collection(COLLECTIONS.agentMessages).updateMany(
+          { session_id: chatSessionId, staged_draft_status: "staging" },
+          { $set: { staged_draft_status: "superseded" }, $unset: { staged_draft: "", staged_drafts: "" } }
+        );
+
+        const msgRepo = TenantRepository.forClient(db, scopedClientId);
+        await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
+          agent_name: brandMode === "logo" ? "logo_and_identity" : "brand_kit",
+          role: "user",
+          content: message,
+          expires_at: null
+        });
+        const insertedAsst = await msgRepo.insertOne(COLLECTIONS.agentMessages, {
+          session_id: chatSessionId,
+          user_id: user.sub,
+          user_role: user.role,
+          agent_name: brandMode === "logo" ? "logo_and_identity" : "brand_kit",
+          role: "assistant",
+          content: replyText,
+          staged_draft: stagedBrandDraft,
+          staged_drafts: [stagedBrandDraft],
+          staged_draft_status: "staging",
+          staged_approval_id: null,
+          expires_at: null
+        });
+
+        return {
+          ok: true,
+          meta: { is_sample_data: responseIsSampleData },
+          session_id: chatSessionId,
+          message_id: String(insertedAsst.insertedId),
+          client_id: scopedClientId,
+          matchedEntity: bizNameBrand,
+          reply: replyText,
+          stagedDraft: stagedBrandDraft,
+          stagedDrafts: [stagedBrandDraft],
+          stagedDraftStatus: "staging",
+          executionMode: brandRes.execution_mode,
+          approvalId: null
+        };
+      }
 
       const wantsWebsiteAction =
         Boolean(scopedClientId) &&
@@ -1637,6 +1778,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           mediaUrls: Array.isArray(sd.media_urls) ? (sd.media_urls as string[]) : undefined,
           carouselSlides: Array.isArray(sd.carousel_slides) ? (sd.carousel_slides as CarouselSlide[]) : null,
           websiteBlueprint: (sd.website_blueprint as Record<string, unknown> | null) || null,
+          brandPayload: (sd.brand_payload as Record<string, unknown> | null) || null,
           scheduledFor: typeof sd.scheduled_for === "string" ? sd.scheduled_for : undefined,
           roundNo: typeof sd.round_no === "number" ? sd.round_no : undefined,
           createdBy: `chat:${user.sub}`
