@@ -224,6 +224,18 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
       const shopOrders = orders.filter((o) => o.channel === "shop");
       const onlineOrders = orders.filter((o) => o.channel !== "shop");
       const lostOrders = orders.filter((o) => o.status === "lost_in_transit");
+      const deliveredOrdersCount = orders.filter(
+        (o) =>
+          (o.status === "delivered" ||
+            o.status === "completed" ||
+            o.status === "exchanged" ||
+            (o.channel === "shop" && o.is_sale_recognized !== false)) &&
+          o.status !== "lost_in_transit" &&
+          o.status !== "returned" &&
+          o.status !== "returned_damaged" &&
+          o.status !== "cancelled" &&
+          o.status !== "cod_undelivered"
+      ).length;
       const recognizedShop = recognized.filter((o) => o.channel === "shop");
       const recognizedOnline = recognized.filter((o) => o.channel !== "shop");
 
@@ -330,6 +342,7 @@ export async function registerBillingRoutes(app: FastifyInstance): Promise<void>
           shopOrdersCount: shopOrders.length,
           onlineOrdersCount: onlineOrders.length,
           recognizedOrders: recognized.length,
+          deliveredOrdersCount,
           lostParcelsCount: lostOrders.length,
           returnsCount: returns.length,
           returnsSellableCount,

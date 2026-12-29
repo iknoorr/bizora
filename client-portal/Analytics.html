@@ -367,7 +367,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
             <div>
               <h3 class="font-headline text-headline-md text-light-on-surface">Orders Analysis</h3>
-              <p class="font-body text-body-sm text-light-on-surface-variant">Live breakdown of shop counter bills, online orders, and returns</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Live breakdown of shop counter bills, online orders, and delivery outcomes</p>
+            </div>
+
+            <!-- Subtle Order Outcomes Strip: Successfully Delivered · Returns · Orders Lost -->
+            <div id="order-outcomes-strip" class="grid grid-cols-3 gap-gutter-sm">
+              <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Successfully Delivered</span>
+                <span id="ord-delivered-num" class="font-headline text-title-lg text-on-success-container tabular-nums">0</span>
+                <span class="font-body text-[11px] text-light-on-surface-variant block mt-0.5">Completed sales</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Number of Returns</span>
+                <span id="ord-returns-num" class="font-headline text-title-lg text-light-primary tabular-nums">0</span>
+                <span id="ord-returns-sub" class="font-body text-[11px] text-light-on-surface-variant block mt-0.5">0 sellable · 0 damaged</span>
+              </div>
+              <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block">Orders Lost</span>
+                <span id="ord-lost-num" class="font-headline text-title-lg text-on-warning-container tabular-nums">0</span>
+                <span class="font-body text-[11px] text-light-on-surface-variant block mt-0.5">Excluded from sales</span>
+              </div>
             </div>
 
             <div id="orders-breakdown-container" class="flex flex-col gap-gutter-md">
@@ -1147,6 +1166,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         { label: 'Returns (Sellable & Damaged)', count: returnsCount, pct: totalOrders ? Math.round((returnsCount / denom) * 100) : 0, color: 'bg-light-outline-variant' },
         { label: 'Lost-in-Transit (Not Counted as Sale)', count: lostCount, pct: totalOrders ? Math.round((lostCount / denom) * 100) : 0, color: 'bg-light-primary' }
       ];
+      // Subtle Order Outcomes Strip (Successfully Delivered, Number of Returns, Orders Lost)
+      const ordDelEl = document.getElementById('ord-delivered-num');
+      const ordRetEl = document.getElementById('ord-returns-num');
+      const ordRetSub = document.getElementById('ord-returns-sub');
+      const ordLostEl = document.getElementById('ord-lost-num');
+      if (ordDelEl) ordDelEl.textContent = String(k.deliveredOrdersCount ?? k.recognizedOrders ?? 0);
+      if (ordRetEl) ordRetEl.textContent = String(k.returnsCount ?? 0);
+      if (ordRetSub) ordRetSub.textContent = `${k.returnsSellableCount ?? 0} sellable · ${k.returnsDamagedCount ?? 0} damaged`;
+      if (ordLostEl) ordLostEl.textContent = String(k.lostParcelsCount ?? 0);
+
       const ordContainer = document.getElementById('orders-breakdown-container');
       if (ordContainer) {
         ordContainer.innerHTML = `
