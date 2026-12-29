@@ -271,3 +271,37 @@ export function composeCarouselSlideImage(params: {
 
   return `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
 }
+
+/**
+ * Persists a generated FLUX.1 image or composed carousel slide in `brand_assets` and returns
+ * a lightweight 28-byte `/api/media/ast_...` URL so MongoDB chat/draft documents and Vercel
+ * API payloads never hit BSON 16MB or HTTP 4.5MB limits.
+ */
+export async function saveMediaAsset(
+  db: Db,
+  params: {
+    clientId: string;
+    dataUrl: string;
+    kind: "carousel_slide" | "social_creative" | "website_hero" | "reel_cover";
+  }
+): Promise<string> {
+  if (!params.dataUrl || !params.dataUrl.startsWith("data:image/")) {
+    return params.dataUrl;
+  }
+  const assetId = `ast_${crypto.randomBytes(6).toString("hex")}`;
+  const isSvg = params.dataUrl.startsWith("data:image/svg+xml");
+  const isPng = params.dataUrl.startsWith("data:image/png");
+  const mimeType = isSvg ? "image/svg+xml" : isPng ? "image/png" : "image/jpeg";
+
+  await db.collection(COLLECTIONS.brandAssets).insertOne({
+    _id: assetId as never,
+    client_id: params.clientId,
+    asset_type: params.kind,
+    mime_type: mimeType,
+    data_url: params.dataUrl,
+    is_primary: false,
+    created_at: new Date()
+  });
+
+  return `/api/media/${assetId}`;
+}

@@ -5,7 +5,7 @@ import { governedInvoke } from "./governor.js";
 import { searchScopedRag } from "./context-generator.js";
 import { createDraftAndApproval } from "../services/approval-engine.js";
 import type { RouteKey } from "./model-router.js";
-import { generateFluxImage } from "./image-maker.js";
+import { generateFluxImage, saveMediaAsset } from "./image-maker.js";
 
 export type WebsiteChainMode = "full_website" | "website_update";
 
@@ -817,7 +817,11 @@ Return ONLY valid JSON with this exact shape:
       prompt: bespokeHeroPrompt
     });
     if (heroFlux.generated && heroFlux.imageUrl) {
-      heroImageUrl = heroFlux.imageUrl;
+      heroImageUrl = await saveMediaAsset(db, {
+        clientId,
+        dataUrl: heroFlux.imageUrl,
+        kind: "website_hero"
+      });
     }
   }
 

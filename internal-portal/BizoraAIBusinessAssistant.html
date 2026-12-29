@@ -874,8 +874,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       function buildStagedDraftCardHtml(msg, msgIdx) {
-        const sd = msg.stagedDraft;
-        if (!sd) return '';
+        const list = Array.isArray(msg.stagedDrafts) && msg.stagedDrafts.length > 0
+          ? msg.stagedDrafts
+          : (msg.stagedDraft ? [msg.stagedDraft] : []);
+        if (list.length === 0) return '';
+        const itemIdx = Math.min(Math.max(0, Number(msg._draftIdx || 0)), list.length - 1);
+        const sd = list[itemIdx] || list[0];
         const slides = Array.isArray(sd.carousel_slides) && sd.carousel_slides.length > 0 ? sd.carousel_slides : null;
         const slideIdx = Math.min(Math.max(0, Number(msg._slideIdx || 0)), slides ? slides.length - 1 : 0);
         const curSlide = slides ? slides[slideIdx] : null;
@@ -883,6 +887,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const status = msg.stagedDraftStatus || 'staging';
         const isDispatched = status === 'dispatched';
         const isSuperseded = status === 'superseded';
+
+        const multiTabsHtml = list.length > 1
+          ? '<div class="flex flex-wrap items-center gap-1.5 pb-2 border-b border-light-outline-variant">' +
+              list.map(function (it, idx) {
+                const lbl = it.tab_label || (it.format + ' #' + (idx + 1));
+                return '<button type="button" data-chat-draft-set="' + msgIdx + ':' + idx + '" class="px-2.5 py-1 rounded-full font-label text-xs transition-colors ' +
+                  (idx === itemIdx ? 'bg-light-primary text-white' : 'bg-white border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface') + '">' +
+                  escapeAssistantHtml(lbl) +
+                '</button>';
+              }).join('') +
+            '</div>'
+          : '';
 
         let visualHtml = '';
         if (slides && curSlide) {
@@ -930,19 +946,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 '<iframe src="' + livePreviewUrl + '" title="Interactive Website Preview" class="w-full h-[460px] border-0 bg-white"></iframe>' +
               '</div>' +
             '</div>';
-        } else if (heroImg) {
+        } else if (heroImg || sd.content) {
           visualHtml =
-            '<div class="rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low max-w-md">' +
-              '<img src="' + escapeAssistantHtml(heroImg) + '" alt="' + escapeAssistantHtml(sd.title || 'Draft') + '" class="w-full max-h-72 object-cover">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">' +
+              (heroImg ? '<div class="sm:col-span-4 rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low"><img src="' + escapeAssistantHtml(heroImg) + '" alt="' + escapeAssistantHtml(sd.title || 'Draft') + '" class="w-full aspect-square object-cover"></div>' : '') +
+              '<div class="' + (heroImg ? 'sm:col-span-8' : 'sm:col-span-12') + ' p-3.5 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-1.5">' +
+                '<div class="font-title text-title-md text-light-on-surface border-b border-light-outline-variant pb-1.5">' + escapeAssistantHtml(sd.title || '') + '</div>' +
+                '<div class="max-h-72 overflow-y-auto pr-1">' + renderAssistantMarkdown(sd.content || '') + '</div>' +
+              '</div>' +
             '</div>';
         }
 
+        const sendLabel = list.length > 1 ? ('Send All (' + list.length + ') to Approvals') : 'Send to Approvals';
         const actionHtml = isDispatched
           ? '<a href="InternalApprovals.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-success-container text-on-success-container font-label text-label-sm">✓ Sent to Approvals (' + escapeAssistantHtml(msg.stagedApprovalId || 'Open') + ') →</a>'
           : isSuperseded
             ? '<span class="px-2.5 py-1 rounded bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">Updated in newer version below</span>'
             : '<button type="button" data-dispatch-staged="' + msgIdx + '" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary hover:bg-light-primary-container text-white font-label text-label-sm transition-colors">' +
-                '<span class="material-symbols-outlined text-sm">send</span><span>Send to Approvals</span>' +
+                '<span class="material-symbols-outlined text-sm">send</span><span>' + sendLabel + '</span>' +
               '</button>';
 
         const pillHtml = isDispatched
@@ -960,6 +981,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               '</div>' +
               actionHtml +
             '</div>' +
+            multiTabsHtml +
             visualHtml +
           '</div>'
         );
@@ -992,11 +1014,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       chatMessagesEl.addEventListener('click', async function (e) {
+        const draftTabBtn = e.target.closest('[data-chat-draft-set]');
+        if (draftTabBtn) {
+          const parts = draftTabBtn.getAttribute('data-chat-draft-set').split(':');
+          const m = (conversationsByClient[activeClientId] || [])[Number(parts[0])];
+          if (m) {
+            m._draftIdx = Number(parts[1]) || 0;
+            m._slideIdx = 0;
+            renderMessages();
+          }
+          return;
+        }
         const prevBtn = e.target.closest('[data-chat-slide-prev]');
         if (prevBtn) {
           const idx = Number(prevBtn.getAttribute('data-chat-slide-prev'));
           const m = (conversationsByClient[activeClientId] || [])[idx];
-          const len = m?.stagedDraft?.carousel_slides?.length || 0;
+          const activeList = Array.isArray(m?.stagedDrafts) && m.stagedDrafts.length ? m.stagedDrafts : (m?.stagedDraft ? [m.stagedDraft] : []);
+          const curDraft = activeList[Number(m?._draftIdx || 0)] || activeList[0];
+          const len = curDraft?.carousel_slides?.length || 0;
           if (m && len > 1) {
             m._slideIdx = ((Number(m._slideIdx || 0) - 1) + len) % len;
             renderMessages();
@@ -1007,7 +1042,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (nextBtn) {
           const idx = Number(nextBtn.getAttribute('data-chat-slide-next'));
           const m = (conversationsByClient[activeClientId] || [])[idx];
-          const len = m?.stagedDraft?.carousel_slides?.length || 0;
+          const activeList = Array.isArray(m?.stagedDrafts) && m.stagedDrafts.length ? m.stagedDrafts : (m?.stagedDraft ? [m.stagedDraft] : []);
+          const curDraft = activeList[Number(m?._draftIdx || 0)] || activeList[0];
+          const len = curDraft?.carousel_slides?.length || 0;
           if (m && len > 1) {
             m._slideIdx = (Number(m._slideIdx || 0) + 1) % len;
             renderMessages();
@@ -1171,8 +1208,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 rawText: m.content,
                 html: renderAssistantMarkdown(m.content),
                 stagedDraft: m.staged_draft || null,
+                stagedDrafts: Array.isArray(m.staged_drafts) ? m.staged_drafts : null,
                 stagedDraftStatus: m.staged_draft_status || null,
                 stagedApprovalId: m.staged_approval_id || null,
+                _draftIdx: 0,
                 _slideIdx: 0
               };
             });
@@ -1270,16 +1309,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             pendingMsg.id = data.message_id || null;
             pendingMsg.rawText = String(data.reply || '');
             pendingMsg.html = renderAssistantMarkdown(data.reply);
-            if (data.stagedDraft) {
+            if (data.stagedDraft || (Array.isArray(data.stagedDrafts) && data.stagedDrafts.length)) {
               // Mark any earlier staging cards in this open chat as superseded
               convo.forEach(function (prev) {
                 if (prev !== pendingMsg && prev.stagedDraftStatus === 'staging') {
                   prev.stagedDraftStatus = 'superseded';
                 }
               });
-              pendingMsg.stagedDraft = data.stagedDraft;
+              pendingMsg.stagedDraft = data.stagedDraft || data.stagedDrafts[0];
+              pendingMsg.stagedDrafts = Array.isArray(data.stagedDrafts) ? data.stagedDrafts : [data.stagedDraft];
               pendingMsg.stagedDraftStatus = data.stagedDraftStatus || 'staging';
               pendingMsg.stagedApprovalId = data.approvalId || null;
+              pendingMsg._draftIdx = 0;
               pendingMsg._slideIdx = 0;
             }
             if (data.dispatchedMessageId && data.approvalId) {

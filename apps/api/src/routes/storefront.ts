@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { COLLECTIONS } from "@bizora/shared";
 import { getDb } from "../db/index.js";
 import { requireAuth, type SessionUser } from "../middleware/auth.js";
 import {
@@ -48,6 +49,29 @@ function resolveClientScope(user: SessionUser, requested?: string): string | nul
 }
 
 export async function registerStorefrontRoutes(app: FastifyInstance): Promise<void> {
+  // 0. Public Media Asset Server (/api/media/:assetId) — serves FLUX.1 JPEGs & composed Carousel SVGs cleanly & fast
+  app.get("/api/media/:assetId", async (req, reply) => {
+    const db = getDb();
+    if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+    const { assetId } = req.params as { assetId: string };
+    const doc = await db.collection(COLLECTIONS.brandAssets).findOne({ _id: assetId.trim() as never });
+    if (!doc || typeof doc.data_url !== "string") {
+      return reply.status(404).send({ ok: false, error: "Media asset not found" });
+    }
+    const raw = doc.data_url;
+    reply.header("Cache-Control", "public, max-age=31536000, immutable");
+    if (raw.startsWith("data:image/svg+xml;charset=utf-8,")) {
+      const svgBody = decodeURIComponent(raw.slice("data:image/svg+xml;charset=utf-8,".length));
+      return reply.type("image/svg+xml; charset=utf-8").send(svgBody);
+    }
+    const b64Match = raw.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+    if (b64Match) {
+      const buf = Buffer.from(b64Match[2], "base64");
+      return reply.type(b64Match[1]).send(buf);
+    }
+    return reply.status(415).send({ ok: false, error: "Unsupported media format" });
+  });
+
   // 1. Public Storefront data for Screen #19 (/store/:slug?draft=drf_... or ?chat_msg=...)
   app.get("/api/store/:slug", async (req, reply) => {
     const db = getDb();

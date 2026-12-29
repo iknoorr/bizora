@@ -1275,7 +1275,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                           '<div class="relative">' +
                             '<img src="' + esc(mediaUrl) + '" alt="' + esc(currentTitle) + '" class="w-full max-h-72 object-cover">' +
                             '<span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-light-inverse-surface/85 text-white font-mono text-[11px]">' +
-                              (mediaUrl.startsWith('data:image/') ? '✨ Cloudflare FLUX.1 Creative' : '📷 Original Product Photo') +
+                              ((mediaUrl.startsWith('data:image/') || mediaUrl.startsWith('/api/media/')) ? '✨ Cloudflare FLUX.1 Creative' : '📷 Original Product Photo') +
                             '</span>' +
                           '</div>' +
                         '</div>'

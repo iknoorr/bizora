@@ -52,7 +52,7 @@ const AiChatSchema = z.object({
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string().max(4000)
+        content: z.string().max(16000)
       })
     )
     .max(12)
@@ -890,6 +890,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           let webApprovalId: unknown = null;
           let socialApprovalId: unknown = null;
           let latestStagedDraft: Record<string, unknown> | null = null;
+          const stagedDraftsList: Array<Record<string, unknown>> = [];
           const shouldAutoDispatchNow = explicitlyWantsSendToApproval;
           const bizNameFallback = matchedClientDoc ? String(matchedClientDoc.display_name) : scopedClientId;
 
@@ -956,82 +957,293 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             const combinedForPlatform = `${message} ${existingStagedDraft?.platform || ""} ${existingStagedDraft?.format || ""} ${recentUserHistory}`;
             const platformMatch = combinedForPlatform.match(/\b(instagram|facebook|whatsapp|youtube|linkedin|pinterest)\b/i);
             const platform: SocialChannel = normalizeSocialChannel(platformMatch?.[1] || "instagram") || "instagram";
-            const isCarousel =
-              CAROUSEL_FUZZY.test(combinedForPlatform) ||
-              Boolean(existingStagedDraft && Array.isArray(existingStagedDraft.carousel_slides));
 
-            const enq = await enqueueSocialJob(db, {
-              clientId: scopedClientId,
-              origin: user.role === "founder" ? "founder" : user.role === "handler" ? "handler" : "client",
-              requestedBy: user.sub,
-              platform,
-              format: isCarousel ? `${channelDisplayName(platform)} Carousel` : undefined,
-              topic: effectiveTopic,
-              notes: revisionNotes,
-              autoDispatch: shouldAutoDispatchNow
-            });
+            // Extract ALL planned Carousels & Reels from the previous assistant message (handles ANY Markdown format:
+            // headings, bullets, tables, multi-line "Format: Reel / Carousel" blocks, or date headers!)
+            let lastAssistantMsg = [...chatHistory].reverse().find((h) => h.role === "assistant")?.content || "";
+            if (!lastAssistantMsg) {
+              const dbLastAsst = await db
+                .collection(COLLECTIONS.agentMessages)
+                .findOne({ session_id: chatSessionId, role: "assistant" }, { sort: { _id: -1 } });
+              if (dbLastAsst?.content) lastAssistantMsg = String(dbLastAsst.content);
+            }
+            const wantsReelsInMsg = /\breels?\b|\bscripts?\b/i.test(message);
+            const wantsCarouselsInMsg = CAROUSEL_FUZZY.test(message) || /\bslides?\b/i.test(message);
+            const requestedDayTokens = (
+              message.match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|thrus|fri|sat|sun)\b/gi) || []
+            ).map((d) => d.slice(0, 3).toLowerCase());
 
-            if (!enq.ok) {
-              sections.push(`Social Agents: ${enq.error}`);
-            } else {
-              const socRes = await processNextQueuedSocialJob(db, {
-                clientId: scopedClientId,
-                jobId: String(enq.job._id)
-              });
-              if (!socRes.ok || !("draft" in socRes)) {
-                sections.push(`Social Agents: ${!socRes.ok ? socRes.error : "Social post job queued."}`);
-              } else {
-                if (socRes.executionMode === "gemini_live") anyLiveGemini = true;
-                socialApprovalId = (socRes.approval as Record<string, unknown> | null)?._id || null;
-                const draftObj = (socRes.draft as Record<string, unknown> | null) || {};
-                const captionText = String(draftObj.content || "");
-                const slidesArr = Array.isArray(draftObj.carousel_slides)
-                  ? (draftObj.carousel_slides as Array<{ slide_no: number; headline: string; body: string; image_url: string }>)
-                  : [];
+            interface PlannedSocialTask {
+              label: string;
+              kind: "carousel" | "reel" | "post";
+              topic: string;
+              notes: string;
+              sku?: string;
+            }
 
-                if (!shouldAutoDispatchNow) {
-                  latestStagedDraft = {
-                    client_id: scopedClientId,
-                    deliverable_type: "social_post",
-                    platform: String(draftObj.platform || channelDisplayName(platform)),
-                    format: String(draftObj.format || (isCarousel ? `${channelDisplayName(platform)} Carousel (4 Slides)` : `${channelDisplayName(platform)} Post`)),
-                    title: String(draftObj.title || effectiveTopic),
-                    content: captionText,
-                    media_url: String(draftObj.media_url || (Array.isArray(draftObj.media_urls) ? draftObj.media_urls[0] : "") || ""),
-                    media_urls: Array.isArray(draftObj.media_urls) ? draftObj.media_urls : (draftObj.media_url ? [draftObj.media_url] : []),
-                    carousel_slides: slidesArr.length > 0 ? slidesArr : null,
-                    scheduled_for: draftObj.scheduled_for || null
-                  };
+            let extractedTasks: PlannedSocialTask[] = [];
+            if (lastAssistantMsg && !wantsRefineStagedDraft) {
+              // 1. Block-aware parser: splits on any Day/Item header and inspects BOTH header + next 5 lines for Carousel vs Reel!
+              const rawLines = lastAssistantMsg.split(/\r?\n/);
+              const dayHeaderRe = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Day\s*\d+|Carousel\s*\d+|Reel\s*\d+)\b(.*)$/i;
+
+              for (let i = 0; i < rawLines.length; i++) {
+                const cleanLine = rawLines[i].replace(/\*+/g, "").replace(/^[#*\-•\d.)\s]+/, "").trim();
+                const m = cleanLine.match(dayHeaderRe);
+                if (!m) continue;
+                const dayWord = m[1].trim();
+                const restOfHead = m[2].replace(/^[\s,:—–\-()0-9A-Za-z]+?(?=[:—–-])/, (s) => s).trim();
+
+                const detailParts: string[] = [];
+                for (let j = i + 1; j < Math.min(rawLines.length, i + 7); j++) {
+                  const sub = rawLines[j].replace(/\*+/g, "").replace(/^[#*\-•\s]+/, "").trim();
+                  if (!sub) continue;
+                  if (dayHeaderRe.test(sub)) break;
+                  detailParts.push(sub);
                 }
+                const combinedBlock = `${cleanLine} ${detailParts.join(" | ")}`;
+                const isItemCarousel = CAROUSEL_FUZZY.test(combinedBlock) || /\bslides?\b/i.test(combinedBlock);
+                const isItemReel = !isItemCarousel && /\breels?\b|\bvideo\b|\bscript\b/i.test(combinedBlock);
+                if (!isItemCarousel && !isItemReel && !/\bpost\b/i.test(combinedBlock)) continue;
 
-                const headerStatus = shouldAutoDispatchNow
-                  ? `Sent to Approvals — Approval ID: ${String(socialApprovalId || "")}`
-                  : `Draft Preview in Chat — NOT sent to Approvals yet`;
-                const slidesMarkdown =
-                  slidesArr.length > 1
-                    ? `\n\n**${slidesArr.length} Designed Carousel Slides (Text Overlaid Directly on FLUX.1 Visuals):**\n` +
-                      slidesArr.map((s) => `- **Slide ${s.slide_no} — ${s.headline}:** ${s.body}`).join("\n") +
-                      "\n\n**Ready-to-Post Caption & Hashtags:**\n"
-                    : "\n\n";
-                sections.push(
-                  `${wantsWebsiteAction ? "2) " : ""}${channelDisplayName(platform)} ${isCarousel ? `Carousel (${slidesArr.length || 4} Slides)` : "Post"} for ${bizNameFallback} (${headerStatus}):` +
-                    `${slidesMarkdown}${captionText}`
-                );
+                const skuMatch = combinedBlock.match(/\b([A-Z]{2,4}-[A-Z]{2,5}-\d{2,4})\b/);
+                // Extract meaningful topic from header after ':' or '—' or from Topic/Focus line
+                const afterSep = cleanLine.match(/[:—–-]\s*(.+)$/)?.[1] || "";
+                const topicLine = detailParts.find((p) => /^(topic|focus|theme|title)\s*:/i.test(p))?.replace(/^[^:]+:\s*/i, "") || "";
+                const cleanTitle = (afterSep || topicLine || restOfHead || dayWord)
+                  .replace(/\((?:reel|carousel|post|static)[^)]*\)/gi, "")
+                  .replace(/^[\s,:—–-]+/, "")
+                  .trim()
+                  .slice(0, 90);
+
+                extractedTasks.push({
+                  label: `${dayWord} (${isItemCarousel ? "Carousel" : isItemReel ? "Reel Script" : "Post"})`,
+                  kind: isItemCarousel ? "carousel" : isItemReel ? "reel" : "post",
+                  topic: cleanTitle && cleanTitle.toLowerCase() !== dayWord.toLowerCase() ? `${dayWord} — ${cleanTitle}` : `${dayWord} — ${bizNameFallback} Spotlight`,
+                  notes: detailParts.join(" | ").slice(0, 500),
+                  sku: skuMatch?.[1]
+                });
+              }
+
+              // 2. If user asked for multiple items (or both carousels + reels) and regex extracted < 2, use fast Gemini JSON extractor!
+              if (extractedTasks.length < 2 && lastAssistantMsg.length > 180) {
+                const extCall = await governedInvoke(db, {
+                  clientId: scopedClientId,
+                  agentName: "content_planner",
+                  subAgent: "plan_extractor",
+                  routeKey: "fast_check",
+                  dbDocsRead: 1,
+                  systemPrompt:
+                    `Extract every planned social media item from the content plan below as raw JSON array (no markdown fences): ` +
+                    `[{"label":"Monday (Reel Script)","kind":"reel"|"carousel"|"post","topic":"exact topic title","notes":"brief focus/hook","sku":"optional SKU or empty"}]`,
+                  prompt: `Content Plan:\n${lastAssistantMsg.slice(0, 3500)}\n\nUser instruction: ${message}\nReturn JSON array:`,
+                  groundedFallbackText: "[]"
+                });
+                try {
+                  const arrMatch = extCall.result.text.match(/\[[\s\S]*\]/);
+                  if (arrMatch) {
+                    const parsedArr = JSON.parse(arrMatch[0]) as Array<Record<string, unknown>>;
+                    if (Array.isArray(parsedArr) && parsedArr.length > 0) {
+                      extractedTasks = parsedArr
+                        .filter((x) => x && typeof x.topic === "string" && x.topic.trim())
+                        .map((x) => {
+                          const k = String(x.kind || "").toLowerCase();
+                          const kind: "carousel" | "reel" | "post" = k.includes("carousel") ? "carousel" : k.includes("reel") ? "reel" : "post";
+                          return {
+                            label: String(x.label || (kind === "carousel" ? "Carousel" : kind === "reel" ? "Reel Script" : "Post")).slice(0, 40),
+                            kind,
+                            topic: String(x.topic).trim().slice(0, 120),
+                            notes: String(x.notes || "").slice(0, 500),
+                            sku: typeof x.sku === "string" && x.sku.trim() ? x.sku.trim() : undefined
+                          };
+                        });
+                    }
+                  }
+                } catch {
+                  // keep regex extractedTasks
+                }
               }
             }
+
+            // Filter extracted plan items by what the user specifically asked for
+            let tasksToRun: PlannedSocialTask[] = extractedTasks.filter((t) => {
+              if (requestedDayTokens.length > 0) {
+                const dayMatch = requestedDayTokens.some((d) => t.label.toLowerCase().startsWith(d) || t.topic.toLowerCase().includes(d));
+                if (!dayMatch) return false;
+              }
+              if (wantsCarouselsInMsg && !wantsReelsInMsg) return t.kind === "carousel";
+              if (wantsReelsInMsg && !wantsCarouselsInMsg) return t.kind === "reel";
+              if (wantsCarouselsInMsg && wantsReelsInMsg) return t.kind === "carousel" || t.kind === "reel";
+              return true;
+            });
+
+            // Cap batch cleanly (up to 2 visual carousels + up to 3 reel scripts) so latency stays fast (<15s) & balanced!
+            if (tasksToRun.length > 0) {
+              let carousels = tasksToRun.filter((t) => t.kind === "carousel");
+              const reels = tasksToRun.filter((t) => t.kind === "reel");
+              const posts = extractedTasks.filter((t) => t.kind === "post");
+
+              // If user explicitly asked for carousels too, promote planned non-reel Post items into Carousels!
+              if (wantsCarouselsInMsg && carousels.length === 0) {
+                if (posts.length > 0) {
+                  carousels = posts.slice(0, 2).map((p) => ({
+                    ...p,
+                    kind: "carousel" as const,
+                    label: p.label.replace(/\(Post\)/i, "(Carousel)")
+                  }));
+                } else {
+                  carousels = [
+                    {
+                      label: "Featured Carousel",
+                      kind: "carousel" as const,
+                      topic: `${bizNameFallback} Signature Collection Spotlight`,
+                      notes: "4-slide visual showcase aligned with this week's content plan"
+                    }
+                  ];
+                }
+              }
+
+              tasksToRun = [...carousels.slice(0, 2), ...reels.slice(0, 3)];
+              if (tasksToRun.length === 0) {
+                tasksToRun = posts.slice(0, 3);
+              }
+            } else if (wantsCarouselsInMsg && wantsReelsInMsg) {
+              // Even without a prior plan, if user asks for BOTH a carousel and a reel script, build BOTH!
+              tasksToRun = [
+                {
+                  label: "Instagram Carousel",
+                  kind: "carousel",
+                  topic: `${bizNameFallback} Signature Collection Spotlight`,
+                  notes: effectiveTopic
+                },
+                {
+                  label: "Instagram Reel Script",
+                  kind: "reel",
+                  topic: `${bizNameFallback} Behind-the-Craft Styling Reel`,
+                  notes: effectiveTopic
+                }
+              ];
+            } else {
+              const isCarousel =
+                wantsCarouselsInMsg ||
+                Boolean(existingStagedDraft && Array.isArray(existingStagedDraft.carousel_slides));
+              const isReel = !isCarousel && wantsReelsInMsg;
+              tasksToRun = [
+                {
+                  label: isCarousel ? "Carousel" : isReel ? "Reel Script" : "Post",
+                  kind: isCarousel ? "carousel" : isReel ? "reel" : "post",
+                  topic: effectiveTopic,
+                  notes: revisionNotes || ""
+                }
+              ];
+            }
+
+            // Execute all planned tasks in parallel!
+            const taskResults = await Promise.all(
+              tasksToRun.map(async (task) => {
+                const fmt =
+                  task.kind === "carousel"
+                    ? `${channelDisplayName(platform)} Carousel`
+                    : task.kind === "reel"
+                      ? `${channelDisplayName(platform)} Reel Script`
+                      : undefined;
+                const enq = await enqueueSocialJob(db, {
+                  clientId: scopedClientId,
+                  origin: user.role === "founder" ? "founder" : user.role === "handler" ? "handler" : "client",
+                  requestedBy: user.sub,
+                  platform,
+                  format: fmt,
+                  topic: task.topic,
+                  sku: task.sku,
+                  notes: task.notes || revisionNotes,
+                  autoDispatch: shouldAutoDispatchNow
+                });
+                if (!enq.ok) return { ok: false as const, task, error: enq.error };
+                const socRes = await processNextQueuedSocialJob(db, {
+                  clientId: scopedClientId,
+                  jobId: String(enq.job._id)
+                });
+                if (!socRes.ok || !("draft" in socRes)) {
+                  return { ok: false as const, task, error: !socRes.ok ? socRes.error : "Social job queued." };
+                }
+                return { ok: true as const, task, socRes };
+              })
+            );
+
+            for (const itemRes of taskResults) {
+              if (!itemRes.ok) {
+                sections.push(`${itemRes.task.label}: ${itemRes.error}`);
+                continue;
+              }
+              const { task, socRes } = itemRes;
+              if (socRes.executionMode === "gemini_live") anyLiveGemini = true;
+              const itemAprId = (socRes.approval as Record<string, unknown> | null)?._id || null;
+              if (itemAprId) socialApprovalId = itemAprId;
+              const draftObj = (socRes.draft as Record<string, unknown> | null) || {};
+              const captionText = String(draftObj.content || "");
+              const slidesArr = Array.isArray(draftObj.carousel_slides)
+                ? (draftObj.carousel_slides as Array<{ slide_no: number; headline: string; body: string; image_url: string }>)
+                : [];
+
+              if (!shouldAutoDispatchNow) {
+                const stagedObj: Record<string, unknown> = {
+                  client_id: scopedClientId,
+                  deliverable_type: "social_post",
+                  platform: String(draftObj.platform || channelDisplayName(platform)),
+                  format: String(
+                    draftObj.format ||
+                      (task.kind === "carousel"
+                        ? `${channelDisplayName(platform)} Carousel (4 Slides)`
+                        : task.kind === "reel"
+                          ? `${channelDisplayName(platform)} Reel Script`
+                          : `${channelDisplayName(platform)} Post`)
+                  ),
+                  tab_label: task.label,
+                  title: String(draftObj.title || task.topic),
+                  content: captionText,
+                  media_url: String(draftObj.media_url || (Array.isArray(draftObj.media_urls) ? draftObj.media_urls[0] : "") || ""),
+                  media_urls: Array.isArray(draftObj.media_urls) ? draftObj.media_urls : draftObj.media_url ? [draftObj.media_url] : [],
+                  carousel_slides: slidesArr.length > 0 ? slidesArr : null,
+                  scheduled_for: draftObj.scheduled_for || null
+                };
+                stagedDraftsList.push(stagedObj);
+                if (!latestStagedDraft) latestStagedDraft = stagedObj;
+              }
+
+              const headerStatus = shouldAutoDispatchNow
+                ? `Sent to Approvals — Approval ID: ${String(itemAprId || "")}`
+                : `Draft in Chat`;
+              const slidesMarkdown =
+                slidesArr.length > 1
+                  ? `\n\n**${slidesArr.length} Designed Carousel Slides (Text Overlaid on FLUX.1 Visuals):**\n` +
+                    slidesArr.map((s) => `- **Slide ${s.slide_no} — ${s.headline}:** ${s.body}`).join("\n") +
+                    "\n\n**Ready-to-Post Caption & Hashtags:**\n"
+                  : "\n\n";
+              sections.push(
+                `### ${task.label}: ${String(draftObj.title || task.topic)} (${headerStatus})` +
+                  `${slidesMarkdown}${captionText}`
+              );
+            }
+          }
+
+          if (latestStagedDraft && stagedDraftsList.length === 0) {
+            stagedDraftsList.push(latestStagedDraft);
           }
 
           const footerNote = shouldAutoDispatchNow
             ? `\n\nOpen **Internal Approvals** to review, edit, or approve these deliverables.`
-            : `\n\n**Next Step:** Review the preview card below — tell me any edits you want right here in chat (e.g. *"change slide 2 headline"* or *"make caption shorter"*), or say **"send for approval"** / click **Send to Approvals** when you're ready!`;
+            : `\n\n**Next Step:** Switch between all **${stagedDraftsList.length} deliverable(s)** in the interactive preview card below, tell me any edits right here in chat, or click **Send to Approvals** when you're ready!`;
 
           const replyText = sections.join("\n\n---\n\n") + footerNote;
 
-          // Supersede any older staging draft in this same session so only the latest refined draft is active
+          // Supersede any older staging draft in this same session & strip heavy superseded payloads to keep MongoDB lean
           if (latestStagedDraft && existingStagedMsg) {
             await db.collection(COLLECTIONS.agentMessages).updateOne(
               { _id: existingStagedMsg._id },
-              { $set: { staged_draft_status: "superseded" } }
+              {
+                $set: { staged_draft_status: "superseded" },
+                $unset: { staged_draft: "", staged_drafts: "" }
+              }
             );
           }
 
@@ -1053,6 +1265,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             role: "assistant",
             content: replyText,
             staged_draft: latestStagedDraft,
+            staged_drafts: stagedDraftsList.length > 0 ? stagedDraftsList : null,
             staged_draft_status: latestStagedDraft ? "staging" : null,
             staged_approval_id: (webApprovalId || socialApprovalId || null) as string | null,
             expires_at: null
@@ -1067,6 +1280,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             matchedEntity: bizNameFallback,
             reply: replyText,
             stagedDraft: latestStagedDraft,
+            stagedDrafts: stagedDraftsList.length > 0 ? stagedDraftsList : null,
             stagedDraftStatus: latestStagedDraft ? "staging" : null,
             executionMode: anyLiveGemini ? "gemini_live" : "prototype_stub",
             approvalId: webApprovalId || socialApprovalId
@@ -1171,12 +1385,14 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         filter.client_id = q.client_id.trim();
       }
 
-      const docs = await db
+      // Sort by primary indexed `_id: -1` (0 bytes sort RAM — avoids Atlas M0 32MB in-memory sort limit when messages contain base64 slides!)
+      const rawDocs = await db
         .collection(COLLECTIONS.agentMessages)
         .find(filter)
-        .sort({ created_at: 1 })
-        .limit(400)
+        .sort({ _id: -1 })
+        .limit(80)
         .toArray();
+      const docs = rawDocs.reverse();
 
       const bySession = new Map<
         string,
@@ -1191,6 +1407,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
             content: string;
             created_at: string;
             staged_draft?: Record<string, unknown> | null;
+            staged_drafts?: Array<Record<string, unknown>> | null;
             staged_draft_status?: string | null;
             staged_approval_id?: string | null;
           }>;
@@ -1225,6 +1442,7 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
           content,
           created_at: createdAt,
           staged_draft: (d.staged_draft as Record<string, unknown> | null) || null,
+          staged_drafts: Array.isArray(d.staged_drafts) ? (d.staged_drafts as Array<Record<string, unknown>>) : null,
           staged_draft_status: typeof d.staged_draft_status === "string" ? d.staged_draft_status : null,
           staged_approval_id: typeof d.staged_approval_id === "string" ? d.staged_approval_id : null
         });
@@ -1265,35 +1483,50 @@ export async function registerGovernanceRoutes(app: FastifyInstance): Promise<vo
         return reply.status(404).send({ ok: false, error: "No pending staged draft found in this chat (it may already have been sent)." });
       }
 
-      const sd = msgDoc.staged_draft as Record<string, unknown>;
-      const targetCid = String(sd.client_id || msgDoc.client_id || user.clientId || "cli_aarav_textiles");
-      const created = await createDraftAndApproval(db, {
-        clientId: targetCid,
-        deliverableType: (String(sd.deliverable_type || "social_post") as DeliverableType),
-        platform: String(sd.platform || "Instagram"),
-        format: String(sd.format || "Instagram Post"),
-        title: String(sd.title || "Draft Deliverable"),
-        caption: String(sd.content || sd.caption || ""),
-        mediaUrl: typeof sd.media_url === "string" ? sd.media_url : undefined,
-        mediaUrls: Array.isArray(sd.media_urls) ? (sd.media_urls as string[]) : undefined,
-        carouselSlides: Array.isArray(sd.carousel_slides) ? (sd.carousel_slides as CarouselSlide[]) : null,
-        websiteBlueprint: (sd.website_blueprint as Record<string, unknown> | null) || null,
-        scheduledFor: typeof sd.scheduled_for === "string" ? sd.scheduled_for : undefined,
-        roundNo: typeof sd.round_no === "number" ? sd.round_no : undefined,
-        createdBy: `chat:${user.sub}`
-      });
+      const sdList: Array<Record<string, unknown>> =
+        Array.isArray(msgDoc.staged_drafts) && msgDoc.staged_drafts.length > 0
+          ? (msgDoc.staged_drafts as Array<Record<string, unknown>>)
+          : [msgDoc.staged_draft as Record<string, unknown>];
 
-      const aprId = String(created.approval._id);
+      const createdIds: string[] = [];
+      let lastDraftId = "";
+      let lastTargetCid = String(msgDoc.client_id || user.clientId || "cli_aarav_textiles");
+
+      for (const sd of sdList) {
+        const targetCid = String(sd.client_id || msgDoc.client_id || user.clientId || "cli_aarav_textiles");
+        lastTargetCid = targetCid;
+        const created = await createDraftAndApproval(db, {
+          clientId: targetCid,
+          deliverableType: (String(sd.deliverable_type || "social_post") as DeliverableType),
+          platform: String(sd.platform || "Instagram"),
+          format: String(sd.format || "Instagram Post"),
+          title: String(sd.title || "Draft Deliverable"),
+          caption: String(sd.content || sd.caption || ""),
+          mediaUrl: typeof sd.media_url === "string" ? sd.media_url : undefined,
+          mediaUrls: Array.isArray(sd.media_urls) ? (sd.media_urls as string[]) : undefined,
+          carouselSlides: Array.isArray(sd.carousel_slides) ? (sd.carousel_slides as CarouselSlide[]) : null,
+          websiteBlueprint: (sd.website_blueprint as Record<string, unknown> | null) || null,
+          scheduledFor: typeof sd.scheduled_for === "string" ? sd.scheduled_for : undefined,
+          roundNo: typeof sd.round_no === "number" ? sd.round_no : undefined,
+          createdBy: `chat:${user.sub}`
+        });
+        createdIds.push(String(created.approval._id));
+        lastDraftId = String(created.draft._id);
+      }
+
+      const aprSummary = createdIds.length > 1 ? `${createdIds.length} items (${createdIds[0]}…)` : createdIds[0];
       await db.collection(COLLECTIONS.agentMessages).updateOne(
         { _id: msgDoc._id },
-        { $set: { staged_draft_status: "dispatched", staged_approval_id: aprId } }
+        { $set: { staged_draft_status: "dispatched", staged_approval_id: aprSummary } }
       );
 
       return {
         ok: true,
-        approval_id: aprId,
-        draft_id: String(created.draft._id),
-        client_id: targetCid
+        approval_id: aprSummary,
+        approval_ids: createdIds,
+        dispatched_count: createdIds.length,
+        draft_id: lastDraftId,
+        client_id: lastTargetCid
       };
     }
   );
