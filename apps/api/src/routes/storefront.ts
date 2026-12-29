@@ -4,7 +4,7 @@ import { COLLECTIONS } from "@bizora/shared";
 import { getDb } from "../db/index.js";
 import { requireAuth, type SessionUser } from "../middleware/auth.js";
 import { governedInvoke } from "../ai/governor.js";
-import { generateFluxImage, saveMediaAsset } from "../ai/image-maker.js";
+import { composeBrandCreativePoster, generateFluxImage, saveMediaAsset } from "../ai/image-maker.js";
 import {
   createOnlineOrder,
   getPublicOrderStatus,
@@ -51,7 +51,7 @@ const PublicDemoCreativeSchema = z.object({
   offer: z.string().trim().max(80).optional().default(""),
   personality: z.enum(["Minimal", "Elegant", "Playful", "Premium", "Bold"]).default("Elegant"),
   platform: z.enum(["Instagram", "Facebook", "LinkedIn"]).default("Instagram"),
-  hasCustomUpload: z.boolean().optional().default(false),
+  uploadedImageDataUrl: z.string().max(3_000_000).optional().nullable(),
   variantIndex: z.number().int().min(0).max(50).optional().default(0)
 });
 
@@ -200,7 +200,7 @@ export async function registerStorefrontRoutes(app: FastifyInstance): Promise<vo
       });
     }
 
-    const { businessName, industry, product, audience, offer, personality, platform, hasCustomUpload, variantIndex } =
+    const { businessName, industry, product, audience, offer, personality, platform, uploadedImageDataUrl, variantIndex } =
       parsed.data;
     const cleanAudience = audience || "modern customers";
     const moodCue =
@@ -269,32 +269,56 @@ export async function registerStorefrontRoutes(app: FastifyInstance): Promise<vo
       // keep fallbackCreative
     }
 
-    let imageUrl: string | null = null;
-    let imageModel = "uploaded_photo_preserved";
+    // ALWAYS generate a fresh bespoke AI photograph via our 3-tier FLUX cascade (Cloudflare → HF → Pollinations),
+    // then compose a genuine full-bleed 1080x1080 Brand Creative Poster (4 distinct visual architectures)
+    // with optional user-uploaded logo/product cleanly framed as an overlay badge!
+    const imgRes = await generateFluxImage(db, {
+      clientId: "public_demo",
+      agentName: "landing_demo",
+      prompt: visualPrompt
+    });
 
-    if (!hasCustomUpload) {
-      const imgRes = await generateFluxImage(db, {
-        clientId: "public_demo",
-        agentName: "landing_demo",
-        prompt: visualPrompt
-      });
-      if (imgRes.generated && imgRes.imageUrl) {
-        imageUrl = await saveMediaAsset(db, {
-          clientId: "public_demo",
-          dataUrl: imgRes.imageUrl,
-          kind: "social_creative"
-        });
-        imageModel = imgRes.model;
-      } else {
-        imageModel = "fallback_preview";
-      }
-    }
+    const validOverlay =
+      typeof uploadedImageDataUrl === "string" && uploadedImageDataUrl.startsWith("data:image/")
+        ? uploadedImageDataUrl
+        : null;
+
+    const composedPosterDataUrl = composeBrandCreativePoster({
+      backgroundDataUrl: imgRes.generated && imgRes.imageUrl ? imgRes.imageUrl : null,
+      uploadedOverlayDataUrl: validOverlay,
+      brandName: businessName,
+      industry,
+      eyebrow: creative.eyebrow,
+      headline: creative.headline,
+      subcopy: creative.subcopy,
+      offer,
+      audience: cleanAudience,
+      cta: creative.cta,
+      personality,
+      variantIndex
+    });
+
+    const posterUrl = await saveMediaAsset(db, {
+      clientId: "public_demo",
+      dataUrl: composedPosterDataUrl,
+      kind: "social_creative"
+    });
+
+    const layoutNames = [
+      "Full-Bleed Editorial Poster",
+      "Magazine Split Cover",
+      "Studio Gallery Frame",
+      "Asymmetric Brand Split"
+    ];
 
     return {
       ok: true,
       creative,
-      imageUrl,
-      imageModel,
+      posterUrl,
+      imageUrl: posterUrl,
+      layoutName: layoutNames[Math.abs(variantIndex) % layoutNames.length],
+      imageModel: imgRes.generated ? imgRes.model : "studio-vector-poster",
+      hasLivePhoto: Boolean(imgRes.generated && imgRes.imageUrl),
       copyModel: copyOut.result.prototypeModel,
       executionMode: copyOut.result.executionMode
     };

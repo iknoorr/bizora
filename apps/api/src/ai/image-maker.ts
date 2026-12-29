@@ -454,6 +454,320 @@ export function composeCarouselSlideImage(params: {
 }
 
 /**
+ * Composes a genuine, full-bleed 1080x1080 Brand Creative Poster (4 distinct visual architectures)
+ * combining a live FLUX photograph, brand personality palette, Gemini copy, offer badge, CTA,
+ * and optional user-uploaded logo/product inset — completely replacing static HTML cards.
+ */
+export function composeBrandCreativePoster(params: {
+  backgroundDataUrl: string | null;
+  uploadedOverlayDataUrl?: string | null;
+  brandName: string;
+  industry: string;
+  eyebrow: string;
+  headline: string;
+  subcopy: string;
+  offer: string;
+  audience: string;
+  cta: string;
+  personality: "Minimal" | "Elegant" | "Playful" | "Premium" | "Bold";
+  variantIndex: number;
+}): string {
+  const {
+    backgroundDataUrl,
+    uploadedOverlayDataUrl,
+    brandName,
+    eyebrow,
+    headline,
+    subcopy,
+    offer,
+    audience,
+    cta,
+    personality,
+    variantIndex
+  } = params;
+
+  const themes: Record<
+    string,
+    { bg: string; bg2: string; ink: string; muted: string; accent: string; badgeBg: string; badgeInk: string; ctaBg: string; ctaInk: string }
+  > = {
+    Playful: {
+      bg: "#FFF4E4",
+      bg2: "#FDE2C4",
+      ink: "#2B1910",
+      muted: "#6B4226",
+      accent: "#D94E1F",
+      badgeBg: "#D94E1F",
+      badgeInk: "#FFFFFF",
+      ctaBg: "#D94E1F",
+      ctaInk: "#FFFFFF"
+    },
+    Premium: {
+      bg: "#161412",
+      bg2: "#29231E",
+      ink: "#FAF6F0",
+      muted: "#D4C6B8",
+      accent: "#D9A85C",
+      badgeBg: "#D9A85C",
+      badgeInk: "#161412",
+      ctaBg: "#D9A85C",
+      ctaInk: "#161412"
+    },
+    Minimal: {
+      bg: "#FFFFFF",
+      bg2: "#F4F1EC",
+      ink: "#1E1B18",
+      muted: "#5C554E",
+      accent: "#75432F",
+      badgeBg: "#1E1B18",
+      badgeInk: "#FFFFFF",
+      ctaBg: "#1E1B18",
+      ctaInk: "#FFFFFF"
+    },
+    Bold: {
+      bg: "#1D2430",
+      bg2: "#0F131A",
+      ink: "#FFFFFF",
+      muted: "#CFD8E3",
+      accent: "#FF6B35",
+      badgeBg: "#FF6B35",
+      badgeInk: "#FFFFFF",
+      ctaBg: "#FF6B35",
+      ctaInk: "#FFFFFF"
+    },
+    Elegant: {
+      bg: "#FAF5EE",
+      bg2: "#EFE5D8",
+      ink: "#29221D",
+      muted: "#62564D",
+      accent: "#963D1D",
+      badgeBg: "#963D1D",
+      badgeInk: "#FFFFFF",
+      ctaBg: "#29221D",
+      ctaInk: "#FAF5EE"
+    }
+  };
+
+  const t = themes[personality] || themes.Elegant;
+  const brandClean = brandName.trim().toUpperCase().slice(0, 24) || "BIZORA";
+  const offerClean = offer.trim().toUpperCase().slice(0, 18);
+  const eyebrowClean = eyebrow.trim().toUpperCase().slice(0, 34);
+  const ctaClean = cta.trim().slice(0, 22) || "Explore Now";
+  const audClean = audience.trim() ? `For ${audience.trim().slice(0, 38)}` : "";
+  const hasPhoto = Boolean(backgroundDataUrl && backgroundDataUrl.startsWith("data:image/"));
+  const hasOverlay = Boolean(uploadedOverlayDataUrl && uploadedOverlayDataUrl.startsWith("data:image/"));
+  const layout = Math.abs(variantIndex) % 4;
+
+  const brandPillW = Math.min(400, Math.max(170, brandClean.length * 14 + 54));
+  const offerPillW = offerClean ? Math.min(270, Math.max(130, offerClean.length * 14 + 46)) : 0;
+  const ctaW = Math.min(340, Math.max(195, ctaClean.length * 13 + 74));
+
+  // Optional crisp inset card when visitor uploaded a logo or product photo (so AI background STILL generates!)
+  const overlayInset = hasOverlay
+    ? `<g>` +
+      `<rect x="782" y="136" width="234" height="234" rx="22" fill="#FFFFFF" opacity="0.96"/>` +
+      `<clipPath id="userUpClip"><rect x="794" y="148" width="210" height="210" rx="14"/></clipPath>` +
+      `<image href="${uploadedOverlayDataUrl}" x="794" y="148" width="210" height="210" preserveAspectRatio="xMidYMid slice" clip-path="url(#userUpClip)"/>` +
+      `<rect x="782" y="136" width="234" height="234" rx="22" fill="none" stroke="rgba(41,37,33,0.16)" stroke-width="2"/>` +
+      `</g>`
+    : "";
+
+  let svg = "";
+
+  if (layout === 0) {
+    // DESIGN 0: Full-Bleed Cinema Editorial Poster
+    const hLines = wrapTextLines(headline, 21, 2);
+    const sLines = wrapTextLines(subcopy, 44, 2);
+    const hY = 740 - (hLines.length - 1) * 68;
+    const sY = hY + hLines.length * 68 + 16;
+
+    const bgEl = hasPhoto
+      ? `<image href="${backgroundDataUrl}" x="0" y="0" width="1080" height="1148" preserveAspectRatio="xMidYMin slice"/>` +
+        `<rect width="1080" height="1080" fill="url(#topFade)"/>` +
+        `<rect width="1080" height="1080" fill="url(#botFade)"/>`
+      : `<rect width="1080" height="1080" fill="url(#artGrad)"/>` +
+        `<circle cx="860" cy="240" r="390" fill="${t.accent}" opacity="0.30"/>` +
+        `<rect width="1080" height="1080" fill="url(#botFade)"/>`;
+
+    svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">` +
+      `<defs>` +
+      `<linearGradient id="artGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3B2319"/><stop offset="100%" stop-color="#17110E"/></linearGradient>` +
+      `<linearGradient id="topFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#140F0C" stop-opacity="0.58"/><stop offset="30%" stop-color="#140F0C" stop-opacity="0"/></linearGradient>` +
+      `<linearGradient id="botFade" x1="0" y1="0" x2="0" y2="1"><stop offset="30%" stop-color="#140F0C" stop-opacity="0"/><stop offset="60%" stop-color="#140F0C" stop-opacity="0.68"/><stop offset="100%" stop-color="#140F0C" stop-opacity="0.94"/></linearGradient>` +
+      `</defs>` +
+      `${bgEl}` +
+      `<rect x="64" y="56" width="${brandPillW}" height="52" rx="26" fill="rgba(20,15,12,0.72)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>` +
+      `<text x="${64 + brandPillW / 2}" y="89" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" letter-spacing="2">${escapeXml(brandClean)}</text>` +
+      (offerClean
+        ? `<rect x="${1016 - offerPillW}" y="56" width="${offerPillW}" height="52" rx="26" fill="${t.badgeBg}"/>` +
+          `<text x="${1016 - offerPillW / 2}" y="89" text-anchor="middle" fill="${t.badgeInk}" font-family="ui-monospace, monospace" font-size="22" font-weight="700">${escapeXml(offerClean)}</text>`
+        : "") +
+      `${overlayInset}` +
+      `<rect x="68" y="${hY - 76}" width="78" height="6" rx="3" fill="${t.accent}"/>` +
+      `<text x="68" y="${hY - 40}" fill="#F6D8BF" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="2.6">${escapeXml(eyebrowClean)}</text>` +
+      hLines
+        .map(
+          (l, i) =>
+            `<text x="68" y="${hY + i * 68}" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="800" letter-spacing="-1">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      sLines
+        .map(
+          (l, i) =>
+            `<text x="68" y="${sY + i * 38}" fill="#ECE3D8" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="500">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      `<rect x="68" y="950" width="${ctaW}" height="62" rx="31" fill="${t.ctaBg}"/>` +
+      `<text x="${68 + ctaW / 2}" y="989" text-anchor="middle" fill="${t.ctaInk}" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">${escapeXml(ctaClean)} →</text>` +
+      (audClean
+        ? `<text x="1012" y="988" text-anchor="end" fill="rgba(255,255,255,0.78)" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="500">${escapeXml(audClean)}</text>`
+        : "") +
+      `</svg>`;
+  } else if (layout === 1) {
+    // DESIGN 1: Magazine Top-Photo Split Cover
+    const hLines = wrapTextLines(headline, 24, 2);
+    const sLines = wrapTextLines(subcopy, 48, 2);
+    const hY = 740;
+    const sY = hY + hLines.length * 60 + 16;
+
+    const topVisual = hasPhoto
+      ? `<clipPath id="topPhotoClip"><rect x="0" y="0" width="1080" height="590"/></clipPath>` +
+        `<image href="${backgroundDataUrl}" x="0" y="0" width="1080" height="680" preserveAspectRatio="xMidYMin slice" clip-path="url(#topPhotoClip)"/>` +
+        `<rect x="0" y="0" width="1080" height="160" fill="url(#topGrad)"/>`
+      : `<rect x="0" y="0" width="1080" height="590" fill="${t.accent}" opacity="0.22"/>` +
+        `<circle cx="780" cy="260" r="240" fill="${t.accent}" opacity="0.28"/>`;
+
+    svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">` +
+      `<defs>` +
+      `<linearGradient id="bgSplit" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.bg}"/><stop offset="100%" stop-color="${t.bg2}"/></linearGradient>` +
+      `<linearGradient id="topGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#140F0C" stop-opacity="0.52"/><stop offset="100%" stop-color="#140F0C" stop-opacity="0"/></linearGradient>` +
+      `</defs>` +
+      `<rect width="1080" height="1080" fill="url(#bgSplit)"/>` +
+      `${topVisual}` +
+      `<rect x="56" y="48" width="${brandPillW}" height="50" rx="25" fill="rgba(20,15,12,0.72)"/>` +
+      `<text x="${56 + brandPillW / 2}" y="80" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="2">${escapeXml(brandClean)}</text>` +
+      (offerClean
+        ? `<rect x="${1024 - offerPillW}" y="556" width="${offerPillW}" height="62" rx="31" fill="${t.badgeBg}"/>` +
+          `<text x="${1024 - offerPillW / 2}" y="595" text-anchor="middle" fill="${t.badgeInk}" font-family="ui-monospace, monospace" font-size="24" font-weight="700">${escapeXml(offerClean)}</text>`
+        : "") +
+      `${overlayInset}` +
+      `<text x="64" y="668" fill="${t.accent}" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="2.4">${escapeXml(eyebrowClean)}</text>` +
+      hLines
+        .map(
+          (l, i) =>
+            `<text x="64" y="${hY + i * 60}" fill="${t.ink}" font-family="system-ui, -apple-system, sans-serif" font-size="54" font-weight="800" letter-spacing="-0.8">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      sLines
+        .map(
+          (l, i) =>
+            `<text x="64" y="${sY + i * 36}" fill="${t.muted}" font-family="system-ui, -apple-system, sans-serif" font-size="26" font-weight="500">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      `<rect x="64" y="952" width="${ctaW}" height="62" rx="14" fill="${t.ctaBg}"/>` +
+      `<text x="${64 + ctaW / 2}" y="991" text-anchor="middle" fill="${t.ctaInk}" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">${escapeXml(ctaClean)} →</text>` +
+      (audClean
+        ? `<text x="1016" y="990" text-anchor="end" fill="${t.muted}" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="600">${escapeXml(audClean)}</text>`
+        : "") +
+      `</svg>`;
+  } else if (layout === 2) {
+    // DESIGN 2: Framed Studio Gallery Card
+    const hLines = wrapTextLines(headline, 24, 2);
+    const sLines = wrapTextLines(subcopy, 48, 2);
+    const hY = 770;
+    const sY = hY + hLines.length * 56 + 14;
+
+    const framedImg = hasPhoto
+      ? `<clipPath id="galClip"><rect x="84" y="138" width="912" height="516" rx="28"/></clipPath>` +
+        `<image href="${backgroundDataUrl}" x="84" y="138" width="912" height="590" preserveAspectRatio="xMidYMin slice" clip-path="url(#galClip)"/>` +
+        `<rect x="84" y="138" width="912" height="516" rx="28" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="4"/>`
+      : `<rect x="84" y="138" width="912" height="516" rx="28" fill="${t.accent}" opacity="0.20"/>`;
+
+    svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">` +
+      `<defs>` +
+      `<linearGradient id="galBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.bg}"/><stop offset="100%" stop-color="${t.bg2}"/></linearGradient>` +
+      `</defs>` +
+      `<rect width="1080" height="1080" fill="url(#galBg)"/>` +
+      `<circle cx="980" cy="120" r="260" fill="${t.accent}" opacity="0.14"/>` +
+      `<circle cx="110" cy="960" r="240" fill="${t.accent}" opacity="0.12"/>` +
+      `<text x="84" y="92" fill="${t.ink}" font-family="system-ui, -apple-system, sans-serif" font-size="25" font-weight="800" letter-spacing="3">${escapeXml(brandClean)}</text>` +
+      (offerClean
+        ? `<rect x="${996 - offerPillW}" y="54" width="${offerPillW}" height="50" rx="25" fill="${t.badgeBg}"/>` +
+          `<text x="${996 - offerPillW / 2}" y="86" text-anchor="middle" fill="${t.badgeInk}" font-family="ui-monospace, monospace" font-size="22" font-weight="700">${escapeXml(offerClean)}</text>`
+        : "") +
+      `${framedImg}` +
+      `${overlayInset}` +
+      `<text x="84" y="710" fill="${t.accent}" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800" letter-spacing="2.5">${escapeXml(eyebrowClean)}</text>` +
+      hLines
+        .map(
+          (l, i) =>
+            `<text x="84" y="${hY + i * 56}" fill="${t.ink}" font-family="system-ui, -apple-system, sans-serif" font-size="50" font-weight="800" letter-spacing="-0.8">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      sLines
+        .map(
+          (l, i) =>
+            `<text x="84" y="${sY + i * 35}" fill="${t.muted}" font-family="system-ui, -apple-system, sans-serif" font-size="25" font-weight="500">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      `<rect x="84" y="952" width="${ctaW}" height="60" rx="30" fill="${t.ctaBg}"/>` +
+      `<text x="${84 + ctaW / 2}" y="990" text-anchor="middle" fill="${t.ctaInk}" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700">${escapeXml(ctaClean)} →</text>` +
+      `</svg>`;
+  } else {
+    // DESIGN 3: Asymmetric Vertical Split Editorial Poster
+    const hLines = wrapTextLines(headline, 14, 3);
+    const sLines = wrapTextLines(subcopy, 25, 3);
+    const hY = 390;
+    const sY = hY + hLines.length * 64 + 22;
+
+    const sidePhoto = hasPhoto
+      ? `<clipPath id="sideClip"><rect x="510" y="0" width="570" height="1080"/></clipPath>` +
+        `<image href="${backgroundDataUrl}" x="470" y="0" width="650" height="1148" preserveAspectRatio="xMidYMin slice" clip-path="url(#sideClip)"/>`
+      : `<rect x="510" y="0" width="570" height="1080" fill="${t.accent}" opacity="0.25"/>`;
+
+    svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">` +
+      `<rect width="1080" height="1080" fill="${t.bg}"/>` +
+      `${sidePhoto}` +
+      `<rect x="56" y="64" width="${Math.min(390, brandPillW)}" height="48" rx="24" fill="${t.accent}" opacity="0.16"/>` +
+      `<text x="${56 + Math.min(390, brandPillW) / 2}" y="95" text-anchor="middle" fill="${t.accent}" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="800" letter-spacing="2">${escapeXml(brandClean)}</text>` +
+      (offerClean
+        ? `<rect x="${1024 - offerPillW}" y="60" width="${offerPillW}" height="56" rx="28" fill="${t.badgeBg}"/>` +
+          `<text x="${1024 - offerPillW / 2}" y="95" text-anchor="middle" fill="${t.badgeInk}" font-family="ui-monospace, monospace" font-size="23" font-weight="700">${escapeXml(offerClean)}</text>`
+        : "") +
+      `${overlayInset}` +
+      `<rect x="56" y="294" width="64" height="6" rx="3" fill="${t.accent}"/>` +
+      `<text x="56" y="334" fill="${t.accent}" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="800" letter-spacing="2.2">${escapeXml(eyebrowClean.slice(0, 26))}</text>` +
+      hLines
+        .map(
+          (l, i) =>
+            `<text x="56" y="${hY + i * 64}" fill="${t.ink}" font-family="system-ui, -apple-system, sans-serif" font-size="52" font-weight="800" letter-spacing="-0.8">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      sLines
+        .map(
+          (l, i) =>
+            `<text x="56" y="${sY + i * 36}" fill="${t.muted}" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="500">${escapeXml(l)}</text>`
+        )
+        .join("") +
+      `<rect x="56" y="924" width="${Math.min(396, ctaW)}" height="64" rx="14" fill="${t.ctaBg}"/>` +
+      `<text x="${56 + Math.min(396, ctaW) / 2}" y="964" text-anchor="middle" fill="${t.ctaInk}" font-family="system-ui, -apple-system, sans-serif" font-size="23" font-weight="700">${escapeXml(ctaClean)} →</text>` +
+      `</svg>`;
+  }
+
+  const encoded = svg
+    .replace(/%/g, "%25")
+    .replace(/#/g, "%23")
+    .replace(/</g, "%3C")
+    .replace(/>/g, "%3E")
+    .replace(/"/g, "%22")
+    .replace(/\n/g, "");
+  return `data:image/svg+xml;charset=utf-8,${encoded}`;
+}
+
+/**
  * Persists a generated FLUX.1 image or composed carousel slide in `brand_assets` and returns
  * a lightweight 28-byte `/api/media/ast_...` URL so MongoDB chat/draft documents and Vercel
  * API payloads never hit BSON 16MB or HTTP 4.5MB limits.

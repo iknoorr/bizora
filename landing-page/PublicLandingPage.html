@@ -942,11 +942,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
               <!-- Optional Logo / Product Image Upload -->
               <div class="flex flex-col gap-1.5">
-                <span class="font-label text-label-md text-light-on-surface">Logo or Product Photo <span class="text-light-on-surface-variant font-body">(Optional)</span></span>
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-light-on-surface">Logo or Product Photo <span class="text-light-on-surface-variant font-body">(Optional overlay on AI design)</span></span>
+                  <button type="button" id="demo-clear-upload-btn" hidden class="font-label text-label-sm text-light-primary hover:underline">× Remove</button>
+                </div>
                 <label for="demo-upload" class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-md border border-dashed border-light-outline-variant bg-light-surface hover:border-light-primary cursor-pointer transition-colors">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <span class="material-symbols-outlined text-title-lg text-light-primary shrink-0" aria-hidden="true">add_photo_alternate</span>
-                    <span id="demo-upload-label" class="font-body text-body-sm text-light-on-surface-variant">Upload logo or product image (JPG, PNG)</span>
+                    <span id="demo-upload-label" class="font-body text-body-sm text-light-on-surface-variant truncate">Upload logo or product image (JPG, PNG)</span>
                   </div>
                   <span class="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface shrink-0">Browse</span>
                   <input id="demo-upload" type="file" accept="image/*" class="sr-only">
@@ -996,39 +999,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">more_horiz</span>
                 </div>
 
-                <!-- Creative Artwork Canvas -->
-                <div id="creative-canvas" class="relative p-gutter-lg flex flex-col justify-between min-h-[300px] bg-light-surface text-light-on-surface overflow-hidden">
-                  <!-- Top Row: Brand Pill & Offer Badge -->
-                  <div class="relative z-10 flex items-center justify-between gap-2">
-                    <span id="creative-brand-pill" class="px-3 py-1 rounded-full bg-light-surface-container-lowest/90 border border-light-outline-variant font-label text-label-sm text-light-on-surface">AARAV TEXTILES</span>
-                    <span id="creative-offer-badge" class="px-3 py-1 rounded-full bg-light-primary/10 border border-light-primary/20 text-light-primary font-mono text-label-sm tabular-nums">20% OFF</span>
-                  </div>
-
-                  <!-- Center Visual + Headline -->
-                  <div class="relative z-10 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center my-4">
-                    <div class="sm:col-span-7 flex flex-col gap-2">
-                      <span id="creative-eyebrow" class="font-label text-label-sm uppercase tracking-wider text-light-primary">New Season Drop</span>
-                      <h4 id="creative-headline" class="font-headline text-headline-lg text-light-on-surface leading-tight">
-                        Premium Winter Collection
-                      </h4>
-                      <p id="creative-subcopy" class="font-body text-body-sm text-light-on-surface-variant">
-                        Crafted for urban style-conscious shoppers. Elevate your everyday wardrobe.
-                      </p>
-                    </div>
-                    <div class="sm:col-span-5">
-                      <div class="aspect-square rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low shadow-sm">
-                        <img id="creative-visual-img" src="../assets/boutique-creative.png" alt="Brand creative visual" class="w-full h-full object-cover">
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Bottom Row: CTA Bar -->
-                  <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-light-outline-variant/80">
-                    <span id="creative-audience-tag" class="font-body text-body-sm text-light-on-surface-variant min-w-0">For Urban style-conscious shoppers</span>
-                    <span id="creative-cta-pill" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-light-on-surface text-light-surface font-label text-label-sm max-w-full min-w-0">
-                      <span id="creative-cta-text" class="truncate">Shop the Collection</span>
-                      <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">arrow_forward</span>
+                <!-- Full-Bleed AI Generated Creative Artwork Canvas (1080x1080) -->
+                <div id="creative-canvas" class="relative w-full aspect-square bg-light-surface-container-low overflow-hidden flex items-center justify-center">
+                  <img id="creative-poster-img" src="" alt="Generated AI brand creative" hidden class="w-full h-full object-cover">
+                  <div id="creative-empty-prompt" class="w-full h-full p-gutter-lg flex flex-col items-center justify-center text-center gap-3 bg-gradient-to-br from-light-surface via-light-surface-container-low to-light-surface-container">
+                    <span class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-light-primary/10 text-light-primary">
+                      <span class="material-symbols-outlined text-[30px]" aria-hidden="true">auto_awesome</span>
                     </span>
+                    <div class="max-w-xs flex flex-col gap-1">
+                      <h4 class="font-headline text-title-lg text-light-on-surface">Ready to generate your live AI creative</h4>
+                      <p class="font-body text-body-sm text-light-on-surface-variant">Fill in your business details on the left and click <strong>Generate My Brand Creative</strong> to design a custom full-bleed post with fresh AI photography &amp; copy.</p>
+                    </div>
                   </div>
                 </div>
 
@@ -1400,17 +1381,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const avatarEl = document.getElementById('creative-avatar');
       const handleEl = document.getElementById('creative-handle');
       const metaEl = document.getElementById('creative-meta');
-      const brandPillEl = document.getElementById('creative-brand-pill');
-      const offerBadgeEl = document.getElementById('creative-offer-badge');
-      const eyebrowEl = document.getElementById('creative-eyebrow');
-      const headlineEl = document.getElementById('creative-headline');
-      const subcopyEl = document.getElementById('creative-subcopy');
-      const visualImgEl = document.getElementById('creative-visual-img');
-      const audienceTagEl = document.getElementById('creative-audience-tag');
-      const ctaPillEl = document.getElementById('creative-cta-pill');
-      const ctaTextEl = document.getElementById('creative-cta-text');
+      const posterImgEl = document.getElementById('creative-poster-img');
+      const emptyPromptEl = document.getElementById('creative-empty-prompt');
       const captionEl = document.getElementById('creative-caption');
       const feedbackEl = document.getElementById('demo-feedback-msg');
+      const clearUploadBtn = document.getElementById('demo-clear-upload-btn');
 
       const downloadBtn = document.getElementById('demo-download-btn');
       const regenerateBtn = document.getElementById('demo-regenerate-btn');
@@ -1420,96 +1395,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       let selectedPersonality = 'Elegant';
       let selectedPlatform = 'Instagram';
       let variantIndex = 0;
-      let hasCustomUpload = false;
+      let uploadedImageDataUrl = null;
       let lastAiCreative = null;
+      let lastPosterUrl = null;
       let isGenerating = false;
 
       const demoSourceTag = document.querySelector('#try-bizora .font-mono.text-label-sm');
       const generateBtn = document.getElementById('demo-generate-btn');
 
-      const personalityStyles = {
-        Minimal: {
-          canvasBg: '#FFFFFF',
-          textColor: '#292521',
-          mutedColor: '#5C534B',
-          accentColor: '#75432F',
-          ctaBg: '#292521',
-          ctaText: '#FAF7F2',
-          eyebrow: 'Clean & Essential'
-        },
-        Elegant: {
-          canvasBg: '#FAF7F2',
-          textColor: '#292521',
-          mutedColor: '#5C534B',
-          accentColor: '#963D1D',
-          ctaBg: '#292521',
-          ctaText: '#FAF7F2',
-          eyebrow: 'New Season Drop'
-        },
-        Playful: {
-          canvasBg: '#FDF2E3',
-          textColor: '#292521',
-          mutedColor: '#693D0B',
-          accentColor: '#A66318',
-          ctaBg: '#963D1D',
-          ctaText: '#FFFFFF',
-          eyebrow: 'Fresh & Vibrant'
-        },
-        Premium: {
-          canvasBg: '#292521',
-          textColor: '#FAF7F2',
-          mutedColor: '#DED3C7',
-          accentColor: '#E7F0EB',
-          ctaBg: '#963D1D',
-          ctaText: '#FFFFFF',
-          eyebrow: 'Signature Edition'
-        },
-        Bold: {
-          canvasBg: '#F0E9DF',
-          textColor: '#292521',
-          mutedColor: '#5C534B',
-          accentColor: '#963D1D',
-          ctaBg: '#963D1D',
-          ctaText: '#FFFFFF',
-          eyebrow: 'Limited Spotlight'
-        }
-      };
-
       const platformCopy = {
-        Instagram: {
-          badge: 'Instagram Post Preview',
-          cta: 'Shop the Collection',
-          metaPrefix: 'Sponsored'
-        },
-        Facebook: {
-          badge: 'Facebook Post Preview',
-          cta: 'Learn More',
-          metaPrefix: 'Sponsored Post'
-        },
-        LinkedIn: {
-          badge: 'LinkedIn Post Preview',
-          cta: 'Explore Solution',
-          metaPrefix: 'Promoted'
-        }
+        Instagram: { badge: 'Instagram Post Preview', metaPrefix: 'Sponsored' },
+        Facebook: { badge: 'Facebook Post Preview', metaPrefix: 'Sponsored Post' },
+        LinkedIn: { badge: 'LinkedIn Post Preview', metaPrefix: 'Promoted' }
       };
-
-      const creativeAngles = [
-        {
-          eyebrowSuffix: '',
-          subcopyFn: (aud, prod) => `Crafted for ${aud}. Experience ${prod} with unmistakable quality.`,
-          ctaSuffix: ''
-        },
-        {
-          eyebrowSuffix: ' • Featured',
-          subcopyFn: (aud, prod) => `Designed specifically for ${aud} looking for standout ${prod.toLowerCase()}.`,
-          ctaSuffix: ' Today'
-        },
-        {
-          eyebrowSuffix: ' • Spotlight',
-          subcopyFn: (aud, prod) => `Why ${aud} choose us for ${prod.toLowerCase()} every season.`,
-          ctaSuffix: ' Now'
-        }
-      ];
 
       function getInitials(name) {
         const parts = (name || 'BZ').trim().split(/\s+/);
@@ -1553,69 +1451,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
-      function renderPreview(aiOverride) {
+      function syncFrameHeader() {
         const bizName = (bizNameInput.value || 'Aarav Textiles').trim();
         const industry = industrySelect.value || 'Fashion';
         const product = (productInput.value || 'Premium Winter Collection').trim();
-        const audience = (audienceInput.value || 'modern customers').trim();
         const offer = (offerInput.value || '').trim();
-
-        const style = personalityStyles[selectedPersonality] || personalityStyles.Elegant;
         const pInfo = platformCopy[selectedPlatform] || platformCopy.Instagram;
-        const angle = creativeAngles[variantIndex % creativeAngles.length];
-        const ai = aiOverride !== undefined ? aiOverride : lastAiCreative;
 
         if (platformBadge) platformBadge.textContent = pInfo.badge;
         if (personalityBadge) personalityBadge.textContent = `${selectedPersonality} Style`;
-
         if (avatarEl) avatarEl.textContent = getInitials(bizName);
         if (handleEl) handleEl.textContent = bizName;
         if (metaEl) metaEl.textContent = `${pInfo.metaPrefix} • ${industry}`;
-        if (brandPillEl) brandPillEl.textContent = bizName.toUpperCase();
 
-        if (offerBadgeEl) {
-          if (offer) {
-            offerBadgeEl.textContent = offer;
-            offerBadgeEl.classList.remove('hidden');
-          } else {
-            offerBadgeEl.classList.add('hidden');
-          }
-        }
-
-        if (creativeCanvas) {
-          creativeCanvas.style.backgroundColor = style.canvasBg;
-          creativeCanvas.style.color = style.textColor;
-        }
-        if (eyebrowEl) {
-          eyebrowEl.textContent = ai?.eyebrow || `${style.eyebrow}${angle.eyebrowSuffix}`;
-          eyebrowEl.style.color = style.accentColor;
-        }
-        if (headlineEl) {
-          headlineEl.textContent = ai?.headline || product;
-          headlineEl.style.color = style.textColor;
-        }
-        if (subcopyEl) {
-          subcopyEl.textContent = ai?.subcopy || angle.subcopyFn(audience, product);
-          subcopyEl.style.color = style.mutedColor;
-        }
-        if (audienceTagEl) {
-          audienceTagEl.textContent = `For ${audience}`;
-          audienceTagEl.style.color = style.mutedColor;
-        }
-        if (ctaPillEl) {
-          ctaPillEl.style.backgroundColor = style.ctaBg;
-          ctaPillEl.style.color = style.ctaText;
-        }
-        if (ctaTextEl) {
-          ctaTextEl.textContent = ai?.cta || `${pInfo.cta}${angle.ctaSuffix}`;
-        }
-        if (captionEl) {
-          if (ai?.caption) {
-            captionEl.innerHTML = `<strong class="text-light-on-surface">${escHtml(bizName)}</strong> ${escHtml(ai.caption)}`;
-          } else {
-            const offerCopy = offer ? ` — enjoy ${offer} for a limited time.` : '.';
-            captionEl.innerHTML = `<strong class="text-light-on-surface">${escHtml(bizName)}</strong> Discover ${escHtml(product)}${escHtml(offerCopy)}`;
-          }
+        if (captionEl && !lastAiCreative) {
+          const offerCopy = offer ? ` — enjoy ${offer} for a limited time.` : '.';
+          captionEl.innerHTML = `<strong class="text-light-on-surface">${escHtml(bizName)}</strong> Click <em>Generate My Brand Creative</em> to craft bespoke AI artwork &amp; caption for ${escHtml(product)}${escHtml(offerCopy)}`;
         }
       }
 
@@ -1630,6 +1481,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const audience = (audienceInput.value || 'modern customers').trim();
         const offer = (offerInput.value || '').trim();
 
+        syncFrameHeader();
         if (generateBtn) generateBtn.disabled = true;
         if (loadingEl && previewFrame) {
           previewFrame.setAttribute('hidden', '');
@@ -1648,34 +1500,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               offer,
               personality: selectedPersonality,
               platform: selectedPlatform,
-              hasCustomUpload,
+              uploadedImageDataUrl,
               variantIndex
             })
           });
           const data = await res.json();
-          if (res.ok && data.ok) {
+          if (res.ok && data.ok && data.posterUrl) {
             lastAiCreative = data.creative || null;
-            if (!hasCustomUpload && data.imageUrl && visualImgEl) {
-              visualImgEl.src = data.imageUrl;
+            lastPosterUrl = data.posterUrl;
+            if (posterImgEl) {
+              posterImgEl.src = data.posterUrl;
+              posterImgEl.removeAttribute('hidden');
             }
-            renderPreview(lastAiCreative);
+            if (emptyPromptEl) emptyPromptEl.setAttribute('hidden', '');
+            if (captionEl && lastAiCreative?.caption) {
+              captionEl.innerHTML = `<strong class="text-light-on-surface">${escHtml(bizName)}</strong> ${escHtml(lastAiCreative.caption)}`;
+            }
             if (demoSourceTag) {
-              demoSourceTag.textContent = hasCustomUpload
-                ? 'Live AI Copy • Your Photo Preserved'
-                : data.imageUrl
-                  ? 'Live AI Creative • Gemini + FLUX'
-                  : 'Live AI Copy • Preview Ready';
+              demoSourceTag.textContent = data.hasLivePhoto
+                ? `Live AI Poster • ${data.layoutName || 'Bespoke Design'}`
+                : `AI Studio Poster • ${data.layoutName || 'Bespoke Design'}`;
             }
-            showFeedback(`Generated live ${selectedPlatform} creative for ${bizName}!`);
+            showFeedback(`Generated fresh ${data.layoutName || selectedPlatform} creative for ${bizName}!`);
           } else {
-            lastAiCreative = null;
-            renderPreview(null);
-            showFeedback(data.error || 'Preview updated using template fallback.');
+            showFeedback(data.error || 'Could not generate creative right now — please try again.');
           }
         } catch (_) {
-          lastAiCreative = null;
-          renderPreview(null);
-          showFeedback('Preview updated locally (live AI unreachable).');
+          showFeedback('Live AI server unreachable right now — please try again.');
         } finally {
           isGenerating = false;
           if (generateBtn) generateBtn.disabled = false;
@@ -1690,7 +1541,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         btn.addEventListener('click', () => {
           selectedPersonality = btn.getAttribute('data-personality') || 'Elegant';
           updatePersonalityButtons();
-          renderPreview();
+          syncFrameHeader();
+          if (lastPosterUrl) generateLiveAiCreative(false);
         });
       });
 
@@ -1698,7 +1550,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         btn.addEventListener('click', () => {
           selectedPlatform = btn.getAttribute('data-platform') || 'Instagram';
           updatePlatformButtons();
-          renderPreview();
+          syncFrameHeader();
+          if (lastPosterUrl) generateLiveAiCreative(false);
         });
       });
 
@@ -1706,15 +1559,45 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         uploadInput.addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
-          hasCustomUpload = true;
           if (uploadLabel) uploadLabel.textContent = file.name;
+          if (clearUploadBtn) clearUploadBtn.removeAttribute('hidden');
           const reader = new FileReader();
           reader.onload = (ev) => {
-            if (visualImgEl && ev.target && ev.target.result) {
-              visualImgEl.src = ev.target.result;
-            }
+            if (!ev.target || !ev.target.result) return;
+            const rawUrl = String(ev.target.result);
+            // Resize cleanly to <= 512px so even huge screenshots upload instantaneously & fit inside 1MB limits
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 512;
+              const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+              const c = document.createElement('canvas');
+              c.width = Math.max(1, Math.round(img.width * scale));
+              c.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = c.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(img, 0, 0, c.width, c.height);
+                uploadedImageDataUrl = c.toDataURL('image/jpeg', 0.85);
+              } else {
+                uploadedImageDataUrl = rawUrl;
+              }
+              showFeedback('Image attached — click Generate to create a fresh AI poster with your image cleanly framed on top!');
+            };
+            img.onerror = () => {
+              uploadedImageDataUrl = rawUrl;
+            };
+            img.src = rawUrl;
           };
           reader.readAsDataURL(file);
+        });
+      }
+
+      if (clearUploadBtn) {
+        clearUploadBtn.addEventListener('click', () => {
+          uploadedImageDataUrl = null;
+          if (uploadInput) uploadInput.value = '';
+          if (uploadLabel) uploadLabel.textContent = 'Upload logo or product image (JPG, PNG)';
+          clearUploadBtn.setAttribute('hidden', '');
+          showFeedback('Removed uploaded image — next generation will be 100% AI artwork.');
         });
       }
 
@@ -1731,59 +1614,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       if (downloadBtn) {
         downloadBtn.addEventListener('click', async () => {
+          if (!lastPosterUrl) {
+            showFeedback('Click "Generate My Brand Creative" first to create your downloadable poster!');
+            return;
+          }
           const bizName = (bizNameInput.value || 'Bizora-Brand').trim();
-          const style = personalityStyles[selectedPersonality] || personalityStyles.Elegant;
-          const headline = headlineEl ? headlineEl.textContent : '';
-          const subcopy = subcopyEl ? subcopyEl.textContent : '';
-          const eyebrow = eyebrowEl ? eyebrowEl.textContent : '';
-          const offer = (offerInput.value || '').trim();
-          const cta = ctaTextEl ? ctaTextEl.textContent : 'Shop Now';
-
-          let embeddedPhoto = '';
           try {
-            if (visualImgEl && visualImgEl.src) {
-              if (visualImgEl.src.startsWith('data:')) {
-                embeddedPhoto = visualImgEl.src;
-              } else {
-                const imgResp = await fetch(visualImgEl.src);
-                const blob = await imgResp.blob();
-                embeddedPhoto = await new Promise((resolve) => {
-                  const fr = new FileReader();
-                  fr.onload = () => resolve(String(fr.result || ''));
-                  fr.readAsDataURL(blob);
-                });
-              }
-            }
-          } catch (_) {}
-
-          const xmlEsc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-          const svgDoc = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
-            <rect width="1080" height="1080" fill="${style.canvasBg}"/>
-            <rect x="64" y="64" width="320" height="54" rx="27" fill="rgba(255,255,255,0.9)" stroke="#DED3C7"/>
-            <text x="224" y="99" text-anchor="middle" fill="#292521" font-family="Manrope, sans-serif" font-size="22" font-weight="700">${xmlEsc(bizName.toUpperCase().slice(0, 22))}</text>
-            ${offer ? `<rect x="816" y="64" width="200" height="54" rx="27" fill="rgba(150,61,29,0.14)"/><text x="916" y="99" text-anchor="middle" fill="#963D1D" font-family="monospace" font-size="22" font-weight="700">${xmlEsc(offer.slice(0, 14))}</text>` : ''}
-            ${embeddedPhoto ? `<clipPath id="pc"><rect x="580" y="180" width="436" height="520" rx="28"/></clipPath><image href="${embeddedPhoto}" x="580" y="180" width="436" height="560" preserveAspectRatio="xMidYMin slice" clip-path="url(#pc)"/>` : ''}
-            <text x="64" y="250" fill="${style.accentColor}" font-family="Manrope, sans-serif" font-size="24" font-weight="700">${xmlEsc(eyebrow.toUpperCase())}</text>
-            <foreignObject x="64" y="280" width="480" height="440">
-              <div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Manrope,sans-serif;color:${style.textColor};">
-                <div style="font-size:56px;font-weight:800;line-height:1.12;margin-bottom:24px;">${xmlEsc(headline)}</div>
-                <div style="font-size:28px;line-height:1.45;color:${style.mutedColor};">${xmlEsc(subcopy)}</div>
-              </div>
-            </foreignObject>
-            <rect x="64" y="910" width="340" height="72" rx="14" fill="${style.ctaBg}"/>
-            <text x="234" y="955" text-anchor="middle" fill="${style.ctaText}" font-family="Manrope, sans-serif" font-size="26" font-weight="700">${xmlEsc(cta)} →</text>
-          </svg>`;
-
-          const dlBlob = new Blob([svgDoc], { type: 'image/svg+xml;charset=utf-8' });
-          const dlUrl = URL.createObjectURL(dlBlob);
-          const a = document.createElement('a');
-          a.href = dlUrl;
-          a.download = `${bizName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${selectedPlatform.toLowerCase()}-creative.svg`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
-          showFeedback(`Downloaded ${selectedPlatform} creative preview for ${bizName}!`);
+            const resp = await fetch(lastPosterUrl);
+            const blob = await resp.blob();
+            const dlUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = dlUrl;
+            a.download = `${bizName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${selectedPlatform.toLowerCase()}-creative.svg`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+            showFeedback(`Downloaded 1080×1080 ${selectedPlatform} creative for ${bizName}!`);
+          } catch (_) {
+            showFeedback('Could not download preview — please regenerate and try again.');
+          }
         });
       }
 
@@ -1806,7 +1656,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
-      renderPreview();
+      syncFrameHeader();
     })();
   </script>
 
