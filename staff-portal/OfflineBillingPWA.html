@@ -284,13 +284,28 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">
             <div>
               <h2 class="text-base font-bold text-light-on-surface">Online Storefront Orders &amp; Fulfillment</h2>
-              <p class="text-xs text-light-on-surface-variant">Pack auto-books Test Courier AWB • Dispatch deducts reserved stock • Deliver recognizes sale in Analytics.</p>
+              <p class="text-xs text-light-on-surface-variant">Pack auto-books Test Courier AWB • Dispatch deducts reserved stock • Deliver counts sale • Dispatched orders also support COD Undelivered &amp; Lost in Transit.</p>
             </div>
             <span id="online-orders-pill" class="px-2.5 py-1 rounded-full bg-light-surface-container-low font-mono text-xs font-semibold text-light-primary">0 live online</span>
           </div>
           <div id="online-orders-feedback" class="hidden px-3 py-2 rounded-lg text-xs font-semibold"></div>
           <div id="online-orders-list" class="flex flex-col gap-2.5 text-xs">
             <div class="p-3 rounded-lg bg-light-surface border border-light-outline-variant text-light-on-surface-variant">Loading online storefront orders...</div>
+          </div>
+        </div>
+
+        <!-- Stage 6.3: Returns (Sellable vs. Damaged), Exchanges, COD RTO & Lost-in-Transit -->
+        <div id="returns-workbench-card" class="bg-white border border-light-outline-variant rounded-xl p-6 shadow-sm flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant">
+            <div>
+              <h2 class="text-base font-bold text-light-on-surface">Returns, Exchanges, COD RTO &amp; Lost-in-Transit</h2>
+              <p class="text-xs text-light-on-surface-variant">PRD §10: Verify Sellable (+Available) vs. Damaged (+Damaged Quarantine ONLY) • Exchange reduces replacement at dispatch • Lost parcels excluded from sales.</p>
+            </div>
+            <span id="returns-count-pill" class="px-2.5 py-1 rounded-full bg-light-surface-container-low font-mono text-xs font-semibold text-light-primary">0 pending</span>
+          </div>
+          <div id="returns-feedback" class="hidden px-3 py-2 rounded-lg text-xs font-semibold"></div>
+          <div id="returns-list" class="flex flex-col gap-2.5 text-xs">
+            <div class="p-3 rounded-lg bg-light-surface border border-light-outline-variant text-light-on-surface-variant">Loading returns &amp; exceptions...</div>
           </div>
         </div>
 
@@ -942,9 +957,21 @@
             } else if (o.status === "dispatched") {
               actionBtns = `
                 <button type="button" data-ord-id="${esc(o.id)}" data-next="delivered" class="fulfill-btn px-3 py-1.5 rounded-lg bg-success hover:opacity-90 text-white font-semibold text-[11px]">Mark Delivered (Count Sale)</button>
+                ${o.payment_mode === "cod" ? `<button type="button" data-cod-rto-id="${esc(o.id)}" class="cod-rto-btn px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold text-[11px]">COD Undelivered</button>` : ""}
+                <button type="button" data-lost-id="${esc(o.id)}" class="lost-btn px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 font-semibold text-[11px]">Lost in Transit</button>
               `;
             } else if (o.status === "delivered") {
-              actionBtns = `<span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-semibold text-[11px]">✓ Sale Counted</span>`;
+              actionBtns = `
+                <span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-semibold text-[11px]">✓ Sale Counted</span>
+                <button type="button" data-ret-ord="${esc(o.id)}" data-ret-sku="${esc(o.items?.[0]?.sku || "")}" class="log-ret-btn px-2.5 py-1 rounded-lg border border-light-outline-variant bg-white hover:border-light-primary text-light-on-surface font-semibold text-[11px]">Log Return</button>
+                <button type="button" data-exc-ord="${esc(o.id)}" data-exc-sku="${esc(o.items?.[0]?.sku || "")}" class="log-exc-btn px-2.5 py-1 rounded-lg border border-light-outline-variant bg-white hover:border-light-primary text-light-on-surface font-semibold text-[11px]">Log Exchange</button>
+              `;
+            } else if (o.status === "lost_in_transit") {
+              actionBtns = `<span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 font-semibold text-[11px]">Lost • Claim Filed (Not a Sale)</span>`;
+            } else if (o.status === "cod_undelivered") {
+              actionBtns = `<span class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-semibold text-[11px]">COD RTO • Verify Below</span>`;
+            } else if (o.status === "returned" || o.status === "returned_damaged" || o.status === "exchanged") {
+              actionBtns = `<span class="px-2.5 py-1 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-semibold text-[11px] capitalize">${esc(o.status.replace(/_/g, " "))}</span>`;
             }
 
             const courierLine = o.courier && o.courier.awb
@@ -989,9 +1016,262 @@
                   : "";
                 const saleMsg = nextStatus === "delivered" ? " Sale is now counted in Analytics!" : "";
                 showBox("online-orders-feedback", `✓ Order ${trData.order.order_no} moved to ${nextStatus.toUpperCase()}.${awbMsg}${saleMsg}`, "ok");
-                await Promise.all([loadOnlineOrders(), loadLedger()]);
+                await Promise.all([loadOnlineOrders(), loadReturnsWorkbench(), loadLedger()]);
               } catch (_) {
                 showBox("online-orders-feedback", "Network error updating order.", "err");
+                btn.disabled = false;
+              }
+            });
+          });
+
+          // Stage 6.3: COD Undelivered (RTO) button handler
+          list.querySelectorAll(".cod-rto-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const ordId = btn.getAttribute("data-cod-rto-id");
+              btn.disabled = true;
+              try {
+                const r = await fetch(`/api/orders/${encodeURIComponent(ordId)}/cod-undelivered`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({})
+                });
+                const d = await r.json();
+                if (!r.ok || !d.ok) {
+                  showBox("online-orders-feedback", d.error || "Could not mark COD undelivered.", "err");
+                  btn.disabled = false;
+                  return;
+                }
+                showBox("online-orders-feedback", `✓ Marked ${d.order_no} as COD Undelivered (RTO). Verify item condition below before restocking!`, "warn");
+                await Promise.all([loadOnlineOrders(), loadReturnsWorkbench(), loadLedger()]);
+              } catch (_) {
+                showBox("online-orders-feedback", "Network error updating COD order.", "err");
+                btn.disabled = false;
+              }
+            });
+          });
+
+          // Stage 6.3: Lost in Transit button handler
+          list.querySelectorAll(".lost-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const ordId = btn.getAttribute("data-lost-id");
+              btn.disabled = true;
+              try {
+                const r = await fetch(`/api/orders/${encodeURIComponent(ordId)}/lost-in-transit`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({})
+                });
+                const d = await r.json();
+                if (!r.ok || !d.ok) {
+                  showBox("online-orders-feedback", d.error || "Could not mark lost in transit.", "err");
+                  btn.disabled = false;
+                  return;
+                }
+                showBox("online-orders-feedback", `⚠ ${d.order.order_no} marked Lost in Transit (Claim ${d.order.courier_claim_ref}). Stock stays reduced once and it is excluded from sales!`, "warn");
+                await Promise.all([loadOnlineOrders(), loadReturnsWorkbench(), loadLedger()]);
+              } catch (_) {
+                showBox("online-orders-feedback", "Network error updating order.", "err");
+                btn.disabled = false;
+              }
+            });
+          });
+
+          // Stage 6.3: Staff Log Return button handler
+          list.querySelectorAll(".log-ret-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const ordId = btn.getAttribute("data-ret-ord");
+              const sku = btn.getAttribute("data-ret-sku");
+              const reason = window.prompt("Return reason (e.g. Damaged item, Wrong item, Size mismatch):", "Customer requested return");
+              if (reason === null) return;
+              const cat = /damag|torn|defect/i.test(reason) ? "damaged" : /wrong/i.test(reason) ? "wrong_item" : "size_or_fit";
+              btn.disabled = true;
+              try {
+                const r = await fetch(`/api/orders/${encodeURIComponent(ordId)}/return`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ sku, reason_category: cat, reason })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.ok) {
+                  showBox("online-orders-feedback", d.error || "Could not log return.", "err");
+                  btn.disabled = false;
+                  return;
+                }
+                showBox("online-orders-feedback", `✓ Return ${d.return_record.id} created for ${d.return_record.order_no}. Inspect & verify below!`, "ok");
+                await Promise.all([loadOnlineOrders(), loadReturnsWorkbench()]);
+              } catch (_) {
+                showBox("online-orders-feedback", "Network error creating return.", "err");
+                btn.disabled = false;
+              }
+            });
+          });
+
+          // Stage 6.3: Staff Log Exchange button handler
+          list.querySelectorAll(".log-exc-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const ordId = btn.getAttribute("data-exc-ord");
+              const origSku = btn.getAttribute("data-exc-sku");
+              const defaultRep = (cachedProducts.find((p) => p.sku !== origSku && p.stock_available > 0) || cachedProducts[0])?.sku || origSku;
+              const repSku = window.prompt("Enter replacement SKU for exchange:", defaultRep);
+              if (!repSku) return;
+              btn.disabled = true;
+              try {
+                const r = await fetch(`/api/orders/${encodeURIComponent(ordId)}/exchange`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ sku: origSku, replacement_sku: repSku.trim(), reason_category: "size_or_fit", reason: `Exchange for ${repSku.trim()}` })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.ok) {
+                  showBox("online-orders-feedback", d.error || "Could not log exchange.", "err");
+                  btn.disabled = false;
+                  return;
+                }
+                showBox("online-orders-feedback", `✓ Exchange ${d.return_record.id} created (${origSku} → ${repSku.trim()}). Verify returned item below, then dispatch replacement!`, "ok");
+                await Promise.all([loadOnlineOrders(), loadReturnsWorkbench()]);
+              } catch (_) {
+                showBox("online-orders-feedback", "Network error creating exchange.", "err");
+                btn.disabled = false;
+              }
+            });
+          });
+        } catch (_) {}
+      }
+
+      async function loadReturnsWorkbench() {
+        const list = document.getElementById("returns-list");
+        const pill = document.getElementById("returns-count-pill");
+        if (!list) return;
+        try {
+          const res = await fetch("/api/returns");
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.ok) return;
+
+          const liveReturns = (data.returns || []).filter((r) => !r.is_sample_data);
+          const liveLost = (data.lost_in_transit || []).filter((o) => !o.is_sample_data);
+          const pendingCount = liveReturns.filter((r) => r.verification_status !== "verified" || (r.type === "exchange" && !r.replacement_dispatched)).length;
+          if (pill) pill.textContent = `${pendingCount} pending • ${liveLost.length} lost`;
+
+          if (liveReturns.length === 0 && liveLost.length === 0) {
+            list.innerHTML = `<div class="p-3 rounded-lg bg-light-surface border border-light-outline-variant text-light-on-surface-variant">No live returns, exchanges, COD RTOs, or lost-in-transit parcels yet. Customers can request returns from Track Order, or staff can log them from Online Orders above.</div>`;
+            return;
+          }
+
+          const retCards = liveReturns.slice(0, 12).map((r) => {
+            const typeLabel = r.type === "cod_undelivered" ? "COD Undelivered (RTO)" : r.type === "exchange" ? "Exchange" : "Return";
+            const isPending = r.verification_status !== "verified";
+            const needsDispatch = r.type === "exchange" && r.verification_status === "verified" && !r.replacement_dispatched;
+
+            let actionsHtml = "";
+            if (isPending) {
+              actionsHtml = `
+                <button type="button" data-verify-id="${esc(r.id)}" data-cond="sellable" class="verify-ret-btn px-2.5 py-1.5 rounded-lg bg-success hover:opacity-90 text-white font-semibold text-[11px]">✓ Sellable (+Available)</button>
+                <button type="button" data-verify-id="${esc(r.id)}" data-cond="damaged" class="verify-ret-btn px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-[11px]">⚠ Damaged (+Quarantine)</button>
+              `;
+            } else if (needsDispatch) {
+              actionsHtml = `
+                <button type="button" data-disp-exc-id="${esc(r.id)}" class="disp-exc-btn px-3 py-1.5 rounded-lg bg-light-primary hover:bg-light-primary-container text-white font-semibold text-[11px]">Dispatch Replacement (${esc(r.replacement_sku)})</button>
+              `;
+            } else {
+              const effBadge =
+                r.condition === "damaged"
+                  ? `<span class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 font-semibold text-[11px]">Quarantined in Damaged Stock</span>`
+                  : `<span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-semibold text-[11px]">✓ Restocked Available</span>`;
+              actionsHtml = effBadge;
+            }
+
+            const extraMeta = [
+              r.refund_ref ? `Refund: ${r.refund_ref} (₹${Number(r.refund_inr || 0).toLocaleString("en-IN")})` : "",
+              r.replacement_sku ? `Replacement: ${r.replacement_sku}${r.replacement_awb ? ` • AWB ${r.replacement_awb}` : ""}` : "",
+              r.routed_via_handler ? "Essential Plan • Handler Routed" : ""
+            ].filter(Boolean).join(" • ");
+
+            return `
+              <div class="p-3.5 rounded-lg border border-light-outline-variant bg-light-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono font-bold text-light-on-surface">${esc(r.order_no)}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-semibold text-[10px]">${esc(typeLabel)}</span>
+                    <span class="font-mono text-light-primary font-semibold">${esc(r.sku)} × ${r.qty}</span>
+                  </div>
+                  <div class="text-[11px] text-light-on-surface-variant mt-0.5">${esc(r.reason || r.title)}</div>
+                  ${extraMeta ? `<div class="text-[11px] font-mono text-on-success-container mt-0.5">${esc(extraMeta)}</div>` : ""}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">${actionsHtml}</div>
+              </div>
+            `;
+          });
+
+          const lostCards = liveLost.slice(0, 6).map((o) => `
+            <div class="p-3.5 rounded-lg border border-red-200 bg-red-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-bold text-red-900">${esc(o.order_no)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-semibold text-[10px]">Lost in Transit</span>
+                  <span class="font-mono text-xs font-bold text-red-800">₹${Number(o.total_inr || 0).toLocaleString("en-IN")}</span>
+                </div>
+                <div class="text-[11px] text-red-800 mt-0.5">Courier Claim: <strong>${esc(o.courier_claim_ref || o.courier_claim_status)}</strong> • Stock stays reduced once • Excluded from Analytics sales</div>
+              </div>
+            </div>
+          `);
+
+          list.innerHTML = [...retCards, ...lostCards].join("");
+
+          list.querySelectorAll(".verify-ret-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const retId = btn.getAttribute("data-verify-id");
+              const cond = btn.getAttribute("data-cond");
+              btn.disabled = true;
+              try {
+                const r = await fetch(`/api/returns/${encodeURIComponent(retId)}/verify`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ condition: cond })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.ok) {
+                  showBox("returns-feedback", d.error || "Could not verify return.", "err");
+                  btn.disabled = false;
+                  return;
+                }
+                const snap = d.stock_snapshot;
+                const snapTxt = snap ? ` (${snap.sku}: ${snap.stock_available} available, ${snap.stock_damaged} damaged)` : "";
+                showBox(
+                  "returns-feedback",
+                  cond === "sellable"
+                    ? `✓ Verified SELLABLE — restocked to available stock${d.return_record.refund_ref ? ` & initiated test refund ${d.return_record.refund_ref}` : ""}${snapTxt}.`
+                    : `⚠ Verified DAMAGED — moved ONLY to damaged stock (NOT sellable)${d.return_record.refund_ref ? ` & initiated test refund ${d.return_record.refund_ref}` : ""}${snapTxt}.`,
+                  cond === "sellable" ? "ok" : "warn"
+                );
+                await Promise.all([loadReturnsWorkbench(), loadOnlineOrders(), loadLedger()]);
+              } catch (_) {
+                showBox("returns-feedback", "Network error verifying item.", "err");
+                btn.disabled = false;
+              }
+            });
+          });
+
+          list.querySelectorAll(".disp-exc-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const retId = btn.getAttribute("data-disp-exc-id");
+              btn.disabled = true;
+              try {
+                const r = await fetch(`/api/returns/${encodeURIComponent(retId)}/dispatch-exchange`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({})
+                });
+                const d = await r.json();
+                if (!r.ok || !d.ok) {
+                  showBox("returns-feedback", d.error || "Could not dispatch replacement.", "err");
+                  btn.disabled = false;
+                  return;
+                }
+                showBox("returns-feedback", `✓ Exchange replacement ${d.exchange.replacement_sku} dispatched (AWB: ${d.exchange.replacement_awb}). Replacement stock reduced to ${d.exchange.replacement_stock_available}.`, "ok");
+                await Promise.all([loadReturnsWorkbench(), loadOnlineOrders(), loadLedger()]);
+              } catch (_) {
+                showBox("returns-feedback", "Network error dispatching replacement.", "err");
                 btn.disabled = false;
               }
             });
@@ -1003,7 +1283,7 @@
         document.getElementById("bill-number").value = nextBillNumber();
         updateOnlineUi();
         await renderOfflineQueue();
-        await Promise.all([loadLedger(), loadOnlineOrders(), loadSampleStatus(), loadConnectorHistory()]);
+        await Promise.all([loadLedger(), loadOnlineOrders(), loadReturnsWorkbench(), loadSampleStatus(), loadConnectorHistory()]);
       });
     })();
   </script>

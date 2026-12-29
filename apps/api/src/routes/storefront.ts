@@ -12,6 +12,15 @@ import {
   listOnlineOrdersForClient,
   transitionOnlineOrder
 } from "../services/online-orders.js";
+import {
+  dispatchExchangeReplacement,
+  listReturnsForClient,
+  markOrderCodUndelivered,
+  markOrderLostInTransit,
+  requestOrderReturnOrExchange,
+  requestPublicStoreReturnOrExchange,
+  verifyReturnItem
+} from "../services/returns-engine.js";
 
 type AuthedReq = FastifyRequest & { sessionUser?: SessionUser };
 
@@ -40,6 +49,27 @@ const CreateOrderSchema = z.object({
 const TransitionOrderSchema = z.object({
   client_id: z.string().optional(),
   next_status: z.enum(["packed", "dispatched", "delivered", "cancelled"]),
+  note: z.string().trim().max(300).optional()
+});
+
+const ReturnRequestSchema = z.object({
+  client_id: z.string().optional(),
+  type: z.enum(["return", "exchange"]).default("return"),
+  sku: z.string().trim().max(60).optional(),
+  qty: z.number().int().positive().max(100).optional(),
+  reason_category: z.enum(["wrong_item", "damaged", "size_or_fit", "changed_mind", "other"]).default("damaged"),
+  reason: z.string().trim().max(300).default(""),
+  replacement_sku: z.string().trim().max(60).optional()
+});
+
+const OrderExceptionNoteSchema = z.object({
+  client_id: z.string().optional(),
+  note: z.string().trim().max(300).optional()
+});
+
+const VerifyReturnSchema = z.object({
+  client_id: z.string().optional(),
+  condition: z.enum(["sellable", "damaged"]),
   note: z.string().trim().max(300).optional()
 });
 
@@ -182,6 +212,218 @@ export async function registerStorefrontRoutes(app: FastifyInstance): Promise<vo
         note: parsed.data.note
       });
 
+      if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
+      return result;
+    }
+  );
+
+  // 5b. Feature 6.3 — Public End-Customer Return or Exchange Request (Screen #19 Order Tracker, Plan-Gated per PRD §6)
+  app.post("/api/store/:slug/orders/:orderNo/return-request", async (req, reply) => {
+    const db = getDb();
+    if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+    const { slug, orderNo } = req.params as { slug: string; orderNo: string };
+
+    const parsed = ReturnRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, error: parsed.error.issues[0]?.message || "Invalid return request." });
+    }
+
+    const result = await requestPublicStoreReturnOrExchange(db, {
+      slug,
+      orderNo,
+      type: parsed.data.type,
+      sku: parsed.data.sku,
+      qty: parsed.data.qty,
+      reasonCategory: parsed.data.reason_category,
+      reason: parsed.data.reason,
+      replacementSku: parsed.data.replacement_sku
+    });
+    if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
+    return reply.status(201).send(result);
+  });
+
+  // 5c. Feature 6.3 — List Returns, Exchanges, COD RTOs & Lost-in-Transit Orders (Staff / Owner / Handler / Founder)
+  app.get(
+    "/api/returns",
+    { preHandler: requireAuth(["client_staff", "client_owner", "handler", "founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const q = (req.query || {}) as { client_id?: string };
+      const clientId = resolveClientScope(user, q.client_id);
+      if (!clientId) return reply.status(400).send({ ok: false, error: "Missing client_id." });
+      return listReturnsForClient(db, clientId);
+    }
+  );
+
+  // 5d. Feature 6.3 — Staff / Handler Initiate Return on Delivered Order
+  app.post(
+    "/api/orders/:orderId/return",
+    { preHandler: requireAuth(["client_staff", "client_owner", "handler", "founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const { orderId } = req.params as { orderId: string };
+      const parsed = ReturnRequestSchema.safeParse({ ...(req.body as Record<string, unknown>), type: "return" });
+      if (!parsed.success) {
+        return reply.status(400).send({ ok: false, error: parsed.error.issues[0]?.message || "Invalid return payload." });
+      }
+      const clientId = resolveClientScope(user, parsed.data.client_id);
+      if (!clientId) return reply.status(400).send({ ok: false, error: "Missing client_id." });
+
+      const result = await requestOrderReturnOrExchange(db, {
+        clientId,
+        orderIdOrNo: orderId,
+        type: "return",
+        sku: parsed.data.sku,
+        qty: parsed.data.qty,
+        reasonCategory: parsed.data.reason_category,
+        reason: parsed.data.reason,
+        requestedBy: user.sub,
+        requestedByRole: user.role
+      });
+      if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
+      return reply.status(201).send(result);
+    }
+  );
+
+  // 5e. Feature 6.3 — Staff / Handler Initiate Exchange on Delivered Order (Mid & High plans only)
+  app.post(
+    "/api/orders/:orderId/exchange",
+    { preHandler: requireAuth(["client_staff", "client_owner", "handler", "founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const { orderId } = req.params as { orderId: string };
+      const parsed = ReturnRequestSchema.safeParse({ ...(req.body as Record<string, unknown>), type: "exchange" });
+      if (!parsed.success) {
+        return reply.status(400).send({ ok: false, error: parsed.error.issues[0]?.message || "Invalid exchange payload." });
+      }
+      const clientId = resolveClientScope(user, parsed.data.client_id);
+      if (!clientId) return reply.status(400).send({ ok: false, error: "Missing client_id." });
+
+      const result = await requestOrderReturnOrExchange(db, {
+        clientId,
+        orderIdOrNo: orderId,
+        type: "exchange",
+        sku: parsed.data.sku,
+        qty: parsed.data.qty,
+        reasonCategory: parsed.data.reason_category,
+        reason: parsed.data.reason,
+        replacementSku: parsed.data.replacement_sku,
+        requestedBy: user.sub,
+        requestedByRole: user.role
+      });
+      if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
+      return reply.status(201).send(result);
+    }
+  );
+
+  // 5f. Feature 6.3 — Mark Dispatched COD Order as Unpaid / Undelivered (Treated as Return → Restock After Checking)
+  app.post(
+    "/api/orders/:orderId/cod-undelivered",
+    { preHandler: requireAuth(["client_staff", "client_owner", "handler", "founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const { orderId } = req.params as { orderId: string };
+      const parsed = OrderExceptionNoteSchema.safeParse(req.body || {});
+      if (!parsed.success) return reply.status(400).send({ ok: false, error: "Invalid request." });
+      const clientId = resolveClientScope(user, parsed.data.client_id);
+      if (!clientId) return reply.status(400).send({ ok: false, error: "Missing client_id." });
+
+      const result = await markOrderCodUndelivered(db, {
+        clientId,
+        orderIdOrNo: orderId,
+        actorUserId: user.sub,
+        actorRole: user.role,
+        note: parsed.data.note
+      });
+      if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
+      return result;
+    }
+  );
+
+  // 5g. Feature 6.3 — Mark Dispatched Order as Lost in Transit (Stock Stays Reduced Once; NOT a Sale; Courier Claim Filed)
+  app.post(
+    "/api/orders/:orderId/lost-in-transit",
+    { preHandler: requireAuth(["client_staff", "client_owner", "handler", "founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const { orderId } = req.params as { orderId: string };
+      const parsed = OrderExceptionNoteSchema.safeParse(req.body || {});
+      if (!parsed.success) return reply.status(400).send({ ok: false, error: "Invalid request." });
+      const clientId = resolveClientScope(user, parsed.data.client_id);
+      if (!clientId) return reply.status(400).send({ ok: false, error: "Missing client_id." });
+
+      const result = await markOrderLostInTransit(db, {
+        clientId,
+        orderIdOrNo: orderId,
+        actorUserId: user.sub,
+        actorRole: user.role,
+        note: parsed.data.note
+      });
+      if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
+      return result;
+    }
+  );
+
+  // 5h. Feature 6.3 — Staff / Handler Verify Returned Item (sellable → +stock_available | damaged → +stock_damaged ONLY!)
+  app.post(
+    "/api/returns/:returnId/verify",
+    { preHandler: requireAuth(["client_staff", "client_owner", "handler", "founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const { returnId } = req.params as { returnId: string };
+      const parsed = VerifyReturnSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return reply.status(400).send({ ok: false, error: parsed.error.issues[0]?.message || "Select sellable or damaged." });
+      }
+      const clientId = resolveClientScope(user, parsed.data.client_id);
+      if (!clientId) return reply.status(400).send({ ok: false, error: "Missing client_id." });
+
+      const result = await verifyReturnItem(db, {
+        clientId,
+        returnId,
+        condition: parsed.data.condition,
+        actorUserId: user.sub,
+        actorRole: user.role,
+        note: parsed.data.note
+      });
+      if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
+      return result;
+    }
+  );
+
+  // 5i. Feature 6.3 — Staff / Handler Dispatch Exchange Replacement (Reduces replacement SKU stock at dispatch + AWB)
+  app.post(
+    "/api/returns/:returnId/dispatch-exchange",
+    { preHandler: requireAuth(["client_staff", "client_owner", "handler", "founder"]) },
+    async (req, reply) => {
+      const db = getDb();
+      if (!db) return reply.status(503).send({ ok: false, error: "Backend storage not connected" });
+      const user = (req as AuthedReq).sessionUser!;
+      const { returnId } = req.params as { returnId: string };
+      const parsed = OrderExceptionNoteSchema.safeParse(req.body || {});
+      if (!parsed.success) return reply.status(400).send({ ok: false, error: "Invalid request." });
+      const clientId = resolveClientScope(user, parsed.data.client_id);
+      if (!clientId) return reply.status(400).send({ ok: false, error: "Missing client_id." });
+
+      const result = await dispatchExchangeReplacement(db, {
+        clientId,
+        returnId,
+        actorUserId: user.sub,
+        actorRole: user.role,
+        note: parsed.data.note
+      });
       if (!result.ok) return reply.status(result.status).send({ ok: false, error: result.error });
       return result;
     }

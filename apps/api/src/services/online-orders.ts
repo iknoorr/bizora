@@ -432,6 +432,12 @@ export async function getPublicOrderStatus(db: Db, rawSlug: string, orderNo: str
 
   const planTier = (String(clientDoc.plan_tier || "base") as PlanTier);
   const cust = (order.customer as Record<string, unknown> | undefined) || {};
+  const linkedReturns = await db
+    .collection(COLLECTIONS.returns)
+    .find({ client_id: clientId, order_id: String(order._id) })
+    .sort({ created_at: -1 })
+    .limit(10)
+    .toArray();
 
   return {
     ok: true as const,
@@ -448,7 +454,28 @@ export async function getPublicOrderStatus(db: Db, rawSlug: string, orderNo: str
       items: Array.isArray(order.items) ? order.items : [],
       total_inr: Number(order.total_inr || 0),
       courier: order.courier || null,
+      courier_claim_status: order.courier_claim_status ? String(order.courier_claim_status) : null,
+      courier_claim_ref: order.courier_claim_ref ? String(order.courier_claim_ref) : null,
       timeline: Array.isArray(order.timeline) ? order.timeline : [],
+      returns: linkedReturns.map((r) => ({
+        id: String(r._id),
+        type: String(r.type || "return"),
+        sku: String(r.sku || ""),
+        qty: Number(r.qty || 1),
+        reason: String(r.reason || ""),
+        condition: String(r.condition || "pending"),
+        verification_status: String(r.verification_status || "pending_verification"),
+        stock_effect: String(r.stock_effect || "pending"),
+        refund_inr: Number(r.refund_inr || 0),
+        refund_status: String(r.refund_status || ""),
+        refund_ref: r.refund_ref ? String(r.refund_ref) : null,
+        replacement_sku: r.replacement_sku ? String(r.replacement_sku) : null,
+        replacement_title: r.replacement_title ? String(r.replacement_title) : null,
+        replacement_dispatched: Boolean(r.replacement_dispatched),
+        replacement_awb: r.replacement_awb ? String(r.replacement_awb) : null,
+        routed_via_handler: Boolean(r.routed_via_handler),
+        status: String(r.status || "requested")
+      })),
       return_policy: getReturnPolicyForTier(planTier),
       created_at: order.created_at,
       delivered_at: order.delivered_at || null

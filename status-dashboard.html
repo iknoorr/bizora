@@ -71,7 +71,7 @@
       <div>
         <span id="gate-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amberbg text-ambertxt text-xs font-semibold mb-2">
           <span class="w-2 h-2 rounded-full bg-ambertxt"></span>
-          Current Gate: Stage 6 — Feature 6.2 (Storefront, Online Orders &amp; Live AI Creative Suite) — Awaiting Your Approval
+          Current Gate: Stage 6 Complete — Feature 6.3 (Returns, Exchanges, COD RTO &amp; Lost-in-Transit) — Awaiting Your Approval
         </span>
         <h1 class="text-2xl md:text-3xl font-bold text-charcoal">Bizora Platform Build Progress</h1>
         <p class="text-sm text-muted mt-1">Live status across all 7 PRD build stages, cloud deployments (GitHub + Vercel + MongoDB Atlas), and all 8 PRD acceptance tests.</p>
@@ -79,8 +79,8 @@
       <div class="flex items-center gap-6 shrink-0">
         <div class="text-right">
           <div class="text-xs font-semibold text-muted uppercase tracking-wider">Overall Progress</div>
-          <div id="layers-ready-count" class="text-2xl font-bold text-terracotta font-mono">82% Live</div>
-          <div class="text-xs text-muted">Stages 1–6.2 Built • 6.3 &amp; 7 Remaining</div>
+          <div id="layers-ready-count" class="text-2xl font-bold text-terracotta font-mono">90% Live</div>
+          <div class="text-xs text-muted">Stages 1–6 Complete • Stage 7 Remaining</div>
         </div>
       </div>
     </section>
@@ -211,22 +211,26 @@
             <p class="text-xs text-muted">5 distinct website architectures, custom brand palettes &amp; Google Fonts, live interactive iframe approval modal (Desktop/Mobile toggle), and Founder Gate (up to 6 rounds).</p>
           </div>
 
-          <div class="p-4 rounded-xl border-2 border-terracotta bg-ivory flex flex-col gap-1.5">
+          <div class="p-4 rounded-xl border border-sage/40 bg-sagebg/40 flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-sm text-charcoal">Stage 6.2 — Storefront, Online Orders, Gemini Intent Router &amp; Landing Demo</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberbg text-ambertxt">Live • Awaiting Approval</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sagebg text-sage">Approved &amp; Live ✓</span>
             </div>
-            <p class="text-xs text-muted">Public Storefront (/store/:slug), Test-Mode Checkout with atomic stock reservation, Staff Fulfillment + Shiprocket Sandbox AWB, persisted AI chat staging, 3-tier FLUX images, and live Landing Page Brand Creative Demo.</p>
+            <p class="text-xs text-muted">Public Storefront (/store/:slug), Test-Mode Checkout with atomic stock reservation, Staff Fulfillment + Shiprocket Sandbox AWB, persisted AI chat staging, 3-tier FLUX images, and live full-bleed Landing Page AI Poster Demo.</p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-outline">
-            <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
-              <div class="font-bold text-charcoal">Next — Stage 6.3: Returns, Exchanges, COD &amp; Lost-in-Transit</div>
-              <div class="text-muted mt-0.5">Sellable vs. Damaged stock quarantine, Exchanges, COD undelivered restock, Lost-in-Transit courier claim + Analytics exclusion (PRD Test #6).</div>
+          <div class="p-4 rounded-xl border-2 border-terracotta bg-ivory flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-charcoal">Stage 6.3 — Returns (Sellable vs. Damaged), Exchanges, COD RTO &amp; Lost-in-Transit</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amberbg text-ambertxt">Tested • Awaiting Approval</span>
             </div>
+            <p class="text-xs text-muted">End-customer return/exchange requests (plan-gated per PRD §6), Staff verification (Sellable → +Available, Damaged → +Quarantine ONLY), Exchange replacement deduction at dispatch, COD Undelivered RTO, Lost-in-Transit courier claim + Analytics exclusion (PRD Test #6 ✓).</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 pt-2 border-t border-outline">
             <div class="p-3 rounded-lg bg-ivory border border-outline text-xs">
-              <div class="font-bold text-charcoal">Final — Stage 7: Brand/Logo, SEO, Inventory &amp; Founder Console</div>
-              <div class="text-muted mt-0.5">Brand/Logo + VTracer SVG, SEO &amp; Blog Agents, Inventory Intelligence Agent, Screen #20 Founder Orchestrator Private Console + PRD Test #2.</div>
+              <div class="font-bold text-charcoal">Final Stage — Stage 7: Brand/Logo + VTracer, SEO &amp; Blog Agents, Inventory Agent &amp; Founder Console</div>
+              <div class="text-muted mt-0.5">Brand/Logo + VTracer SVG tracing, SEO &amp; Blog Agents, Inventory Intelligence Agent, Screen #20 Founder Orchestrator Private Console + PRD Acceptance Test #2 (8 / 8 Done!).</div>
             </div>
           </div>
         </div>
@@ -236,7 +240,7 @@
       <div class="lg:col-span-5 bg-white border border-outline rounded-2xl p-6 shadow-sm flex flex-col gap-4">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-bold text-charcoal">3. PRD "Done When" Tests</h2>
-          <span class="px-2.5 py-0.5 rounded-full bg-sagebg text-sage text-xs font-mono font-semibold">6 / 8 Passed</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-sagebg text-sage text-xs font-mono font-semibold">7 / 8 Passed</span>
         </div>
         <p class="text-xs text-muted">The full prototype is complete when all 8 tests from Section 13 of your PRD pass end-to-end.</p>
         <ul class="flex flex-col gap-2 text-xs">
@@ -260,9 +264,9 @@
             <span><strong>5. Offline Bill</strong> (syncs after reconnect)</span>
             <span class="font-mono font-semibold text-sage">PASSED ✓</span>
           </li>
-          <li class="flex items-center justify-between p-2.5 rounded-lg bg-amberbg/60 border border-terracotta/30">
+          <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
             <span><strong>6. Return &amp; Lost Parcel</strong> (Section 10 stock rules)</span>
-            <span class="font-mono font-semibold text-ambertxt">Next (Stage 6.3)</span>
+            <span class="font-mono font-semibold text-sage">PASSED ✓</span>
           </li>
           <li class="flex items-center justify-between p-2.5 rounded-lg bg-sagebg/60 border border-sage/40">
             <span><strong>7. Approval Timing</strong> (all 5 social cases)</span>
@@ -345,7 +349,7 @@
           setPill(document.getElementById("badge-gemini"), "Router Active", "ok");
         }
 
-        document.getElementById("layers-ready-count").textContent = readyCount === 3 ? "82% Live" : `${readyCount} / 3 Core`;
+        document.getElementById("layers-ready-count").textContent = readyCount === 3 ? "90% Live" : `${readyCount} / 3 Core`;
         lastChecked.textContent = "Updated " + new Date().toLocaleTimeString();
       } catch (_) {
         setPill(document.getElementById("badge-api"), "Offline", "err");

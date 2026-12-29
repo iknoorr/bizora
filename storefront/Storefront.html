@@ -827,18 +827,24 @@
           const steps = ["confirmed", "packed", "dispatched", "delivered"];
           const currentIdx = steps.indexOf(o.status);
           const isCancelled = o.status === "cancelled";
+          const isLost = o.status === "lost_in_transit";
+          const isCodRto = o.status === "cod_undelivered" || o.status === "cod_rto_restocked" || o.status === "cod_rto_damaged";
 
           const stepperHtml = isCancelled
             ? `<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold">Order Cancelled — Reserved stock released.</div>`
-            : `<div class="grid grid-cols-4 gap-1.5 text-center">
-                ${steps.map((st, idx) => {
-                  const done = idx <= currentIdx;
-                  return `<div class="p-2 rounded border" style="border-color: var(--st-border); ${done ? "background: var(--st-primary); color: var(--st-primary-text);" : "background: var(--st-surface-alt); color: var(--st-muted);"}">
-                    <div class="st-mono text-[10px] font-bold">${idx + 1}</div>
-                    <div class="text-[11px] font-semibold capitalize">${st}</div>
+            : isLost
+              ? `<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold">Parcel Lost in Transit — Courier Claim ${esc(o.courier_claim_ref || "Filed")}. Our team is resolving this for you.</div>`
+              : isCodRto
+                ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">Cash on Delivery Undelivered (Returned to Shop) — Not charged.</div>`
+                : `<div class="grid grid-cols-4 gap-1.5 text-center">
+                    ${steps.map((st, idx) => {
+                      const done = currentIdx >= 0 ? idx <= currentIdx : true;
+                      return `<div class="p-2 rounded border" style="border-color: var(--st-border); ${done ? "background: var(--st-primary); color: var(--st-primary-text);" : "background: var(--st-surface-alt); color: var(--st-muted);"}">
+                        <div class="st-mono text-[10px] font-bold">${idx + 1}</div>
+                        <div class="text-[11px] font-semibold capitalize">${st}</div>
+                      </div>`;
+                    }).join("")}
                   </div>`;
-                }).join("")}
-              </div>`;
 
           const courierHtml = o.courier
             ? `<div class="p-3.5 st-surface-alt text-xs flex flex-col gap-0.5">
@@ -847,11 +853,56 @@
                </div>`
             : `<div class="p-3 st-surface-alt text-xs st-muted">Courier AWB will be booked automatically as soon as shop staff marks this order as <strong>Packed</strong>.</div>`;
 
+          const returnsListHtml = (o.returns || []).length > 0
+            ? `<div class="flex flex-col gap-2 pt-2 border-t" style="border-color: var(--st-border);">
+                 <div class="text-[11px] font-bold uppercase tracking-wider st-muted">Return &amp; Exchange Status</div>
+                 ${(o.returns || []).map((r) => `
+                   <div class="p-3 st-surface-alt text-xs flex flex-col gap-1">
+                     <div class="flex items-center justify-between gap-2">
+                       <span class="font-bold capitalize">${esc(r.type.replace(/_/g, " "))} • ${esc(r.sku)} × ${r.qty}</span>
+                       <span class="st-mono text-[10px] px-2 py-0.5 rounded-full" style="background: var(--st-surface); border: 1px solid var(--st-border);">${esc(r.status.replace(/_/g, " "))}</span>
+                     </div>
+                     <div class="st-muted">${esc(r.reason)}</div>
+                     ${r.refund_ref ? `<div class="st-mono text-[11px]" style="color: var(--st-primary);">Refund Ref: ${esc(r.refund_ref)} (₹${Number(r.refund_inr || 0).toLocaleString("en-IN")} • Test Mode)</div>` : ""}
+                     ${r.replacement_sku ? `<div class="st-mono text-[11px]" style="color: var(--st-primary);">Replacement: ${esc(r.replacement_sku)}${r.replacement_awb ? ` • Dispatched AWB: ${esc(r.replacement_awb)}` : " • Awaiting verification"}</div>` : ""}
+                   </div>
+                 `).join("")}
+               </div>`
+            : "";
+
+          const canRequestReturn = o.status === "delivered" && (o.returns || []).length === 0;
+          const supportsExchange = Boolean(o.return_policy?.supports_exchange);
+          const inStockOptions = (storeData?.products || [])
+            .filter((p) => p.in_stock)
+            .map((p) => `<option value="${esc(p.sku)}">${esc(p.title)} (${esc(p.sku)}) — ₹${Number(p.price_inr).toLocaleString("en-IN")}</option>`)
+            .join("");
+
+          const returnRequestHtml = canRequestReturn
+            ? `<form id="cust-return-form" class="p-4 st-surface-alt flex flex-col gap-2.5 border" style="border-color: var(--st-border);">
+                 <div class="text-xs font-bold">Need a Return${supportsExchange ? " or Exchange" : ""}?</div>
+                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                   <select id="cust-ret-type" class="st-input px-2.5 py-2 text-xs">
+                     <option value="return">Return &amp; Refund</option>
+                     ${supportsExchange ? `<option value="exchange">Exchange for Another Item</option>` : ""}
+                   </select>
+                   <select id="cust-ret-cat" class="st-input px-2.5 py-2 text-xs">
+                     <option value="damaged">Damaged Item</option>
+                     <option value="wrong_item">Wrong Item Delivered</option>
+                     ${supportsExchange ? `<option value="size_or_fit">Size / Style Preference</option><option value="changed_mind">Changed Mind</option>` : ""}
+                   </select>
+                 </div>
+                 ${supportsExchange ? `<div id="cust-exc-sku-wrap" hidden><label class="text-[11px] st-muted block mb-1">Choose Replacement Item</label><select id="cust-exc-sku" class="st-input w-full px-2.5 py-2 text-xs">${inStockOptions}</select></div>` : ""}
+                 <input id="cust-ret-reason" type="text" required placeholder="Brief details (e.g., fabric snag or prefer another colour)" class="st-input px-3 py-2 text-xs">
+                 <div id="cust-ret-fb" hidden class="text-xs font-semibold"></div>
+                 <button type="submit" id="cust-ret-submit" class="st-btn-primary self-start px-4 py-2 text-xs font-bold">Submit Request</button>
+               </form>`
+            : "";
+
           const timelineHtml = (o.timeline || []).map((t) => `
             <div class="flex items-start gap-2.5 text-xs">
               <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background: var(--st-primary);"></span>
               <div>
-                <div class="font-semibold capitalize">${esc(t.status)} <span class="st-mono text-[10px] st-muted ml-1">${new Date(t.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</span></div>
+                <div class="font-semibold capitalize">${esc(t.status.replace(/_/g, " "))} <span class="st-mono text-[10px] st-muted ml-1">${new Date(t.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</span></div>
                 <div class="st-muted">${esc(t.note)}</div>
               </div>
             </div>
@@ -865,11 +916,13 @@
               </div>
               <div class="text-right">
                 <div class="st-mono font-bold text-sm">₹${Number(o.total_inr).toLocaleString("en-IN")}</div>
-                <div class="text-[10px] font-semibold st-muted">${o.is_sale_recognized ? "Sale Recognized" : "Pending Delivery"}</div>
+                <div class="text-[10px] font-semibold st-muted">${o.is_sale_recognized ? "Sale Recognized" : esc(o.status.replace(/_/g, " "))}</div>
               </div>
             </div>
             ${stepperHtml}
             ${courierHtml}
+            ${returnsListHtml}
+            ${returnRequestHtml}
             <div class="flex flex-col gap-2 pt-1">
               <div class="text-[11px] font-bold uppercase tracking-wider st-muted">Items</div>
               ${(o.items || []).map((it) => `<div class="flex justify-between text-xs"><span>${esc(it.title)} (${esc(it.sku)}) × ${it.qty}</span><span class="st-mono">₹${Number(it.line_total_inr).toLocaleString("en-IN")}</span></div>`).join("")}
@@ -882,6 +935,54 @@
               <strong>Return Policy:</strong> ${esc(o.return_policy?.summary || "")}
             </div>
           `;
+
+          const retForm = document.getElementById("cust-return-form");
+          if (retForm) {
+            const typeSel = document.getElementById("cust-ret-type");
+            const excWrap = document.getElementById("cust-exc-sku-wrap");
+            if (typeSel && excWrap) {
+              typeSel.addEventListener("change", () => {
+                excWrap.hidden = typeSel.value !== "exchange";
+              });
+            }
+            retForm.addEventListener("submit", async (ev) => {
+              ev.preventDefault();
+              const btn = document.getElementById("cust-ret-submit");
+              const fb = document.getElementById("cust-ret-fb");
+              btn.disabled = true;
+              try {
+                const reqType = typeSel ? typeSel.value : "return";
+                const payload = {
+                  type: reqType,
+                  sku: o.items?.[0]?.sku,
+                  qty: o.items?.[0]?.qty || 1,
+                  reason_category: document.getElementById("cust-ret-cat").value,
+                  reason: document.getElementById("cust-ret-reason").value.trim(),
+                  replacement_sku: reqType === "exchange" ? document.getElementById("cust-exc-sku")?.value : undefined
+                };
+                const rr = await fetch(`/api/store/${encodeURIComponent(slug)}/orders/${encodeURIComponent(o.order_no)}/return-request`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(payload)
+                });
+                const rd = await rr.json();
+                if (!rr.ok || !rd.ok) {
+                  fb.hidden = false;
+                  fb.className = "text-xs font-semibold text-red-700";
+                  fb.textContent = rd.error || "Could not submit request.";
+                  btn.disabled = false;
+                  return;
+                }
+                showToast(`${reqType === "exchange" ? "Exchange" : "Return"} request submitted!`);
+                await fetchOrderTracking(o.order_no);
+              } catch (_) {
+                fb.hidden = false;
+                fb.className = "text-xs font-semibold text-red-700";
+                fb.textContent = "Network error submitting request.";
+                btn.disabled = false;
+              }
+            });
+          }
         } catch (_) {
           resBox.innerHTML = '<div class="text-xs text-red-700">Could not reach order tracking API.</div>';
         }
