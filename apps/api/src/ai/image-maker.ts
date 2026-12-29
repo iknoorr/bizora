@@ -35,23 +35,13 @@ export async function generateFluxImage(
   const started = Date.now();
   const model = "@cf/black-forest-labs/flux-1-schnell";
 
-  if (!config.status.cloudflareConfigured && !config.status.huggingFaceConfigured) {
-    return {
-      generated: false,
-      imageUrl: null,
-      model: "flux-1-schnell (not configured)",
-      latencyMs: 0,
-      usageId: null,
-      error: "Cloudflare Workers AI and Hugging Face keys not configured."
-    };
-  }
-
   const cleanPrompt = input.prompt.trim().slice(0, 900);
   let imageUrl: string | null = null;
   let errorMsg: string | undefined;
   let status: "success" | "error" = "success";
   let usedModel = "flux-1-schnell";
 
+  // Tier 1: Cloudflare Workers AI FLUX.1 schnell (10,000 free Neurons/day, resets 00:00 UTC)
   if (config.status.cloudflareConfigured) {
     const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
       config.cloudflareAccountId
@@ -99,35 +89,77 @@ export async function generateFluxImage(
     }
   }
 
-  // Automatic backup: if Cloudflare is paused (e.g. daily 10k free neuron limit reached) and HF_API_TOKEN is set,
-  // seamlessly route to Hugging Face Inference FLUX.1-schnell!
+  // Tier 2: Hugging Face Inference Router (fal-ai FLUX.1-schnell) when HF_API_TOKEN is configured & funded
   if (!imageUrl && config.status.huggingFaceConfigured) {
     try {
-      const hfRes = await fetch("https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell", {
+      const hfRes = await fetch("https://router.huggingface.co/fal-ai/fal-ai/flux/schnell", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${config.hfApiToken}`,
-          "Content-Type": "application/json",
-          Accept: "image/jpeg"
+          "Content-Type": "application/json"
         },
-        body: JSON.stringify({ inputs: cleanPrompt }),
-        signal: AbortSignal.timeout(25000)
+        body: JSON.stringify({ prompt: cleanPrompt }),
+        signal: AbortSignal.timeout(20000)
       });
       if (hfRes.ok) {
-        const ct = hfRes.headers.get("content-type") || "image/jpeg";
-        const buf = Buffer.from(await hfRes.arrayBuffer());
-        if (buf.length > 500) {
-          const mime = ct.includes("png") ? "image/png" : "image/jpeg";
-          imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
-          status = "success";
-          errorMsg = undefined;
-          usedModel = "hf-flux-1-schnell";
+        const ct = hfRes.headers.get("content-type") || "";
+        if (ct.includes("application/json")) {
+          const j = (await hfRes.json()) as { images?: Array<{ url?: string }> };
+          const imgLink = j?.images?.[0]?.url;
+          if (imgLink) {
+            const imgFetch = await fetch(imgLink, { signal: AbortSignal.timeout(15000) });
+            if (imgFetch.ok) {
+              const buf = Buffer.from(await imgFetch.arrayBuffer());
+              if (buf.length > 500) {
+                imageUrl = `data:image/jpeg;base64,${buf.toString("base64")}`;
+                status = "success";
+                errorMsg = undefined;
+                usedModel = "hf-fal-flux-schnell";
+              }
+            }
+          }
+        } else {
+          const buf = Buffer.from(await hfRes.arrayBuffer());
+          if (buf.length > 500) {
+            const mime = ct.includes("png") ? "image/png" : "image/jpeg";
+            imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
+            status = "success";
+            errorMsg = undefined;
+            usedModel = "hf-fal-flux-schnell";
+          }
         }
       } else {
-        errorMsg = `${errorMsg ? errorMsg + " | " : ""}HuggingFace FLUX HTTP ${hfRes.status}`;
+        errorMsg = `${errorMsg ? errorMsg + " | " : ""}HuggingFace HTTP ${hfRes.status}`;
       }
     } catch (err) {
       errorMsg = `${errorMsg ? errorMsg + " | " : ""}HuggingFace ${err instanceof Error ? err.message : "timeout"}`;
+    }
+  }
+
+  // Tier 3: Free keyless Pollinations FLUX backup (real photorealistic JPEGs, zero daily neuron cap!)
+  if (!imageUrl) {
+    try {
+      const seed = crypto.randomInt(1000, 999999);
+      const shortPrompt = cleanPrompt.slice(0, 420);
+      const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(shortPrompt)}?width=768&height=768&model=flux&nologo=true&seed=${seed}`;
+      const pRes = await fetch(pollUrl, { signal: AbortSignal.timeout(20000) });
+      if (pRes.ok) {
+        const ct = pRes.headers.get("content-type") || "image/jpeg";
+        if (ct.startsWith("image/")) {
+          const buf = Buffer.from(await pRes.arrayBuffer());
+          if (buf.length > 3000) {
+            const mime = ct.includes("png") ? "image/png" : "image/jpeg";
+            imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
+            status = "success";
+            errorMsg = undefined;
+            usedModel = "pollinations-flux";
+          }
+        }
+      } else {
+        errorMsg = `${errorMsg ? errorMsg + " | " : ""}Pollinations HTTP ${pRes.status}`;
+      }
+    } catch (err) {
+      errorMsg = `${errorMsg ? errorMsg + " | " : ""}Pollinations ${err instanceof Error ? err.message : "timeout"}`;
     }
   }
 
@@ -270,7 +302,7 @@ export function composeCarouselSlideImage(params: {
   let accentHex = "#E68A5C";
   if (hasInlinePhoto) {
     backdropLayer =
-      `<image href="${backgroundDataUrl}" x="0" y="0" width="1080" height="1080" preserveAspectRatio="xMidYMid slice"/>` +
+      `<image href="${backgroundDataUrl}" x="0" y="0" width="1080" height="1148" preserveAspectRatio="xMidYMin slice"/>` +
       `<rect x="0" y="0" width="1080" height="1080" fill="url(#topScrim)"/>` +
       `<rect x="0" y="0" width="1080" height="1080" fill="url(#botScrim)"/>`;
   } else {
