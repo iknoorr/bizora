@@ -3,6 +3,22 @@ import type { Db } from "mongodb";
 import { COLLECTIONS } from "@bizora/shared";
 import { config } from "../config.js";
 
+// Lightweight mutex for Pollinations free keyless fallback so parallel slides queue smoothly instead of hitting IP concurrency limits
+let pollinationsQueue: Promise<void> = Promise.resolve();
+async function withPollinationsSlot<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = pollinationsQueue;
+  let release!: () => void;
+  pollinationsQueue = new Promise<void>((r) => {
+    release = r;
+  });
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    setTimeout(release, 700);
+  }
+}
+
 export interface GenerateFluxImageInput {
   clientId: string;
   jobId?: string;
@@ -136,31 +152,39 @@ export async function generateFluxImage(
     }
   }
 
-  // Tier 3: Free keyless Pollinations FLUX backup (real photorealistic JPEGs, zero daily neuron cap!)
+  // Tier 3: Free keyless Pollinations FLUX backup (real photorealistic JPEGs, queued cleanly to avoid IP concurrency 429s!)
   if (!imageUrl) {
-    try {
-      const seed = crypto.randomInt(1000, 999999);
-      const shortPrompt = cleanPrompt.slice(0, 420);
-      const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(shortPrompt)}?width=768&height=768&model=flux&nologo=true&seed=${seed}`;
-      const pRes = await fetch(pollUrl, { signal: AbortSignal.timeout(20000) });
-      if (pRes.ok) {
-        const ct = pRes.headers.get("content-type") || "image/jpeg";
-        if (ct.startsWith("image/")) {
-          const buf = Buffer.from(await pRes.arrayBuffer());
-          if (buf.length > 3000) {
-            const mime = ct.includes("png") ? "image/png" : "image/jpeg";
-            imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
-            status = "success";
-            errorMsg = undefined;
-            usedModel = "pollinations-flux";
+    await withPollinationsSlot(async () => {
+      for (let attempt = 0; attempt < 2 && !imageUrl; attempt++) {
+        try {
+          const seed = crypto.randomInt(1000, 999999);
+          const shortPrompt = cleanPrompt.slice(0, 380);
+          const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(shortPrompt)}?width=768&height=768&model=flux&nologo=true&seed=${seed}`;
+          const pRes = await fetch(pollUrl, { signal: AbortSignal.timeout(22000) });
+          if (pRes.ok) {
+            const ct = pRes.headers.get("content-type") || "image/jpeg";
+            if (ct.startsWith("image/")) {
+              const buf = Buffer.from(await pRes.arrayBuffer());
+              if (buf.length > 3000) {
+                const mime = ct.includes("png") ? "image/png" : "image/jpeg";
+                imageUrl = `data:${mime};base64,${buf.toString("base64")}`;
+                status = "success";
+                errorMsg = undefined;
+                usedModel = "pollinations-flux";
+                return;
+              }
+            }
+          } else {
+            errorMsg = `${errorMsg ? errorMsg + " | " : ""}Pollinations HTTP ${pRes.status}`;
+            if (pRes.status === 429 && attempt === 0) {
+              await new Promise((r) => setTimeout(r, 1800));
+            }
           }
+        } catch (err) {
+          errorMsg = `${errorMsg ? errorMsg + " | " : ""}Pollinations ${err instanceof Error ? err.message : "timeout"}`;
         }
-      } else {
-        errorMsg = `${errorMsg ? errorMsg + " | " : ""}Pollinations HTTP ${pRes.status}`;
       }
-    } catch (err) {
-      errorMsg = `${errorMsg ? errorMsg + " | " : ""}Pollinations ${err instanceof Error ? err.message : "timeout"}`;
-    }
+    });
   }
 
   const latencyMs = Math.max(1, Date.now() - started);
